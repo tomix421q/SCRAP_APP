@@ -1,6 +1,6 @@
 # Invisible in rebuild
 
-Status: open
+Status: done
 
 ## Problém
 
