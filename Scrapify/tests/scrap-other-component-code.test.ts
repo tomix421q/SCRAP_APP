@@ -145,6 +145,48 @@ describe('rebuild with a main reason', () => {
 	});
 });
 
+describe('rebuild with another variant as main reason', () => {
+	const otherVariantMain = row(MAIN_CARRIER, {
+		isOtherVariant: true,
+		replacementPartMaterial: 'PN-MC'
+	});
+
+	beforeEach(() => {
+		prismaMock.labelGroup.findMany.mockResolvedValue([
+			{
+				...dmcLabel,
+				groups: dmcLabel.groups.map((group) =>
+					group.id === MAIN_CARRIER ? { ...group, materials: [{ material: 'PN-MC' }] } : group
+				)
+			}
+		]);
+	});
+
+	it("gives the other component rows the main reason's Other component scrap code", async () => {
+		const result = await saveScrap(true, [
+			otherVariantMain,
+			row(MIDDFIELD, { isOtherComponent: true, otherComponentCauseGroupId: MAIN_CARRIER })
+		]);
+
+		expect(result).toMatchObject({ success: true });
+		expect(savedRecord(MIDDFIELD)).toMatchObject({
+			scrapCode: 'SA850',
+			scrapCodeDescription: 'Carrier damaged',
+			isOtherComponent: true
+		});
+	});
+
+	it('is still rejected as cause in scrap', async () => {
+		const result = await saveScrap(false, [
+			otherVariantMain,
+			row(MIDDFIELD, { isOtherComponent: true, otherComponentCauseGroupId: MAIN_CARRIER })
+		]);
+
+		expect(result).toMatchObject({ status: 400 });
+		expect(prismaMock.scrapRecord.createMany).not.toHaveBeenCalled();
+	});
+});
+
 describe('scrap with a chosen cause', () => {
 	it("gives the other component row the chosen cause's code", async () => {
 		const result = await saveScrap(false, [

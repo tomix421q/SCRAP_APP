@@ -63,12 +63,12 @@
 	let mode = $derived(scrapManager.mode);
 	let mainRows = $derived(
 		// Rebuild: the main reason goes first
-		scrapManager.relevantPayload
+		scrapManager.renderedPayload
 			.filter((row) => !row.isOtherComponent)
 			.toSorted((a, b) => Number(isMainReason(b)) - Number(isMainReason(a)))
 	);
 	let otherComponentRows = $derived(
-		scrapManager.relevantPayload.filter((row) => row.isOtherComponent)
+		scrapManager.renderedPayload.filter((row) => row.isOtherComponent)
 	);
 	let totalQuantity = $derived(
 		mode === 'qntScrap'
@@ -77,7 +77,7 @@
 	);
 
 	function isMainReason(row: ScrapRowState) {
-		return mode === 'rebuild' && row.isRebuildGroup && Boolean(row.selectedScrapCode);
+		return scrapManager.isMainReason(row);
 	}
 	function groupOf(groupId: number) {
 		return scrapManager.scanData?.groups.find((g) => g.id === groupId);
@@ -219,7 +219,7 @@
 			<AlertDialog.Footer class="items-center gap-4 sm:justify-between">
 				<p class="text-sm text-muted-foreground">
 					Vytvorí sa <span class="font-bold text-foreground"
-						>{scrapManager.relevantPayload.length} scrap records</span
+						>{scrapManager.renderedPayload.length} scrap records</span
 					>{mode === 'qntScrap' ? `, spolu ${totalQuantity} ks` : ''}
 				</p>
 				<div class="flex flex-col-reverse gap-2 sm:flex-row">

@@ -140,7 +140,16 @@
 									>
 								{/if}
 							</Table.Cell>
-							<Table.Cell class="">{item.isRebuild}</Table.Cell>
+							<Table.Cell class="">
+								{item.isRebuild}
+								{#if item.invisibleInRebuild}
+									<span
+										class="text-xs text-chart-warning"
+										title="Never shown to the operator; always written as other component in rebuild"
+										>Invisible</span
+									>
+								{/if}
+							</Table.Cell>
 							<Table.Cell class="">{item.hiddenInScrap}</Table.Cell>
 							<Table.Cell class="">{hiddenSides(item)}</Table.Cell>
 

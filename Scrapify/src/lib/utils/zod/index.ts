@@ -55,6 +55,7 @@ export const partGroupSchema = z
 			}
 			return Boolean(val);
 		}, z.boolean()),
+		invisibleInRebuild: formBoolean,
 		hiddenInRebuildFR: formBoolean,
 		hiddenInRebuildFL: formBoolean,
 		hiddenInRebuildRR: formBoolean,
@@ -93,7 +94,9 @@ export const partGroupSchema = z
 				message: 'Only one scrap code can be marked as Other component scrap code.'
 			});
 		}
-		if (data.isRebuild && !data.cannotBeMainReason && flaggedCount === 0) {
+		// An invisible group is forced to cannotBeMainReason below, so it needs no Other component code.
+		const canBeMainReason = !data.cannotBeMainReason && !data.invisibleInRebuild;
+		if (data.isRebuild && canBeMainReason && flaggedCount === 0) {
 			ctx.addIssue({
 				code: 'custom',
 				path: ['scrapCodes'],
@@ -101,8 +104,17 @@ export const partGroupSchema = z
 			});
 		}
 	})
-	// Only a rebuild group can be flagged; the flag is always false otherwise.
-	.transform((data) => ({ ...data, cannotBeMainReason: data.isRebuild && data.cannotBeMainReason }));
+	// Only a rebuild group can be flagged; the flags are always false otherwise.
+	// Invisible implies "Cannot be reason" and "Hide in scrap mode", so the server never trusts the UI lock.
+	.transform((data) => {
+		const invisibleInRebuild = data.isRebuild && data.invisibleInRebuild;
+		return {
+			...data,
+			invisibleInRebuild,
+			cannotBeMainReason: invisibleInRebuild || (data.isRebuild && data.cannotBeMainReason),
+			hiddenInScrap: invisibleInRebuild || data.hiddenInScrap
+		};
+	});
 export type PartGroupInput = z.infer<typeof partGroupSchema>;
 
 export const labelGroupsSchema = z.object({
@@ -196,13 +208,10 @@ export const saveScrapSchema = z
 			const cause = data.scrapPayload.find(
 				(other) => other.groupId === row.otherComponentCauseGroupId
 			);
-			return (
-				!cause ||
-				cause.groupId === row.groupId ||
-				cause.isOtherComponent ||
-				cause.isOtherVariant ||
-				!cause.selectedScrapCode
-			);
+			if (!cause || cause.groupId === row.groupId || cause.isOtherComponent) return true;
+			// Rebuild: the main reason may carry another variant instead of a scrap code.
+			if (data.isRebuild && cause.isOtherVariant) return false;
+			return cause.isOtherVariant || !cause.selectedScrapCode;
 		});
 		if (hasInvalidCause) {
 			ctx.addIssue({

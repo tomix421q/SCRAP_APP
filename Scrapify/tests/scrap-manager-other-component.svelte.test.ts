@@ -16,6 +16,7 @@ type GroupFixture = {
 	otherCode?: string;
 	cannotBeMainReason?: boolean;
 	hiddenInScrap?: boolean;
+	invisibleInRebuild?: boolean;
 	hiddenInRebuildRR?: boolean;
 	qadIdentity?: string | null;
 };
@@ -27,6 +28,7 @@ function group({
 	otherCode,
 	cannotBeMainReason = false,
 	hiddenInScrap = false,
+	invisibleInRebuild = false,
 	hiddenInRebuildRR = false,
 	qadIdentity = 'QAD1'
 }: GroupFixture) {
@@ -49,6 +51,7 @@ function group({
 		isRebuild,
 		cannotBeMainReason,
 		hiddenInScrap,
+		invisibleInRebuild,
 		hiddenInRebuildFR: false,
 		hiddenInRebuildFL: false,
 		hiddenInRebuildRR,
@@ -135,12 +138,70 @@ describe('rebuild', () => {
 		expect(manager.relevantPayload.map((row) => row.groupId)).toEqual([MAIN_CARRIER, BELTLINE]);
 	});
 
-	it('unmarks the dependent rows when the main reason is cleared or changed to another variant', () => {
+	it('marks the other rebuild groups when the main reason is another variant', () => {
+		const manager = managerWith(rebuildLabel, 'rebuild');
+
+		manager.setOtherVariant(MAIN_CARRIER, true);
+		manager.setReplacementPart(MAIN_CARRIER, 'PN-1');
+
+		expect(manager.isMainReason(rowOf(manager, MAIN_CARRIER))).toBe(true);
+		expect(rowOf(manager, MIDDFIELD)).toMatchObject({
+			isOtherComponent: true,
+			otherComponentCauseGroupId: MAIN_CARRIER
+		});
+		expect(manager.canMarkOtherComponent(BELTLINE)).toBe(true);
+		expect(manager.causeGroupIdsWithoutCode).toEqual([]);
+		expect(manager.relevantPayload.map((row) => row.groupId)).toEqual([MAIN_CARRIER, MIDDFIELD]);
+		expect(manager.canSubmit).toBe(true);
+	});
+
+	it('keeps the dependent rows when the main reason changes from a scrap code to another variant', () => {
 		const manager = managerWith(rebuildLabel, 'rebuild');
 		manager.selectScrap(MAIN_CARRIER, `R${MAIN_CARRIER}`);
 		manager.setOtherComponent(BELTLINE, true);
 
 		manager.setOtherVariant(MAIN_CARRIER, true);
+
+		expect(rowOf(manager, MIDDFIELD).otherComponentCauseGroupId).toBe(MAIN_CARRIER);
+		expect(rowOf(manager, BELTLINE).otherComponentCauseGroupId).toBe(MAIN_CARRIER);
+	});
+
+	it('re-marks the rows when the main reason moves between a scrap code and another variant', () => {
+		const manager = managerWith(rebuildLabel, 'rebuild');
+		manager.selectScrap(MAIN_CARRIER, `R${MAIN_CARRIER}`);
+
+		manager.setOtherVariant(MIDDFIELD, true);
+
+		expect(rowOf(manager, MIDDFIELD)).toMatchObject({
+			isOtherVariant: true,
+			isOtherComponent: false,
+			otherComponentCauseGroupId: null
+		});
+		expect(manager.isMainReason(rowOf(manager, MAIN_CARRIER))).toBe(false);
+		expect(rowOf(manager, MAIN_CARRIER)).toMatchObject({
+			isOtherComponent: true,
+			otherComponentCauseGroupId: MIDDFIELD
+		});
+
+		manager.selectScrap(MAIN_CARRIER, `R${MAIN_CARRIER}`);
+
+		expect(rowOf(manager, MAIN_CARRIER)).toMatchObject({
+			selectedScrapCode: `R${MAIN_CARRIER}`,
+			isOtherComponent: false
+		});
+		expect(rowOf(manager, MIDDFIELD)).toMatchObject({
+			isOtherVariant: false,
+			isOtherComponent: true,
+			otherComponentCauseGroupId: MAIN_CARRIER
+		});
+	});
+
+	it('unmarks the dependent rows when the main reason is cleared', () => {
+		const manager = managerWith(rebuildLabel, 'rebuild');
+		manager.selectScrap(MAIN_CARRIER, `R${MAIN_CARRIER}`);
+		manager.setOtherComponent(BELTLINE, true);
+
+		manager.clearScrapRow(MAIN_CARRIER);
 
 		expect(rowOf(manager, MIDDFIELD).isOtherComponent).toBe(false);
 		expect(rowOf(manager, BELTLINE)).toMatchObject({
@@ -148,9 +209,8 @@ describe('rebuild', () => {
 			otherComponentCauseGroupId: null
 		});
 
+		manager.setOtherVariant(MAIN_CARRIER, true);
 		manager.setOtherVariant(MAIN_CARRIER, false);
-		manager.selectScrap(MAIN_CARRIER, `R${MAIN_CARRIER}`);
-		manager.clearScrapRow(MAIN_CARRIER);
 
 		expect(rowOf(manager, MIDDFIELD).isOtherComponent).toBe(false);
 	});
@@ -235,6 +295,16 @@ describe('scrap', () => {
 			isOtherComponent: false,
 			otherComponentCauseGroupId: null
 		});
+	});
+
+	it('never offers a group with another variant as cause', () => {
+		const manager = managerWith(scrapLabel, 'scrap');
+
+		manager.setOtherVariant(MAIN_CARRIER, true);
+
+		expect(manager.isMainReason(rowOf(manager, MAIN_CARRIER))).toBe(false);
+		expect(manager.canMarkOtherComponent(BELTLINE)).toBe(false);
+		expect(rowOf(manager, MIDDFIELD).isOtherComponent).toBe(false);
 	});
 
 	it('unmarks the dependent row when its cause becomes other component itself', () => {
@@ -385,6 +455,93 @@ describe('part group hidden in rebuild for a side', () => {
 	it('has no empty message while part groups are visible or outside rebuild', () => {
 		expect(managerWith(label, 'rebuild', 'ABCRR123').emptyRebuildMessage).toBeNull();
 		expect(managerWith(label, 'scrap').emptyRebuildMessage).toBeNull();
+	});
+});
+
+describe('part group invisible in rebuild', () => {
+	// Invisible forces Cannot be reason and Hide in scrap mode (partGroupSchema).
+	const invisible = {
+		cannotBeMainReason: true,
+		hiddenInScrap: true,
+		invisibleInRebuild: true
+	};
+	const label: GroupFixture[] = [
+		{ id: MAIN_CARRIER, name: 'Main carrier', isRebuild: true, otherCode: 'SA850' },
+		{ id: MIDDFIELD, name: 'Middfield', isRebuild: true, otherCode: 'SA860' },
+		{ id: MA_POCKET, name: 'MA pocket', isRebuild: true, ...invisible },
+		{ id: BELTLINE, name: 'Beltline', isRebuild: false }
+	];
+	const ids = (rows: { groupId: number }[]) => rows.map((row) => row.groupId);
+
+	it('is not rendered in rebuild but stays a row of the form', () => {
+		const manager = managerWith(label, 'rebuild');
+
+		expect(ids(manager.renderedRows)).toEqual([MAIN_CARRIER, MIDDFIELD, BELTLINE]);
+		expect(ids(manager.visibleRows)).toContain(MA_POCKET);
+	});
+
+	it('renders the same rows as visible outside rebuild', () => {
+		const scrap = managerWith(label, 'scrap');
+		const qntScrap = managerWith(label, 'qntScrap');
+
+		expect(scrap.renderedRows).toEqual(scrap.visibleRows);
+		expect(qntScrap.renderedRows).toEqual(qntScrap.visibleRows);
+	});
+
+	it.each([
+		['a scrap code', (manager: ScrapManager) => manager.selectScrap(MAIN_CARRIER, `R${MAIN_CARRIER}`)],
+		[
+			'another variant',
+			(manager: ScrapManager) => {
+				manager.setOtherVariant(MAIN_CARRIER, true);
+				manager.setReplacementPart(MAIN_CARRIER, 'PN-1');
+			}
+		]
+	])('is saved as other component of a main reason with %s', (_, chooseMainReason) => {
+		const manager = managerWith(label, 'rebuild');
+
+		chooseMainReason(manager);
+
+		expect(rowOf(manager, MA_POCKET)).toMatchObject({
+			isOtherComponent: true,
+			otherComponentCauseGroupId: MAIN_CARRIER
+		});
+		expect(ids(manager.relevantPayload)).toEqual([MAIN_CARRIER, MIDDFIELD, MA_POCKET]);
+		expect(ids(manager.renderedPayload)).toEqual([MAIN_CARRIER, MIDDFIELD]);
+		expect(manager.canSubmit).toBe(true);
+	});
+
+	it('is not saved without a main reason', () => {
+		const manager = managerWith(label, 'rebuild');
+		manager.selectScrap(MAIN_CARRIER, `R${MAIN_CARRIER}`);
+
+		manager.clearScrapRow(MAIN_CARRIER);
+
+		expect(rowOf(manager, MA_POCKET).isOtherComponent).toBe(false);
+		expect(manager.relevantPayload).toEqual([]);
+	});
+
+	it('is not saved when it is hidden in rebuild for the side of the DMC', () => {
+		const manager = managerWith(
+			label.map((g) => (g.id === MA_POCKET ? { ...g, hiddenInRebuildRR: true } : g)),
+			'rebuild',
+			'ABCRR123'
+		);
+
+		manager.selectScrap(MAIN_CARRIER, `R${MAIN_CARRIER}`);
+
+		expect(ids(manager.relevantPayload)).toEqual([MAIN_CARRIER, MIDDFIELD]);
+	});
+
+	it('shows the empty message when only invisible part groups are in rebuild', () => {
+		const manager = managerWith(
+			[{ id: MA_POCKET, name: 'MA pocket', isRebuild: true, ...invisible }],
+			'rebuild'
+		);
+
+		expect(manager.renderedRows).toEqual([]);
+		expect(manager.emptyRebuildMessage).toBe('V rebuilde nie sú žiadne part groups.');
+		expect(manager.canSubmit).toBe(false);
 	});
 });
 

@@ -83,6 +83,27 @@ export class ScrapManager {
 		}
 	}
 
+	/** Rebuild main reason: the rebuild row with a selected scrap code or another variant. */
+	isMainReason(row: ScrapRowState) {
+		return (
+			this.mode === 'rebuild' &&
+			row.isRebuildGroup &&
+			(Boolean(row.selectedScrapCode) || row.isOtherVariant)
+		);
+	}
+
+	/** Rebuild has a single main reason, so a new one clears the reason of the other rebuild rows. */
+	private clearOtherRebuildReasons(groupId: number) {
+		for (const other of this.scrapPayload) {
+			if (other.isRebuildGroup && other.groupId !== groupId) {
+				other.selectedScrapCode = null;
+				other.selectedScrapDescription = null;
+				other.isOtherVariant = false;
+				other.replacementPartMaterial = '';
+			}
+		}
+	}
+
 	/** Rebuild group the engineer flagged as unable to be the main reason (it has no reason to pick). */
 	cannotBeMainReason(groupId: number) {
 		return (
@@ -116,11 +137,7 @@ export class ScrapManager {
 		}
 
 		if (this.mode === 'rebuild' && scrapRow.isRebuildGroup) {
-			for (const other of this.scrapPayload) {
-				if (other.isRebuildGroup && other.groupId !== groupId) {
-					other.selectedScrapCode = null;
-				}
-			}
+			this.clearOtherRebuildReasons(groupId);
 		}
 		this.syncOtherComponents();
 	}
@@ -164,6 +181,9 @@ export class ScrapManager {
 			row.selectedScrapDescription = null;
 			row.isOtherComponent = false;
 			row.otherComponentCauseGroupId = null;
+			if (this.mode === 'rebuild' && row.isRebuildGroup) {
+				this.clearOtherRebuildReasons(groupId);
+			}
 		}
 
 		this.syncOtherComponents();
@@ -216,9 +236,20 @@ export class ScrapManager {
 		});
 	});
 
+	/** Part group the operator never sees in rebuild, though its row is still auto-marked and saved. */
+	private isInvisible(row: ScrapRowState) {
+		return (
+			this.mode === 'rebuild' &&
+			Boolean(this.scanData?.groups.find((g) => g.id === row.groupId)?.invisibleInRebuild)
+		);
+	}
+
+	/** Rows shown to the operator: visible rows without the part groups invisible in rebuild. */
+	renderedRows = $derived(this.visibleRows.filter((row) => !this.isInvisible(row)));
+
 	/** Message shown instead of the rebuild list when every part group is hidden; null otherwise. */
 	emptyRebuildMessage = $derived.by(() => {
-		if (this.mode !== 'rebuild' || this.visibleRows.length > 0) return null;
+		if (this.mode !== 'rebuild' || this.renderedRows.length > 0) return null;
 		const side = extractSideFromDmc(this.barcode);
 		return side
 			? `Pre stranu ${side} nie sú v rebuilde žiadne part groups.`
@@ -226,13 +257,11 @@ export class ScrapManager {
 	});
 
 	// Rows that can be the cause of other component rows.
-	// Rebuild: the main reason group (its missing code is reported, not hidden).
+	// Rebuild: the main reason group, with a scrap code or another variant (its missing code is reported, not hidden).
 	// Scrap: every group with a selected reason that has an Other component scrap code.
 	private causeRows = $derived.by(() => {
 		if (this.mode === 'rebuild') {
-			const mainReasonRow = this.visibleRows.find(
-				(row) => row.isRebuildGroup && Boolean(row.selectedScrapCode)
-			);
+			const mainReasonRow = this.visibleRows.find((row) => this.isMainReason(row));
 			return mainReasonRow ? [mainReasonRow] : [];
 		}
 		if (this.mode === 'scrap') {
@@ -283,10 +312,8 @@ export class ScrapManager {
 	private syncRebuildBigComponents() {
 		if (this.mode !== 'rebuild') return;
 
-		// Only one rebuild group may carry a reason or another variant.
-		const activeBigGroup = this.visibleRows.find(
-			(g) => g.isRebuildGroup && (Boolean(g.selectedScrapCode) || g.isOtherVariant)
-		);
+		// Only one rebuild group may carry a reason or another variant: the main reason.
+		const activeBigGroup = this.visibleRows.find((row) => this.isMainReason(row));
 
 		if (activeBigGroup) {
 			activeBigGroup.isOtherComponent = false;
@@ -301,8 +328,7 @@ export class ScrapManager {
 			}
 		}
 
-		// Another variant is not a main reason, so it causes nothing.
-		const causeGroupId = activeBigGroup?.selectedScrapCode ? activeBigGroup.groupId : null;
+		const causeGroupId = activeBigGroup?.groupId ?? null;
 		if (causeGroupId !== null && causeGroupId !== this.rebuildCauseGroupId) {
 			for (const row of this.visibleRows) {
 				if (row.isRebuildGroup && row.groupId !== causeGroupId) {
@@ -350,6 +376,9 @@ export class ScrapManager {
 			return false;
 		});
 	});
+
+	/** Saved rows the operator gets to see (confirmation dialog); invisible rows are saved but not listed. */
+	renderedPayload = $derived(this.relevantPayload.filter((row) => !this.isInvisible(row)));
 
 	// Is any selected?
 	hasAnySelection = $derived(

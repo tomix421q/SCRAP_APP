@@ -49,6 +49,10 @@ _Avoid_: show in scrap, scrap group, vypnutá group
 Nastavenie part group, ktorým ju inžinier skryje v rebuild móde pre vybrané strany dielu (FR, FL, RR, RL). Ak naskenovaný DMC obsahuje práve jednu z týchto strán, operator part group pri rebuilde nevidí a nemôže byť ani main reason, ani other component, ani jeho príčinou. DMC bez strany alebo s viacerými rôznymi stranami neskrýva nič. Scrap a quantity scrap neovplyvňuje.
 _Avoid_: side filter, hidden side, skrytá strana
 
+**Invisible in rebuild**:
+Nastavenie rebuild part group, ktorým ju inžinier skryje pred operatorom v rebuild móde, ale nie zo záznamu: operator ju pri rebuilde nevidí, a predsa sa do každého rebuild payloadu s main reason zapíše ako other component s jeho príčinou. Takáto part group nemôže byť main reason a v scrap móde je vždy hidden in scrap. Hidden in rebuild for side má prednosť: pre skrytú stranu sa nezapíše vôbec.
+_Avoid_: hidden (bez upresnenia), auto other component, neviditeľná group
+
 **QAD identity**:
 Identifikátor part group v systéme QAD. Part group bez QAD identity je určená iba pre quantity scrap: v scrap ani rebuild móde sa nezobrazuje.
 _Avoid_: qad id, QAD kód
@@ -72,7 +76,7 @@ Scrap code, ktorý inžinier určil v part group ako dôvod pre ostatné part gr
 _Avoid_: other component flag, kód iného komponentu
 
 **Main reason**:
-Pri rebuilde scrap code zvolený na jedinej rebuild part group, ktorá je príčinou; ostatné zaškrtnuté part groups v tom istom payloade sú other component. Inžinier môže rebuild part group označiť, že main reason mať nemôže; takú part group operator pri rebuilde nevyberá ako príčinu, ale stále sa zapisuje ako other component.
+Pri rebuilde dôvod na jedinej rebuild part group, ktorá je príčinou: buď zvolený scrap code, alebo other variant. Ostatné zaškrtnuté part groups v tom istom payloade sú other component. Inžinier môže rebuild part group označiť, že main reason mať nemôže; takú part group operator pri rebuilde nevyberá ako príčinu, ale stále sa zapisuje ako other component.
 _Avoid_: hlavný dôvod, primary reason
 
 **Other variant**:

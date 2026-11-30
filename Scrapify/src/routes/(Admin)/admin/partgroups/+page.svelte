@@ -49,6 +49,8 @@
 	let isRebuild = $state(false);
 	let cannotBeMainReason = $state(false);
 	let hiddenInScrap = $state(false);
+	// Turning it on checks and locks "Cannot be reason" and "Hide in scrap mode"; off only unlocks them.
+	let invisibleInRebuild = $state(false);
 	let hiddenInRebuild = $state<Record<PartSide, boolean>>(emptyHiddenSides());
 	let qadSelectedItemType = $state('');
 
@@ -141,6 +143,7 @@
 		isRebuild = false;
 		cannotBeMainReason = false;
 		hiddenInScrap = false;
+		invisibleInRebuild = false;
 		hiddenInRebuild = emptyHiddenSides();
 		qadSelectedItemType = '';
 		partSlots = [''];
@@ -208,6 +211,7 @@
 				isRebuild = editData.isRebuild;
 				cannotBeMainReason = editData.isRebuild && editData.cannotBeMainReason;
 				hiddenInScrap = editData.hiddenInScrap;
+				invisibleInRebuild = editData.isRebuild && editData.invisibleInRebuild;
 				hiddenInRebuild = {
 					FR: editData.hiddenInRebuildFR ?? false,
 					FL: editData.hiddenInRebuildFL ?? false,
@@ -258,6 +262,7 @@
 				formData.set('isRebuild', JSON.stringify(isRebuild));
 				formData.set('cannotBeMainReason', JSON.stringify(isRebuild && cannotBeMainReason));
 				formData.set('hiddenInScrap', JSON.stringify(hiddenInScrap));
+				formData.set('invisibleInRebuild', JSON.stringify(isRebuild && invisibleInRebuild));
 				for (const side of PART_SIDES) {
 					formData.set(`hiddenInRebuild${side}`, JSON.stringify(hiddenInRebuild[side]));
 				}
@@ -522,6 +527,7 @@
 								} else {
 									isRebuild = false;
 									cannotBeMainReason = false;
+									invisibleInRebuild = false;
 								}
 							}}
 						/>
@@ -541,10 +547,37 @@
 						<Checkbox
 							id="cannotBeMainReason"
 							class="size-5! ring-2 ring-primary **:size-5"
-							disabled={!isRebuild}
+							disabled={!isRebuild || invisibleInRebuild}
 							checked={isRebuild && cannotBeMainReason}
 							onCheckedChange={(val: any) => {
 								cannotBeMainReason = Boolean(val);
+							}}
+						/>
+					</article>
+
+					<!-- Invisible: written as other component in every rebuild with a main reason, never shown to the operator -->
+					<article
+						class="flex flex-col mt-3 justify-between w-fit lg:items-center gap-2 lg:flex-row"
+					>
+						<Label
+							for="invisibleInRebuild"
+							class="text-sm md:text-lg whitespace-nowrap lg:min-w-[200px] {isRebuild
+								? ''
+								: 'text-muted-foreground'}">Invisible</Label
+						>
+
+						<Checkbox
+							id="invisibleInRebuild"
+							class="size-5! ring-2 ring-primary **:size-5"
+							disabled={!isRebuild}
+							checked={isRebuild && invisibleInRebuild}
+							onCheckedChange={(val: any) => {
+								invisibleInRebuild = Boolean(val);
+								// Locked on while invisible; turning invisible off leaves both checked.
+								if (invisibleInRebuild) {
+									cannotBeMainReason = true;
+									hiddenInScrap = true;
+								}
 							}}
 						/>
 					</article>
@@ -583,6 +616,7 @@
 						<Checkbox
 							id="hiddenInScrap"
 							class="size-5! ring-2 ring-primary **:size-5"
+							disabled={isRebuild && invisibleInRebuild}
 							checked={hiddenInScrap}
 							onCheckedChange={(val: any) => {
 								hiddenInScrap = Boolean(val);
