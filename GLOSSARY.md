@@ -2,6 +2,12 @@
 
 Interná výrobná aplikácia na evidenciu chybných dielov: operátor naskenuje diel a zaznamená, či ide do scrapu alebo na rebuild a z akého dôvodu.
 
+## Obrazovky
+
+**Assembly scan**:
+Obrazovka, na ktorej operátor naskenuje label a zadá scrap, rebuild alebo quantity scrap. Ako jediná časť aplikácie je viacjazyčná; pojmy z tohto glosára v nej ostávajú anglicky v každom jazyku.
+_Avoid_: scandmclabel, skenovacia stránka
+
 ## Záznamy
 
 **Scrap record**:
