@@ -21,7 +21,7 @@ Typ scrap recordu zadaný množstvom bez skenovania konkrétneho dielu, viazaný
 _Avoid_: hromadný scrap, QNT
 
 **Label**:
-DMC kód konkrétneho dielu, ktorý operátor naskenuje; jednoznačne identifikuje diel v scrap recorde.
+DMC kód konkrétneho hotového výrobku (napr. dverí), ktorý operátor naskenuje; jednoznačne identifikuje výrobok v scrap recorde. Nie je to part number komponentu.
 _Avoid_: barcode, štítok, kód (bez upresnenia)
 
 **Quantity scrap label**:
@@ -38,8 +38,8 @@ Vozidlový projekt (napr. X540), do ktorého patria part groups, labely a scrap 
 _Avoid_: vProject, program
 
 **Part group**:
-Skupina dielov v rámci projektu, ku ktorej sa scrap record viaže; určuje, ktoré part numbers a scrap codes sú pre ňu povolené.
-_Avoid_: skupina, group (bez upresnenia)
+Komponent hotového výrobku v rámci projektu (napr. middfield, beltline, armrest), ku ktorému sa scrap record viaže; určuje, ktoré part numbers a scrap codes sú pre neho povolené.
+_Avoid_: skupina, group (bez upresnenia), component group
 
 **Hidden in scrap**:
 Nastavenie part group, ktorým ju inžinier skryje v scrap móde: operator ju pri scrape nevidí a nemôže byť ani príčinou other component. Rebuild a quantity scrap neovplyvňuje. Predvolene je každá part group v scrap móde viditeľná.
@@ -58,8 +58,12 @@ Identifikátor part group v systéme QAD. Part group bez QAD identity je určen�
 _Avoid_: qad id, QAD kód
 
 **Part number**:
-Číslo materiálu konkrétnej varianty dielu.
+Číslo materiálu konkrétnej varianty komponentu v part group. Jeden part number patrí spravidla do jedinej part group.
 _Avoid_: PN, materiál (bez upresnenia)
+
+**Part lookup**:
+V quantity scrap móde operator naskenuje alebo napíše part number a aplikácia zobrazí part group, ktorá ho obsahuje, s už vybraným part number. Množstvo a scrap code zadáva operator ručne. Naskenovaný kód sa nikam neukladá.
+_Avoid_: filter, search, vyhľadávanie (bez upresnenia)
 
 **Scrap code**:
 Kód dôvodu, prečo je diel chybný, s popisom; platí v rámci projektu.
