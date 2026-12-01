@@ -4,6 +4,7 @@ import {
 	extractSideFromDmc,
 	type ScanMode
 } from '@/utils/partGroupVisibility';
+import { extractPartNumber, findGroupsByPartNumber } from '@/utils/partLookup';
 
 export type ScrapMode = 'rebuild' | 'scrap' | 'qntScrap';
 type MatchData = Prisma.LabelGroupGetPayload<{
@@ -61,6 +62,7 @@ export class ScrapManager {
 		this.barcode = barcode;
 		this.existingRebuild = scanDataPayload.existingRebuild ?? null;
 		this.mode = null;
+		this.clearPartLookup();
 
 		if (this.scanData?.groups) {
 			this.scrapPayload = this.scanData.groups.map((g) => ({
@@ -147,6 +149,7 @@ export class ScrapManager {
 		// A DMC can be rebuilt only once.
 		if (newMode === 'rebuild' && this.existingRebuild) return;
 		this.mode = newMode;
+		this.clearPartLookup();
 		this.rebuildCauseGroupId = null;
 		for (const s of this.scrapPayload!) {
 			s.selectedScrapCode = null;
@@ -358,6 +361,56 @@ export class ScrapManager {
 			this.visibleRows.some((row) => this.isQntRowStarted(row) && !this.isQntRowComplete(row))
 	);
 
+	// Quantity scrap part lookup: ids of part groups matching the scanned part number (null = no lookup active).
+	partLookupGroupIds = $state<number[] | null>(null);
+	// True when the last lookup found no part group containing the part number.
+	partLookupNotFound = $state(false);
+
+	/** Quantity scrap cards shown: all, or (with an active part lookup) matches plus started cards. */
+	displayedQntRows = $derived.by(() => {
+		const matched = this.partLookupGroupIds;
+		if (matched === null) return this.scrapPayload;
+		return this.scrapPayload.filter(
+			(row) => matched.includes(row.groupId) || this.isQntRowStarted(row)
+		);
+	});
+
+	/** Selects the scanned part number in the part groups containing it; other started cards are only kept visible. */
+	lookupPart(scan: string) {
+		const partNumber = extractPartNumber(scan);
+		if (!partNumber) {
+			this.clearPartLookup();
+			return;
+		}
+		const groups = (this.scanData?.groups ?? []).filter((g) =>
+			this.scrapPayload.some((row) => row.groupId === g.id)
+		);
+		const found = findGroupsByPartNumber(groups, partNumber);
+		this.partLookupNotFound = found.length === 0;
+		this.partLookupGroupIds = found.map((g) => g.id);
+
+		const needle = partNumber.toLowerCase();
+		for (const group of found) {
+			const row = this.scrapPayload.find((r) => r.groupId === group.id);
+			const material = group.materials.find((m) => m.material.trim().toLowerCase() === needle);
+			if (!row || !material) continue;
+			const current = row.replacementPartMaterial;
+			if (current && current !== 'empty' && current !== material.material) {
+				// Different part number: the card starts over.
+				row.quantity = 0;
+				row.selectedScrapCode = null;
+				row.selectedScrapDescription = null;
+			}
+			row.replacementPartMaterial = material.material;
+		}
+	}
+
+	/** Shows all cards again; filled values stay. */
+	clearPartLookup() {
+		this.partLookupGroupIds = null;
+		this.partLookupNotFound = false;
+	}
+
 	// Future payload only selected scraps
 	relevantPayload = $derived.by(() => {
 		return this.visibleRows.filter((row) => {
@@ -446,5 +499,6 @@ export class ScrapManager {
 		this.scanData = null;
 		this.barcode = '';
 		this.existingRebuild = null;
+		this.clearPartLookup();
 	}
 }

@@ -4,7 +4,7 @@
 	import type { ScrapManager } from './ScrapManager.svelte';
 	import { GRID_COLS_CLASS, GRID_MAX_W_CLASS, viewStore } from '@/stores/viewStore.svelte';
 	import Label from '@/components/ui/label/label.svelte';
-	import { Minus, Plus, X } from '@lucide/svelte';
+	import { Minus, Plus, Search, X } from '@lucide/svelte';
 	import Button from '@/components/ui/button/button.svelte';
 	import Combobox from '@/components/atoms/Combobox.svelte';
 
@@ -19,7 +19,28 @@
 		row.quantity = Math.max(0, current + num);
 	};
 
-	// $inspect(scrapManager.relevantPayload);
+	let lookupValue = $state('');
+	let lookupInput = $state<HTMLInputElement | null>(null);
+
+	const runLookup = () => {
+		scrapManager.lookupPart(lookupValue);
+		// Keep focus with the text selected so the next scan overwrites it.
+		lookupInput?.focus();
+		lookupInput?.select();
+	};
+
+	const clearLookup = () => {
+		lookupValue = '';
+		scrapManager.clearPartLookup();
+		lookupInput?.focus();
+	};
+
+	// Reset of the page (or save) clears the manager's lookup; clear the input with it.
+	$effect(() => {
+		if (scrapManager.partLookupGroupIds === null && !scrapManager.partLookupNotFound) {
+			lookupValue = '';
+		}
+	});
 </script>
 
 <div class="">
@@ -30,8 +51,48 @@
 			Pre label QNT-SCRAP nie sú nakonfigurované žiadne skupiny dielov.
 		</p>
 	{:else}
+		<!-- Part lookup -->
+		<form
+			class="mx-auto mt-6 mb-4 flex w-full max-w-2xl flex-col gap-2"
+			onsubmit={(e) => {
+				e.preventDefault();
+				runLookup();
+			}}
+		>
+			<div class="flex gap-2">
+				<Input
+					bind:ref={lookupInput}
+					bind:value={lookupValue}
+					placeholder="Vyhľadaj part number"
+					autocomplete="off"
+					aria-label="Vyhľadaj part number"
+					class="inputNormalize h-12 transition-all text-2xl! text-center text-warning font-extrabold!"
+				/>
+				<Button
+					type="submit"
+					variant="secondary"
+					size="icon"
+					class="size-9 shrink-0 self-center text-muted-foreground"
+					title="Hľadať"
+					aria-label="Hľadať"><Search class="size-4" /></Button
+				>
+				<Button
+					type="button"
+					variant="ghost"
+					size="icon"
+					class="size-9 shrink-0 self-center text-muted-foreground"
+					title="Vymazať"
+					aria-label="Vymazať"
+					onclick={clearLookup}><X class="size-4" /></Button
+				>
+			</div>
+			{#if scrapManager.partLookupNotFound}
+				<p class="text-sm text-destructive">Žiadna part group s týmto dielom sa nenašla</p>
+			{/if}
+		</form>
+
 		<div class="grid grid-cols-1 gap-4 mx-auto w-full {GRID_COLS_CLASS[viewStore.grid.qntScrap]} {GRID_MAX_W_CLASS[viewStore.grid.qntScrap]}">
-			{#each scrapManager.scrapPayload as row (row.groupId)}
+			{#each scrapManager.displayedQntRows as row (row.groupId)}
 				{@const groupDef = scrapManager.scanData?.groups.find((g) => g.id === row.groupId)}
 				{@const isRowComplete = scrapManager.isQntRowComplete(row)}
 				{@const isRowStarted = scrapManager.isQntRowStarted(row)}
