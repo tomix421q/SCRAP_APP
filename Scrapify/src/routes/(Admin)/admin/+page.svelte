@@ -4,6 +4,7 @@
 	import Card from '@/components/ui/card/card.svelte';
 	import type { PageProps } from './$types';
 	import { ChartColumnBigIcon, Hash, Puzzle } from '@lucide/svelte';
+	import ScrapCodeTranslationsCheck from '@/components/molecules/ScrapCodeTranslationsCheck.svelte';
 	import Logger, { type ActivityLogsWithRelations } from '@/components/organism/Logger.svelte';
 
 	let { data }: PageProps = $props();
@@ -17,8 +18,11 @@
 	<Card
 		class="text-2xl mb-8 lg:text-6xl uppercase font-bold text-primary tracking-wide cardNormalize min-w-full bg-transparent"
 	>
-		<CardHeader>
+		<CardHeader class="flex flex-row items-center justify-between gap-4">
 			<CardTitle>Admin Dashboard</CardTitle>
+			<div class="text-base font-normal normal-case tracking-normal">
+				<ScrapCodeTranslationsCheck />
+			</div>
 		</CardHeader>
 	</Card>
 
