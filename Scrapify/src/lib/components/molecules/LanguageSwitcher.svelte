@@ -32,16 +32,16 @@
 			onclick={() => i18n.setLocale(code)}
 			aria-pressed={isActive}
 			aria-label={code.toUpperCase()}
-			class="group flex size-8 items-center justify-center rounded-lg transition-colors
+			class="group flex size-10 items-center justify-center rounded-lg transition-colors
 				{isActive ? 'bg-primary/15 ring-1 ring-primary/40' :'hover:bg-muted/40'}"
 		>
 			<img
 				src={flags[code].src}
 				alt=""
 				style:object-position={flags[code].position}
-				class="size-4.5 transition-opacity
+				class="size-6 transition-opacity
 					{flags[code].round ? 'rounded-full object-cover' : 'object-contain'}
-					{isActive ? 'opacity-100' : 'opacity-40 group-hover:opacity-70'}"
+					{isActive ? 'opacity-100' : 'opacity-60 group-hover:opacity-90'}"
 			/>
 		</button>
 	{/each}
