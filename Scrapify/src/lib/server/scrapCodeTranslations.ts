@@ -7,6 +7,13 @@ import {
 	type RepoScrapCodeDescriptions
 } from '$lib/i18n/missingScrapCodeTranslations';
 import repoDescriptionsJson from '$lib/i18n/scrapCodeDescriptions.json';
+import { describeError } from '$lib/utils/describeError';
+
+type ViewTranslationRow = {
+	Reason_Code: string;
+	Reason_Description_SK: string | null;
+	Reason_Description_EN: string | null;
+};
 
 /** NE/UK descriptions maintained in the repo (the view only provides SK/EN). */
 const repoDescriptions: RepoScrapCodeDescriptions = repoDescriptionsJson;
@@ -59,20 +66,25 @@ export async function loadScrapCodeTranslations(
 	const unique = [...new Set([...codes].filter((code): code is string => Boolean(code)))];
 	if (unique.length === 0) return new Map();
 
-	const rows = await prismaClient.vScrapCodes.findMany({
-		where: { Reason_Code: { in: unique } },
-		select: { Reason_Code: true, Reason_Description_SK: true, Reason_Description_EN: true }
-	});
+	// Translations are cosmetic: if the view fails, scanning keeps working with the stored descriptions.
+	let rows: ViewTranslationRow[] = [];
+	try {
+		rows = await prismaClient.vScrapCodes.findMany({
+			where: { Reason_Code: { in: unique } },
+			select: { Reason_Code: true, Reason_Description_SK: true, Reason_Description_EN: true }
+		});
+	} catch (err) {
+		console.error('Loading scrap code translations from vScrapCodes failed:', describeError(err));
+	}
 
-	const translations = new Map<string, ScrapCodeTranslations>(
-		rows.map((row) => [
-			row.Reason_Code,
-			{
-				...(row.Reason_Description_SK ? { sk: row.Reason_Description_SK } : {}),
-				...(row.Reason_Description_EN ? { en: row.Reason_Description_EN } : {})
-			}
-		])
-	);
+	// The view can hold several rows per code (one per project); keep the first non-blank text per language.
+	const translations = new Map<string, ScrapCodeTranslations>();
+	for (const row of rows) {
+		const current = translations.get(row.Reason_Code) ?? {};
+		if (!current.sk && row.Reason_Description_SK?.trim()) current.sk = row.Reason_Description_SK;
+		if (!current.en && row.Reason_Description_EN?.trim()) current.en = row.Reason_Description_EN;
+		translations.set(row.Reason_Code, current);
+	}
 	// NE/UK come from the repo JSON, so they are also available for codes missing in the view.
 	for (const code of unique) {
 		const extra = repoDescriptions[code];

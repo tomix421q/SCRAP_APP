@@ -7,6 +7,14 @@ const prismaMock = vi.hoisted(() => ({
 
 vi.mock('@/server/prisma', () => ({ default: prismaMock }));
 
+// Fixed NE/UK repo descriptions, so the tests do not depend on the real translation data.
+vi.mock('$lib/i18n/scrapCodeDescriptions.json', () => ({
+	default: {
+		A1: { ne: 'खरोच', uk: 'Подряпини' },
+		J5: { ne: 'छाप', uk: 'Відбиток' }
+	}
+}));
+
 import { loadScrapCodeTranslations, withScrapCodeTranslations } from '$lib/server/scrapCodeTranslations';
 
 type Row = {
@@ -54,12 +62,38 @@ describe('loadScrapCodeTranslations', () => {
 			{ Reason_Code: 'D4', Reason_Description_SK: null, Reason_Description_EN: '' }
 		]);
 		const result = await loadScrapCodeTranslations(['A1', 'B2', 'C3', 'D4']);
-		expect(result.get('A1')).toEqual({ sk: 'Škrabanec', en: 'Scratch' });
+		expect(result.get('A1')).toEqual({ sk: 'Škrabanec', en: 'Scratch', ne: 'खरोच', uk: 'Подряпини' });
 		expect(result.get('B2')).toEqual({ sk: 'Prasklina' });
 		expect(result.get('B2')).not.toHaveProperty('en');
 		expect(result.get('C3')).toEqual({ en: 'Dent' });
 		expect(result.get('C3')).not.toHaveProperty('sk');
 		expect(result.get('D4')).toEqual({});
+	});
+
+	it('merges several view rows of one code, keeping the first non-blank text per language', async () => {
+		mockRows([
+			{ Reason_Code: 'B2', Reason_Description_SK: 'Prasklina', Reason_Description_EN: null },
+			{ Reason_Code: 'B2', Reason_Description_SK: null, Reason_Description_EN: '  ' },
+			{ Reason_Code: 'B2', Reason_Description_SK: 'Iná', Reason_Description_EN: 'Crack' }
+		]);
+		const result = await loadScrapCodeTranslations(['B2']);
+		expect(result.get('B2')).toEqual({ sk: 'Prasklina', en: 'Crack' });
+	});
+
+	it('adds NE/UK from the repo JSON, also for codes missing in the view', async () => {
+		const result = await loadScrapCodeTranslations(['J5', 'X9']);
+		expect(result.get('J5')).toEqual({ ne: 'छाप', uk: 'Відбиток' });
+		expect(result.has('X9')).toBe(false);
+	});
+
+	it('keeps working with NE/UK only when the view query fails', async () => {
+		const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+		prismaMock.vScrapCodes.findMany.mockRejectedValue(new Error('Invalid column name'));
+		const result = await loadScrapCodeTranslations(['A1', 'B2']);
+		expect(result.get('A1')).toEqual({ ne: 'खरोच', uk: 'Подряпини' });
+		expect(result.has('B2')).toBe(false);
+		expect(consoleError).toHaveBeenCalledOnce();
+		consoleError.mockRestore();
 	});
 });
 
@@ -107,7 +141,11 @@ describe('withScrapCodeTranslations', () => {
 						id: 10,
 						title: 'G10',
 						scrapCodes: [
-							{ code: 'A1', description: 'a', translations: { sk: 'Škrabanec', en: 'Scratch' } },
+							{
+								code: 'A1',
+								description: 'a',
+								translations: { sk: 'Škrabanec', en: 'Scratch', ne: 'खरोच', uk: 'Подряпини' }
+							},
 							{ code: 'B2', description: 'b', translations: { sk: 'Prasklina' } }
 						]
 					},
@@ -121,7 +159,13 @@ describe('withScrapCodeTranslations', () => {
 					{
 						id: 20,
 						title: 'G20',
-						scrapCodes: [{ code: 'A1', description: 'a2', translations: { sk: 'Škrabanec', en: 'Scratch' } }]
+						scrapCodes: [
+							{
+								code: 'A1',
+								description: 'a2',
+								translations: { sk: 'Škrabanec', en: 'Scratch', ne: 'खरोच', uk: 'Подряпини' }
+							}
+						]
 					}
 				]
 			}
