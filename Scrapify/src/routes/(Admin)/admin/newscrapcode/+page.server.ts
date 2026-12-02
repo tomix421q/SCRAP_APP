@@ -26,7 +26,12 @@ export const load: PageServerLoad = async (event) => {
 
 	if (filters.description) {
 		const pattern = { contains: toFuzzyPattern(filters.description) };
-		where.OR = [{ Reason_Description_SK: pattern }, { Reason_Description_EN: pattern }];
+		// Also the original description, so searches that worked before the SK/EN columns still match.
+		where.OR = [
+			{ Reason_Description: pattern },
+			{ Reason_Description_SK: pattern },
+			{ Reason_Description_EN: pattern }
+		];
 	}
 	if (filters.vProcess) {
 		where.Reason_Process_EN = { contains: toFuzzyPattern(filters.vProcess) };
