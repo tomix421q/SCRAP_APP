@@ -2,6 +2,7 @@ import prismaClient from '@/server/prisma';
 import type { Actions, PageServerLoad } from './$types';
 import { error, fail } from '@sveltejs/kit';
 import { requireRole } from '@/utils/serverHelp';
+import { describeError } from '@/utils/describeError';
 import { checkMissingScrapCodeTranslations } from '@/server/scrapCodeTranslations';
 
 export const load = (async (event) => {
@@ -44,7 +45,7 @@ export const load = (async (event) => {
 }) satisfies PageServerLoad;
 
 export const actions = {
-	/** Read-only report of scrap codes used by part groups without SK/EN description in `vScrapCodes`. */
+	/** Read-only report of scrap codes used by part groups without SK/EN (view) or NE/UK (repo JSON) description. */
 	checkScrapCodeTranslations: async (event) => {
 		const access = await requireRole(event, ['ADMIN', 'MODERATOR']);
 		if (!access.ok) return access.failure;
@@ -53,11 +54,11 @@ export const actions = {
 				success: true,
 				translationsCheck: await checkMissingScrapCodeTranslations()
 			};
-		} catch (err: any) {
+		} catch (err) {
 			return fail(500, {
 				success: false,
 				message: 'Could not check translations.',
-				error: err.message ?? 'Unknown error'
+				error: describeError(err)
 			});
 		}
 	}
