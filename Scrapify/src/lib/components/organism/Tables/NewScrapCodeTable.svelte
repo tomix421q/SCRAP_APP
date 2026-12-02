@@ -28,7 +28,8 @@
 				<Table.Row class="bg-chart-4/40 *:text-chart-1 *:border">
 					<Table.Head class="w-15">Code</Table.Head>
 					<Table.Head class="w-15">Process ident.</Table.Head>
-					<Table.Head class="w-30">Description</Table.Head>
+					<Table.Head class="w-30">Description SK</Table.Head>
+					<Table.Head class="w-30">Description EN</Table.Head>
 					<Table.Head class="w-30">Project</Table.Head>
 					<Table.Head class="w-30">Process</Table.Head>
 				</Table.Row>
@@ -38,8 +39,11 @@
 					<Table.Row class="*:border *:truncate">
 						<Table.Cell class="">{item.Reason_Code}</Table.Cell>
 						<Table.Cell class="">{item.Reason_Code_ProcessIdent}</Table.Cell>
-						<Table.Cell class="" title={item.Reason_Description}
-							>{item.Reason_Description}</Table.Cell
+						<Table.Cell title={item.Reason_Description_SK}
+							>{item.Reason_Description_SK}</Table.Cell
+						>
+						<Table.Cell title={item.Reason_Description_EN}
+							>{item.Reason_Description_EN}</Table.Cell
 						>
 						<Table.Cell title={item.Reason_Project}>{item.Reason_Project}</Table.Cell>
 

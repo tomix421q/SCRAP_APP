@@ -194,6 +194,8 @@ view vParts {
 view vScrapCodes {
   Reason_Code              String  @db.VarChar(20)
   Reason_Description       String? @db.VarChar(50)
+  Reason_Description_SK    String? @db.VarChar(50)
+  Reason_Description_EN    String? @db.VarChar(50)
   Reason_Code_ProcessIdent String? @db.VarChar(10)
   Reason_Project           String? @db.VarChar(50)
   Reason_Process_EN        String? @db.VarChar(50)

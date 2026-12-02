@@ -25,7 +25,8 @@ export const load: PageServerLoad = async (event) => {
 	}
 
 	if (filters.description) {
-		where.Reason_Description = { contains: toFuzzyPattern(filters.description) };
+		const pattern = { contains: toFuzzyPattern(filters.description) };
+		where.OR = [{ Reason_Description_SK: pattern }, { Reason_Description_EN: pattern }];
 	}
 	if (filters.vProcess) {
 		where.Reason_Process_EN = { contains: toFuzzyPattern(filters.vProcess) };
