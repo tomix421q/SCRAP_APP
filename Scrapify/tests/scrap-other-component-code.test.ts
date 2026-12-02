@@ -79,7 +79,7 @@ function saveScrap(isRebuild: boolean, rows: unknown[], dmc = 'ABC123') {
 	body.set('operator', '4321');
 	body.set('scrapPayload', JSON.stringify(rows));
 	const request = new Request('http://localhost/scandmclabel?/saveScrap', { method: 'POST', body });
-	return actions.saveScrap({ request } as never);
+	return actions.saveScrap({ request, locals: { locale: 'sk' } } as never);
 }
 
 type SavedRecord = {

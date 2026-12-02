@@ -4,12 +4,14 @@ import { fail, type Actions } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 import { matchDmcWithMask } from '@/utils/serverHelp';
 import { describeHiddenReason, getHiddenReason } from '@/utils/partGroupVisibility';
-import { saveQuantityScrapSchema, saveScrapSchema } from '@/utils/zod';
+import { saveQuantityScrapSchema, saveScrapSchema, translateFieldErrors } from '@/utils/zod';
 import { quantityScrapLabelPrefix } from '@/utils/quantityScrap';
 import { loadOperatorHistory } from './_components/utils/history.server';
 import { findCardHolder } from '@/server/cardHolder';
 import { denyUnlessLabelAllowed, getAllowedLabelIds } from '@/server/operatorLabelAccess';
 import { dateTimeLocalTimeDb } from '@/utils/index';
+import { translate } from '$lib/i18n/server';
+import { withScrapCodeTranslations } from '@/server/scrapCodeTranslations';
 import type { ExistingRebuild } from './_components/ScrapManager.svelte';
 
 async function findMatchingLabels(barcode: string) {
@@ -33,8 +35,9 @@ async function findExistingRebuild(dmc: string): Promise<ExistingRebuild | null>
 		: null;
 }
 
+/** Quantity scrap labels with scrap code translations attached (shown in the reason combobox). */
 async function findQuantityScrapLabels() {
-	return prismaClient.labelGroup.findMany({
+	const labels = await prismaClient.labelGroup.findMany({
 		where: {
 			code: { startsWith: quantityScrapLabelPrefix },
 			groups: { some: {} }
@@ -44,6 +47,7 @@ async function findQuantityScrapLabels() {
 		},
 		orderBy: { code: 'asc' }
 	});
+	return withScrapCodeTranslations(labels);
 }
 
 export const load = (async () => {
@@ -52,15 +56,15 @@ export const load = (async () => {
 
 export const actions = {
 	/** Quantity scrap labels the card holder may use; all of them when unrestricted. */
-	allowedQuantityScrapLabels: async ({ request }) => {
+	allowedQuantityScrapLabels: async ({ request, locals }) => {
 		const formData = await request.formData();
 		const operator = String(formData.get('operator') ?? '').trim();
 		const cardId = /^\d+$/.test(operator) ? Number(operator) : NaN;
 		if (!Number.isSafeInteger(cardId) || cardId <= 0) {
 			return fail(400, {
 				success: false,
-				message: 'Neplatné ID operátora.',
-				error: 'Prihlás sa znova platnou kartou operátora.'
+				message: translate(locals.locale, 'server.invalidOperator'),
+				error: translate(locals.locale, 'server.loginAgain')
 			});
 		}
 
@@ -71,19 +75,19 @@ export const actions = {
 			]);
 			return {
 				success: true,
-				message: 'Labely boli načítané.',
+				message: translate(locals.locale, 'server.labelsLoaded'),
 				labels: allowedIds === null ? labels : labels.filter((label) => allowedIds.has(label.id))
 			};
 		} catch (err) {
 			console.error('Failed to load allowed quantity scrap labels:', err);
 			return fail(500, {
 				success: false,
-				message: 'Nepodarilo sa načítať quantity scrap labely.',
-				error: 'Skús to znova alebo kontaktuj správcu.'
+				message: translate(locals.locale, 'server.labelsLoadFailed'),
+				error: translate(locals.locale, 'server.tryAgainOrContact')
 			});
 		}
 	},
-	history: async ({ request }) => {
+	history: async ({ request, locals }) => {
 		const formData = await request.formData();
 		const operator = String(formData.get('operator') ?? '').trim();
 		// Digits only: `Number()` would also accept forms like "1e3" that never match `createdBy`.
@@ -91,30 +95,34 @@ export const actions = {
 		if (!Number.isSafeInteger(parsedCardId) || parsedCardId <= 0) {
 			return fail(400, {
 				success: false,
-				message: 'Neplatné ID operátora.',
-				error: 'Prihlás sa znova platnou kartou operátora.'
+				message: translate(locals.locale, 'server.invalidOperator'),
+				error: translate(locals.locale, 'server.loginAgain')
 			});
 		}
 
 		try {
 			// `createdBy` holds the card ID string exactly as sent when saving.
 			const history = await loadOperatorHistory(operator);
-			return { success: true, message: 'História bola načítaná.', ...history };
+			return { success: true, message: translate(locals.locale, 'server.historyLoaded'), ...history };
 		} catch (err) {
 			console.error('Failed to load operator history:', err);
 			return fail(500, {
 				success: false,
-				message: 'Nepodarilo sa načítať históriu.',
-				error: 'Skús to znova alebo kontaktuj správcu.'
+				message: translate(locals.locale, 'server.historyLoadFailed'),
+				error: translate(locals.locale, 'server.tryAgainOrContact')
 			});
 		}
 	},
-	scanDmc: async ({ request }) => {
+	scanDmc: async ({ request, locals }) => {
 		const formData = await request.formData();
 		const barcode = String(formData.get('barcode') ?? '').trim();
 
 		if (!barcode) {
-			return fail(400, { success: false, message: 'Validácia', error: 'Kód je prázdny.' });
+			return fail(400, {
+				success: false,
+				message: translate(locals.locale, 'server.validationTitle'),
+				error: translate(locals.locale, 'server.emptyCode')
+			});
 		}
 
 		try {
@@ -122,16 +130,16 @@ export const actions = {
 			if (matchedLabels.length === 0) {
 				return fail(404, {
 					success: false,
-					message: 'Error',
-					error: `Žiadna maska nezodpovedá scanu: "${barcode}"`
+					message: translate(locals.locale, 'server.errorTitle'),
+					error: translate(locals.locale, 'server.noMaskMatch', { barcode })
 				});
 			}
 
 			if (matchedLabels.length > 1) {
 				return fail(409, {
 					success: false,
-					message: 'Nejednoznačný scan',
-					error: `Kód "${barcode}" zodpovedá viacerým projektom. Kontaktujte správcu.`
+					message: translate(locals.locale, 'server.ambiguousScanTitle'),
+					error: translate(locals.locale, 'server.ambiguousScan', { barcode })
 				});
 			}
 
@@ -144,40 +152,50 @@ export const actions = {
 					const denied = await denyUnlessLabelAllowed(
 						cardId,
 						cardHolder.fullName,
-						matchedLabels[0]
+						matchedLabels[0],
+						locals.locale
 					);
 					if (denied) return denied;
 				}
 			}
 
-			const existingRebuild = await findExistingRebuild(barcode);
+			const [existingRebuild, [match]] = await Promise.all([
+				findExistingRebuild(barcode),
+				withScrapCodeTranslations([matchedLabels[0]])
+			]);
 
 			return {
 				success: true,
-				message: `Dmc ${barcode} bol úspešne nájdený.`,
+				message: translate(locals.locale, 'server.dmcFound', { barcode }),
 				warning: existingRebuild
-					? `Tento DMC už bol rebuildovaný (${existingRebuild.createdAt}, operátor ${existingRebuild.createdBy}). Ďalší rebuild nie je možný.`
+					? translate(locals.locale, 'server.rebuildWarning', {
+							createdAt: existingRebuild.createdAt,
+							createdBy: existingRebuild.createdBy
+						})
 					: undefined,
-				data: { label: barcode, match: matchedLabels[0], existingRebuild }
+				data: { label: barcode, match, existingRebuild }
 			};
 		} catch (err) {
 			console.error('Failed to scan DMC label:', err);
 			return fail(500, {
 				success: false,
-				message: 'Nepodarilo sa načítať label.',
-				error: 'Skús to znova alebo kontaktuj správcu.'
+				message: translate(locals.locale, 'server.labelLoadFailed'),
+				error: translate(locals.locale, 'server.tryAgainOrContact')
 			});
 		}
 	},
-	saveScrap: async (event) => {
-		const rawData = Object.fromEntries(await event.request.formData());
+	saveScrap: async ({ request, locals }) => {
+		const rawData = Object.fromEntries(await request.formData());
 
 		const result = saveScrapSchema.safeParse(rawData);
 		if (!result.success) {
 			return fail(400, {
 				success: false,
-				message: 'Validation failed',
-				error: result.error.flatten((issue) => issue.message).fieldErrors,
+				message: translate(locals.locale, 'server.validationFailed'),
+				error: translateFieldErrors(
+					result.error.flatten((issue) => issue.message).fieldErrors,
+					locals.locale
+				),
 				values: rawData
 			});
 		}
@@ -188,8 +206,8 @@ export const actions = {
 			if (!Number.isSafeInteger(operatorCardId) || operatorCardId <= 0) {
 				return fail(400, {
 					success: false,
-					message: 'Neplatné ID operátora.',
-					error: 'Prihlás sa znova platnou kartou operátora.'
+					message: translate(locals.locale, 'server.invalidOperator'),
+					error: translate(locals.locale, 'server.loginAgain')
 				});
 			}
 
@@ -202,25 +220,29 @@ export const actions = {
 			if (!cardHolder) {
 				return fail(403, {
 					success: false,
-					message: 'Operátor nebol overený.',
-					error: 'Prihlás sa znova platnou kartou operátora.'
+					message: translate(locals.locale, 'server.operatorNotVerified'),
+					error: translate(locals.locale, 'server.loginAgain')
 				});
 			}
 
 			if (matchedLabels.length !== 1) {
 				return fail(matchedLabels.length === 0 ? 404 : 409, {
 					success: false,
-					message: matchedLabels.length === 0 ? 'Label sa nenašiel.' : 'Nejednoznačný scan',
+					message:
+						matchedLabels.length === 0
+							? translate(locals.locale, 'server.labelNotFound')
+							: translate(locals.locale, 'server.ambiguousScanTitle'),
 					error:
 						matchedLabels.length === 0
-							? `Žiadna maska nezodpovedá scanu: "${dmc}"`
-							: `Kód "${dmc}" zodpovedá viacerým projektom. Kontaktujte správcu.`
+							? translate(locals.locale, 'server.noMaskMatch', { barcode: dmc })
+							: translate(locals.locale, 'server.ambiguousScan', { barcode: dmc })
 				});
 			}
 			const denied = await denyUnlessLabelAllowed(
 				operatorCardId,
 				cardHolder.fullName,
-				matchedLabels[0]
+				matchedLabels[0],
+				locals.locale
 			);
 			if (denied) return denied;
 
@@ -228,8 +250,12 @@ export const actions = {
 			if (existingRebuild) {
 				return fail(409, {
 					success: false,
-					message: 'Rebuild už existuje.',
-					error: `DMC ${dmc} už bol rebuildovaný (${existingRebuild.createdAt}, operátor ${existingRebuild.createdBy}). Ďalší rebuild nie je povolený.`
+					message: translate(locals.locale, 'server.rebuildExistsTitle'),
+					error: translate(locals.locale, 'server.rebuildExists', {
+						dmc,
+						createdAt: existingRebuild.createdAt,
+						createdBy: existingRebuild.createdBy
+					})
 				});
 			}
 
@@ -254,8 +280,8 @@ export const actions = {
 				if (!group) {
 					return fail(400, {
 						success: false,
-						message: 'Neplatná skupina dielov.',
-						error: 'Údaje naskenovaného labelu sa zmenili. Naskenuj ho znova.'
+						message: translate(locals.locale, 'server.invalidPartGroup'),
+						error: translate(locals.locale, 'server.labelDataChanged')
 					});
 				}
 
@@ -264,8 +290,8 @@ export const actions = {
 				if (hiddenReason) {
 					return fail(400, {
 						success: false,
-						message: 'Neplatná skupina dielov.',
-						error: describeHiddenReason(hiddenReason, group.interfaceName)
+						message: translate(locals.locale, 'server.invalidPartGroup'),
+						error: describeHiddenReason(hiddenReason, group.interfaceName, locals.locale)
 					});
 				}
 
@@ -274,9 +300,8 @@ export const actions = {
 				if (!hasSelectedScrapCode && !row.isOtherComponent && !row.isOtherVariant) {
 					return fail(400, {
 						success: false,
-						message: 'Chýba dôvod scrapu.',
-						error:
-							'Každá uložená skupina musí mať vybraný dôvod, byť označená ako iný komponent alebo mať zvolený iný variant.'
+						message: translate(locals.locale, 'server.missingScrapReasonTitle'),
+						error: translate(locals.locale, 'server.missingScrapReason')
 					});
 				}
 
@@ -284,8 +309,10 @@ export const actions = {
 				if (isRebuild && group.cannotBeMainReason && (hasSelectedScrapCode || row.isOtherVariant)) {
 					return fail(400, {
 						success: false,
-						message: 'Neplatný dôvod scrapu.',
-						error: `Part group ${group.interfaceName} nemôže byť príčinou rebuildu.`
+						message: translate(locals.locale, 'server.invalidScrapReason'),
+						error: translate(locals.locale, 'server.cannotBeRebuildCause', {
+							interfaceName: group.interfaceName
+						})
 					});
 				}
 
@@ -296,8 +323,8 @@ export const actions = {
 				if (hasSelectedScrapCode && !selectedScrapCode) {
 					return fail(400, {
 						success: false,
-						message: 'Neplatný dôvod scrapu.',
-						error: 'Vybraný dôvod nie je aktívny ani priradený k tejto skupine.'
+						message: translate(locals.locale, 'server.invalidScrapReason'),
+						error: translate(locals.locale, 'server.scrapCodeNotAssigned')
 					});
 				}
 				if (
@@ -306,8 +333,8 @@ export const actions = {
 				) {
 					return fail(400, {
 						success: false,
-						message: 'Neplatný náhradný materiál.',
-						error: 'Vybraný materiál nie je priradený k tejto skupine dielov.'
+						message: translate(locals.locale, 'server.invalidReplacementMaterialTitle'),
+						error: translate(locals.locale, 'server.invalidReplacementMaterial')
 					});
 				}
 			}
@@ -323,30 +350,34 @@ export const actions = {
 				if (causeGroup && causeHiddenReason) {
 					return fail(400, {
 						success: false,
-						message: 'Neplatná príčina iného komponentu.',
-						error: describeHiddenReason(causeHiddenReason, causeGroup.interfaceName)
+						message: translate(locals.locale, 'server.invalidOtherComponentCause'),
+						error: describeHiddenReason(causeHiddenReason, causeGroup.interfaceName, locals.locale)
 					});
 				}
 				// In rebuild the cause is always the main reason, which only a rebuild group can carry.
 				if (isRebuild && causeGroup && !causeGroup.isRebuild) {
 					return fail(400, {
 						success: false,
-						message: 'Neplatná príčina iného komponentu.',
-						error: 'Pri rebuilde môže byť príčinou iba rebuild skupina s hlavným dôvodom.'
+						message: translate(locals.locale, 'server.invalidOtherComponentCause'),
+						error: translate(locals.locale, 'server.otherComponentCauseRebuildOnly')
 					});
 				}
 				if (isRebuild && causeGroup?.cannotBeMainReason) {
 					return fail(400, {
 						success: false,
-						message: 'Neplatná príčina iného komponentu.',
-						error: `Part group ${causeGroup.interfaceName} nemôže byť príčinou rebuildu.`
+						message: translate(locals.locale, 'server.invalidOtherComponentCause'),
+						error: translate(locals.locale, 'server.cannotBeRebuildCause', {
+							interfaceName: causeGroup.interfaceName
+						})
 					});
 				}
 				if (!causeGroup || !causeCode) {
 					return fail(400, {
 						success: false,
-						message: 'Chýba kód pre iný komponent.',
-						error: `Part group ${causeGroup?.interfaceName ?? ''} nemá nastavený kód pre iný komponent, kontaktuj inžiniera.`
+						message: translate(locals.locale, 'server.missingOtherComponentCodeTitle'),
+						error: translate(locals.locale, 'server.missingOtherComponentCode', {
+							interfaceName: causeGroup?.interfaceName ?? ''
+						})
 					});
 				}
 				otherComponentCodes.set(row.groupId, causeCode);
@@ -378,25 +409,28 @@ export const actions = {
 			});
 			return {
 				success: true,
-				message: `👍 Scrap pre Label:${dmc} bol úspešne zaevidovaný `
+				message: translate(locals.locale, 'server.scrapSaved', { dmc })
 			};
 		} catch (err) {
 			console.error('Failed to save scrap records:', err);
 			return fail(500, {
 				success: false,
-				message: 'Nepodarilo sa ulozit zaznam do databazy.',
-				error: 'Skús to znova alebo kontaktuj správcu.'
+				message: translate(locals.locale, 'server.scrapSaveFailed'),
+				error: translate(locals.locale, 'server.tryAgainOrContact')
 			});
 		}
 	},
-	saveQuantityScrap: async (event) => {
-		const rawData = Object.fromEntries(await event.request.formData());
+	saveQuantityScrap: async ({ request, locals }) => {
+		const rawData = Object.fromEntries(await request.formData());
 		const result = saveQuantityScrapSchema.safeParse(rawData);
 		if (!result.success) {
 			return fail(400, {
 				success: false,
-				message: 'Validation failed',
-				error: result.error.flatten((issue) => issue.message).fieldErrors,
+				message: translate(locals.locale, 'server.validationFailed'),
+				error: translateFieldErrors(
+					result.error.flatten((issue) => issue.message).fieldErrors,
+					locals.locale
+				),
 				values: rawData
 			});
 		}
@@ -408,8 +442,8 @@ export const actions = {
 			if (!Number.isSafeInteger(operatorCardId) || operatorCardId <= 0) {
 				return fail(400, {
 					success: false,
-					message: 'Neplatné ID operátora.',
-					error: 'Prihlás sa znova platnou kartou operátora.'
+					message: translate(locals.locale, 'server.invalidOperator'),
+					error: translate(locals.locale, 'server.loginAgain')
 				});
 			}
 
@@ -429,23 +463,24 @@ export const actions = {
 			if (!cardHolder) {
 				return fail(403, {
 					success: false,
-					message: 'Operátor nebol overený.',
-					error: 'Prihlás sa znova platnou kartou operátora.'
+					message: translate(locals.locale, 'server.operatorNotVerified'),
+					error: translate(locals.locale, 'server.loginAgain')
 				});
 			}
 
 			if (!quantityScrapLabel) {
 				return fail(404, {
 					success: false,
-					message: 'Quantity scrap label sa nenašiel.',
-					error: 'Vybraná linka už nie je nakonfigurovaná. Obnov stránku a skús to znova.'
+					message: translate(locals.locale, 'server.quantityLabelNotFoundTitle'),
+					error: translate(locals.locale, 'server.quantityLabelNotFound')
 				});
 			}
 
 			const denied = await denyUnlessLabelAllowed(
 				operatorCardId,
 				cardHolder.fullName,
-				quantityScrapLabel
+				quantityScrapLabel,
+				locals.locale
 			);
 			if (denied) return denied;
 
@@ -456,8 +491,8 @@ export const actions = {
 			) {
 				return fail(400, {
 					success: false,
-					message: 'Neplatný quantity scrap label.',
-					error: 'Vybraná linka nie je správne nakonfigurovaná.'
+					message: translate(locals.locale, 'server.invalidQuantityLabelTitle'),
+					error: translate(locals.locale, 'server.invalidQuantityLabel')
 				});
 			}
 
@@ -465,8 +500,8 @@ export const actions = {
 			if (scrapPayload.some((row) => !groupsById.has(row.groupId))) {
 				return fail(400, {
 					success: false,
-					message: 'Neplatná skupina dielov.',
-					error: 'Odoslaná skupina nie je nakonfigurovaná pod vybraným quantity scrap labelom.'
+					message: translate(locals.locale, 'server.invalidPartGroup'),
+					error: translate(locals.locale, 'server.quantityGroupNotUnderLabel')
 				});
 			}
 
@@ -490,14 +525,14 @@ export const actions = {
 
 			return {
 				success: true,
-				message: `👍 Quantity scrap pre label ${dmc} bol úspešne zaevidovaný.`
+				message: translate(locals.locale, 'server.quantityScrapSaved', { dmc })
 			};
 		} catch (err) {
 			console.error('Failed to save quantity scrap records:', err);
 			return fail(500, {
 				success: false,
-				message: 'Nepodarilo sa uložiť quantity scrap do databázy.',
-				error: 'Skús to znova alebo kontaktuj správcu.'
+				message: translate(locals.locale, 'server.quantityScrapSaveFailed'),
+				error: translate(locals.locale, 'server.tryAgainOrContact')
 			});
 		}
 	}

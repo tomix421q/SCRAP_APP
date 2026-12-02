@@ -53,11 +53,17 @@ function formRequest(action: string, fields: Record<string, string>) {
 }
 
 function saveScrap(fields: Record<string, string>) {
-	return actions.saveScrap({ request: formRequest('saveScrap', fields) } as never);
+	return actions.saveScrap({
+		request: formRequest('saveScrap', fields),
+		locals: { locale: 'sk' }
+	} as never);
 }
 
 function saveQuantityScrap(fields: Record<string, string>) {
-	return actions.saveQuantityScrap({ request: formRequest('saveQuantityScrap', fields) } as never);
+	return actions.saveQuantityScrap({
+		request: formRequest('saveQuantityScrap', fields),
+		locals: { locale: 'sk' }
+	} as never);
 }
 
 const scrapFields = {

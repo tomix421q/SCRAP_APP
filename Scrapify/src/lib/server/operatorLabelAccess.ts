@@ -1,5 +1,7 @@
 import prismaClient from '@/server/prisma';
 import { fail } from '@sveltejs/kit';
+import { translate } from '$lib/i18n/server';
+import type { Locale } from '$lib/i18n/locales';
 
 /**
  * Label groups (masks) a card may scan and save scrap for.
@@ -24,7 +26,8 @@ export async function getAllowedLabelIds(cardId: number): Promise<Set<number> | 
 export async function denyUnlessLabelAllowed(
 	cardId: number,
 	holderName: string,
-	label: { id: number; code: string; vProject: string | null }
+	label: { id: number; code: string; vProject: string | null },
+	locale: Locale
 ) {
 	const allowedIds = await getAllowedLabelIds(cardId);
 	if (allowedIds === null || allowedIds.has(label.id)) return null;
@@ -32,7 +35,11 @@ export async function denyUnlessLabelAllowed(
 	const project = label.vProject ? ` (${label.vProject})` : '';
 	return fail(403, {
 		success: false,
-		message: 'Maska nie je povolená.',
-		error: `Operátor ${holderName} nemá povolenú masku ${label.code}${project}. Kontaktujte správcu.`
+		message: translate(locale, 'access.labelDenied'),
+		error: translate(locale, 'access.labelDeniedDetail', {
+			holderName,
+			code: label.code,
+			project
+		})
 	});
 }

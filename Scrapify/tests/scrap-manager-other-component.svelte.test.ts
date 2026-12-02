@@ -448,13 +448,13 @@ describe('part group hidden in rebuild for a side', () => {
 		);
 
 		expect(manager.visibleRows).toEqual([]);
-		expect(manager.emptyRebuildMessage).toBe('Pre stranu RR nie sú v rebuilde žiadne part groups.');
+		expect(manager.emptyRebuild).toEqual({ side: 'RR' });
 		expect(manager.canSubmit).toBe(false);
 	});
 
 	it('has no empty message while part groups are visible or outside rebuild', () => {
-		expect(managerWith(label, 'rebuild', 'ABCRR123').emptyRebuildMessage).toBeNull();
-		expect(managerWith(label, 'scrap').emptyRebuildMessage).toBeNull();
+		expect(managerWith(label, 'rebuild', 'ABCRR123').emptyRebuild).toBeNull();
+		expect(managerWith(label, 'scrap').emptyRebuild).toBeNull();
 	});
 });
 
@@ -540,7 +540,7 @@ describe('part group invisible in rebuild', () => {
 		);
 
 		expect(manager.renderedRows).toEqual([]);
-		expect(manager.emptyRebuildMessage).toBe('V rebuilde nie sú žiadne part groups.');
+		expect(manager.emptyRebuild).toEqual({ side: null });
 		expect(manager.canSubmit).toBe(false);
 	});
 });

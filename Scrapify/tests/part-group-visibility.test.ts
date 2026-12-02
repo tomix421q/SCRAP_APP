@@ -101,10 +101,20 @@ describe('getHiddenReason', () => {
 });
 
 describe('describeHiddenReason', () => {
-	it('names the part group and the reason', () => {
-		expect(describeHiddenReason({ rule: 'hiddenInRebuildForSide', side: 'FR' }, 'Carrier')).toContain('Carrier');
-		expect(describeHiddenReason({ rule: 'hiddenInRebuildForSide', side: 'FR' }, 'Carrier')).toContain('FR');
-		expect(describeHiddenReason({ rule: 'hiddenInScrap' }, 'Carrier')).toContain('Carrier');
-		expect(describeHiddenReason({ rule: 'missingQadIdentity' }, 'Carrier')).toContain('Carrier');
+	it.each(['sk', 'en'] as const)('names the part group and the reason in %s', (locale) => {
+		const side = describeHiddenReason({ rule: 'hiddenInRebuildForSide', side: 'FR' }, 'Carrier', locale);
+		expect(side).toContain('Carrier');
+		expect(side).toContain('FR');
+		expect(describeHiddenReason({ rule: 'hiddenInScrap' }, 'Carrier', locale)).toContain('Carrier');
+		expect(describeHiddenReason({ rule: 'missingQadIdentity' }, 'Carrier', locale)).toContain('Carrier');
+	});
+
+	it('translates per locale', () => {
+		expect(describeHiddenReason({ rule: 'hiddenInScrap' }, 'Carrier', 'sk')).toBe(
+			'Part group Carrier nie je v scrap móde zapnutá.'
+		);
+		expect(describeHiddenReason({ rule: 'hiddenInScrap' }, 'Carrier', 'en')).toBe(
+			'Part group Carrier is not enabled in Scrap mode.'
+		);
 	});
 });

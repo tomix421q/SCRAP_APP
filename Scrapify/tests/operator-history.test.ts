@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // Prisma is fully mocked: these tests must never touch a real database.
 const prismaMock = vi.hoisted(() => ({
 	scrapRecord: { findMany: vi.fn() },
-	labelGroup: { findMany: vi.fn() }
+	labelGroup: { findMany: vi.fn() },
+	vScrapCodes: { findMany: vi.fn() }
 }));
 
 vi.mock('@/server/prisma', () => ({ default: prismaMock }));
@@ -14,7 +15,7 @@ async function runHistory(operator: string | null) {
 	const body = new FormData();
 	if (operator !== null) body.set('operator', operator);
 	const request = new Request('http://localhost/scandmclabel?/history', { method: 'POST', body });
-	return actions.history({ request } as never);
+	return actions.history({ request, locals: { locale: 'sk' } } as never);
 }
 
 function findManyArgs() {
@@ -27,6 +28,7 @@ beforeEach(() => {
 	// Local wall-clock time; the DB stores local time (GETDATE()) that Prisma reads as UTC.
 	vi.setSystemTime(new Date(2026, 10, 12, 10, 30));
 	prismaMock.scrapRecord.findMany.mockResolvedValue([]);
+	prismaMock.vScrapCodes.findMany.mockResolvedValue([]);
 });
 
 afterEach(() => {
@@ -97,6 +99,7 @@ describe('scandmclabel history action: query', () => {
 					mode: 'Quantity scrap',
 					scrapCode: 'S1',
 					scrapCodeDescription: 'Scratch',
+					scrapCodeTranslations: {},
 					isOtherComponent: false,
 					replacementPartMaterial: 'MAT-9',
 					quantity: 4,
@@ -112,6 +115,7 @@ describe('scandmclabel history action: query', () => {
 					mode: 'Rebuild',
 					scrapCode: null,
 					scrapCodeDescription: null,
+					scrapCodeTranslations: {},
 					isOtherComponent: true,
 					replacementPartMaterial: null,
 					quantity: 1,
@@ -127,6 +131,7 @@ describe('scandmclabel history action: query', () => {
 					mode: 'Scrap',
 					scrapCode: null,
 					scrapCodeDescription: null,
+					scrapCodeTranslations: {},
 					isOtherComponent: false,
 					replacementPartMaterial: 'MAT-1',
 					quantity: 1,
@@ -183,6 +188,57 @@ describe('scandmclabel history action: query', () => {
 		]);
 	});
 
+	it('attaches scrap code translations from the view with one query for unique codes', async () => {
+		const record = (id: number, scrapCode: string | null, scrapCodeDescription: string | null) => ({
+			id,
+			dmc: `DMC-${id}`,
+			createdAt: new Date('2026-11-12T08:00:00Z'),
+			isRebuild: false,
+			scrapCode,
+			scrapCodeDescription,
+			isOtherComponent: false,
+			replacementPartMaterial: null,
+			quantity: 1,
+			QADExported: false,
+			partGroup: { interfaceName: 'Grill' }
+		});
+		prismaMock.scrapRecord.findMany.mockResolvedValue([
+			record(4, 'S1', 'Skrabanec'),
+			record(3, 'S1', 'Skrabanec'),
+			record(2, 'S9', 'Stored only'),
+			record(1, null, null)
+		]);
+		prismaMock.vScrapCodes.findMany.mockResolvedValue([
+			{ Reason_Code: 'S1', Reason_Description_SK: 'Škrabanec', Reason_Description_EN: 'Scratch' }
+		]);
+
+		const result = (await runHistory('4321')) as {
+			entries: { id: number; scrapCodeDescription: string | null; scrapCodeTranslations: object }[];
+		};
+
+		expect(prismaMock.vScrapCodes.findMany).toHaveBeenCalledTimes(1);
+		expect(prismaMock.vScrapCodes.findMany.mock.calls[0][0].where).toEqual({
+			Reason_Code: { in: ['S1', 'S9'] }
+		});
+		expect(
+			result.entries.map(({ id, scrapCodeDescription, scrapCodeTranslations }) => ({
+				id,
+				scrapCodeDescription,
+				scrapCodeTranslations
+			}))
+		).toEqual([
+			{ id: 4, scrapCodeDescription: 'Skrabanec', scrapCodeTranslations: { sk: 'Škrabanec', en: 'Scratch' } },
+			{ id: 3, scrapCodeDescription: 'Skrabanec', scrapCodeTranslations: { sk: 'Škrabanec', en: 'Scratch' } },
+			{ id: 2, scrapCodeDescription: 'Stored only', scrapCodeTranslations: {} },
+			{ id: 1, scrapCodeDescription: null, scrapCodeTranslations: {} }
+		]);
+	});
+
+	it('does not query the view when no shown record has a scrap code', async () => {
+		await runHistory('4321');
+		expect(prismaMock.vScrapCodes.findMany).not.toHaveBeenCalled();
+	});
+
 	it.each([
 		[200, 200, false],
 		[201, 200, true]
@@ -197,6 +253,7 @@ describe('scandmclabel history action: query', () => {
 					isRebuild: false,
 					scrapCode: 'S1',
 					scrapCodeDescription: null,
+					scrapCodeTranslations: {},
 					isOtherComponent: false,
 					replacementPartMaterial: null,
 					quantity: 1,

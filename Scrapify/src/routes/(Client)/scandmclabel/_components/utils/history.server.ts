@@ -1,4 +1,5 @@
 import prismaClient from '@/server/prisma';
+import { loadScrapCodeTranslations } from '@/server/scrapCodeTranslations';
 import { dateTimePartsLocalTimeDb, getLocalDateTimeForDb } from '@/utils/index';
 import { scrapRecordType } from '../../../scrapRecords/columns';
 import {
@@ -28,9 +29,14 @@ export async function loadOperatorHistory(cardId: string): Promise<OperatorHisto
 		take: operatorHistoryLimit + 1
 	});
 
-	const historyRecords = records
-		.slice(0, operatorHistoryLimit)
-		.map((record): OperatorHistoryRecord & { savedAt: number } => ({
+	const shownRecords = records.slice(0, operatorHistoryLimit);
+	// One view query for all shown codes; the stored description stays the fallback.
+	const translations = await loadScrapCodeTranslations(
+		shownRecords.map((record) => record.scrapCode)
+	);
+
+	const historyRecords = shownRecords.map(
+		(record): OperatorHistoryRecord & { savedAt: number } => ({
 			id: record.id,
 			// The DB time formatter yields HH:mm:ss; the history shows minutes only.
 			time: dateTimePartsLocalTimeDb(record.createdAt).time.slice(0, 5),
@@ -41,12 +47,14 @@ export async function loadOperatorHistory(cardId: string): Promise<OperatorHisto
 			mode: scrapRecordType(record),
 			scrapCode: record.scrapCode,
 			scrapCodeDescription: record.scrapCodeDescription,
+			scrapCodeTranslations: (record.scrapCode && translations.get(record.scrapCode)) || {},
 			isOtherComponent: record.isOtherComponent,
 			// An empty string means no Other variant, as on `scrapRecords`.
 			replacementPartMaterial: record.replacementPartMaterial?.trim() || null,
 			quantity: record.quantity,
 			qadExported: record.QADExported === true
-		}));
+		})
+	);
 
 	return {
 		limitReached: records.length > operatorHistoryLimit,

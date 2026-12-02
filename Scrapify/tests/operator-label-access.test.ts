@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 // Prisma is fully mocked: these tests must never touch a real database.
 const prismaMock = vi.hoisted(() => ({
 	labelGroup: { findMany: vi.fn(), findUnique: vi.fn() },
+	vScrapCodes: { findMany: vi.fn() },
 	operator: { findUnique: vi.fn() },
 	user: { findUnique: vi.fn() },
 	scrapRecord: { createMany: vi.fn(), findFirst: vi.fn() }
@@ -10,7 +11,7 @@ const prismaMock = vi.hoisted(() => ({
 
 vi.mock('@/server/prisma', () => ({ default: prismaMock }));
 
-import { getAllowedLabelIds } from '../src/lib/server/operatorLabelAccess';
+import { denyUnlessLabelAllowed, getAllowedLabelIds } from '../src/lib/server/operatorLabelAccess';
 import { actions } from '../src/routes/(Client)/scandmclabel/+page.server';
 
 const dmcLabel = {
@@ -54,14 +55,19 @@ type Outcome = { success?: boolean; status?: number; data?: { error: string } };
 
 const run = {
 	scan: () =>
-		actions.scanDmc({ request: formRequest('scanDmc', scanFields) } as never) as Promise<Outcome>,
+		actions.scanDmc({
+			request: formRequest('scanDmc', scanFields),
+			locals: { locale: 'sk' }
+		} as never) as Promise<Outcome>,
 	save: () =>
 		actions.saveScrap({
-			request: formRequest('saveScrap', saveFields)
+			request: formRequest('saveScrap', saveFields),
+			locals: { locale: 'sk' }
 		} as never) as Promise<Outcome>,
 	quantity: () =>
 		actions.saveQuantityScrap({
-			request: formRequest('saveQuantityScrap', quantityFields)
+			request: formRequest('saveQuantityScrap', quantityFields),
+			locals: { locale: 'sk' }
 		} as never) as Promise<Outcome>
 };
 
@@ -81,6 +87,7 @@ beforeEach(() => {
 	prismaMock.labelGroup.findUnique.mockResolvedValue(quantityLabel);
 	prismaMock.scrapRecord.findFirst.mockResolvedValue(null);
 	prismaMock.scrapRecord.createMany.mockResolvedValue({ count: 1 });
+	prismaMock.vScrapCodes.findMany.mockResolvedValue([]);
 });
 
 describe('getAllowedLabelIds', () => {
@@ -147,12 +154,49 @@ describe('label access guard', () => {
 	});
 });
 
+describe('denyUnlessLabelAllowed', () => {
+	const label = { id: 1, code: 'ABC*', vProject: 'X540' };
+
+	it('returns null when the mask is allowed', async () => {
+		operatorHolds(true, [1]);
+		expect(await denyUnlessLabelAllowed(1, 'Jan Novak', label, 'sk')).toBeNull();
+	});
+
+	it('returns a Slovak 403 failure', async () => {
+		operatorHolds(true, []);
+		const result = (await denyUnlessLabelAllowed(1, 'Jan Novak', label, 'sk')) as Outcome & {
+			data: { message: string; error: string };
+		};
+		expect(result.status).toBe(403);
+		expect(result.data.message).toBe('Maska nie je povolená.');
+		expect(result.data.error).toBe(
+			'Operátor Jan Novak nemá povolenú masku ABC* (X540). Kontaktujte správcu.'
+		);
+	});
+
+	it('returns an English 403 failure without project suffix', async () => {
+		operatorHolds(true, []);
+		const result = (await denyUnlessLabelAllowed(
+			1,
+			'Jan Novak',
+			{ ...label, vProject: null },
+			'en'
+		)) as Outcome & { data: { message: string; error: string } };
+		expect(result.status).toBe(403);
+		expect(result.data.message).toBe('This mask is not allowed.');
+		expect(result.data.error).toBe(
+			'Operator Jan Novak is not allowed to use mask ABC*. Contact the administrator.'
+		);
+	});
+});
+
 describe('allowedQuantityScrapLabels', () => {
 	const otherQuantityLabel = { ...quantityLabel, id: 3, code: 'QNT-SCRAP-L2' };
 
 	async function loadLabels(operator = '4321') {
 		const result = (await actions.allowedQuantityScrapLabels({
-			request: formRequest('allowedQuantityScrapLabels', { operator })
+			request: formRequest('allowedQuantityScrapLabels', { operator }),
+			locals: { locale: 'sk' }
 		} as never)) as { labels?: { id: number }[]; status?: number };
 		return result;
 	}

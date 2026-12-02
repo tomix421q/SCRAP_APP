@@ -1,5 +1,27 @@
 import z from 'zod';
 import { quantityScrapLabelPrefix } from '@/utils/quantityScrap';
+import { getDictionary, type MessageKey } from '$lib/i18n/dictionaries';
+import type { Locale } from '$lib/i18n/locales';
+
+/**
+ * Marks a Zod message as an i18n key. The Assembly scan schemas emit keys instead of text;
+ * the caller turns them into the request language with `translateFieldErrors`.
+ */
+const msg = (key: MessageKey): string => key;
+
+/** Translates Zod field errors whose messages are `MessageKey`s; any other text is kept as is. */
+export function translateFieldErrors(
+	fieldErrors: Record<string, string[] | undefined>,
+	locale: Locale
+): Record<string, string[]> {
+	const dictionary: Record<string, string> = getDictionary(locale);
+	const result: Record<string, string[]> = {};
+	for (const [field, messages] of Object.entries(fieldErrors)) {
+		if (!messages) continue;
+		result[field] = messages.map((message) => dictionary[message] ?? message);
+	}
+	return result;
+}
 
 export const scrapRecordSchema = z.object({
 	scrapRecordId: z.string().optional(),
@@ -159,7 +181,7 @@ export const scrapRowSchema = z.object({
 
 export const saveScrapSchema = z
 	.object({
-		dmc: z.string().min(1, 'DMC kód je povinný'),
+		dmc: z.string().min(1, msg('validation.dmcRequired')),
 		isRebuild: z.preprocess((val) => {
 			if (typeof val === 'string') {
 				return val.toLocaleLowerCase() === 'true' || val === 'on' || val === '1';
@@ -169,23 +191,23 @@ export const saveScrapSchema = z
 		operator: z.string(),
 		scrapPayload: z
 			.string()
-			.min(1, 'Data scrapu su povinne')
+			.min(1, msg('validation.scrapPayloadRequired'))
 			.transform((str, ctx) => {
 				try {
 					const parsed = JSON.parse(str);
 					if (!Array.isArray(parsed)) {
-						ctx.addIssue({ code: 'custom', message: 'Data scrapu musia byt pole' });
+						ctx.addIssue({ code: 'custom', message: msg('validation.scrapPayloadMustBeArray') });
 						return z.NEVER;
 					}
 					return parsed;
 				} catch {
-					ctx.addIssue({ code: 'custom', message: 'Neplatny JSON format dat scrapu' });
+					ctx.addIssue({ code: 'custom', message: msg('validation.scrapPayloadInvalidJson') });
 					return z.NEVER;
 				}
 			})
 			.pipe(z.array(scrapRowSchema))
 			.refine((rows) => rows.some((r) => Boolean(r.selectedScrapCode) || r.isOtherVariant), {
-				message: 'Musi byt vybrany aspon jeden dovod scrapu alebo iny variant'
+				message: msg('validation.reasonOrOtherVariantRequired')
 			})
 			.refine(
 				(rows) =>
@@ -196,7 +218,7 @@ export const saveScrapSchema = z
 								r.replacementPartMaterial.trim() === '' ||
 								r.replacementPartMaterial === 'empty')
 					),
-				{ message: 'Pri volbe "Iny variant" musite vybrat konkretny variant PN' }
+				{ message: msg('validation.otherVariantPnRequired') }
 			)
 	})
 	.superRefine((data, ctx) => {
@@ -217,7 +239,7 @@ export const saveScrapSchema = z
 			ctx.addIssue({
 				code: 'custom',
 				path: ['scrapPayload'],
-				message: 'Pri voľbe iný komponent musí byť zvolená príčina s vybraným dôvodom scrapu.'
+				message: msg('validation.otherComponentCauseRequired')
 			});
 		}
 	});
@@ -228,29 +250,29 @@ export const saveQuantityScrapSchema = z.object({
 			(value) =>
 				value.startsWith(quantityScrapLabelPrefix) &&
 				value.length > quantityScrapLabelPrefix.length,
-			'Vyber platný quantity scrap label.'
+			msg('validation.quantityScrapLabelInvalid')
 		),
 	labelGroupId: z.coerce.number().int().positive(),
-	operator: z.string().min(1, 'Operátor je povinný'),
+	operator: z.string().min(1, msg('validation.operatorRequired')),
 	scrapPayload: z
 		.string()
-		.min(1, 'Data quantity scrapu su povinne')
+		.min(1, msg('validation.quantityScrapPayloadRequired'))
 		.transform((str, ctx) => {
 			try {
 				const parsed: unknown = JSON.parse(str);
 				if (!Array.isArray(parsed)) {
-					ctx.addIssue({ code: 'custom', message: 'Data quantity scrapu musia byt pole' });
+					ctx.addIssue({ code: 'custom', message: msg('validation.quantityScrapPayloadMustBeArray') });
 					return z.NEVER;
 				}
 				return parsed;
 			} catch {
-				ctx.addIssue({ code: 'custom', message: 'Neplatny JSON format dat quantity scrapu' });
+				ctx.addIssue({ code: 'custom', message: msg('validation.quantityScrapPayloadInvalidJson') });
 				return z.NEVER;
 			}
 		})
-		.pipe(z.array(scrapRowSchema).min(1, 'Zadaj kladne mnozstvo aspon pre jednu skupinu.'))
+		.pipe(z.array(scrapRowSchema).min(1, msg('validation.quantityScrapQuantityRequired')))
 		.refine((rows) => new Set(rows.map((row) => row.groupId)).size === rows.length, {
-			message: 'Skupina dielov sa nesmie opakovat.'
+			message: msg('validation.partGroupDuplicate')
 		})
 });
 export type SaveScrapInput = z.infer<typeof saveScrapSchema>;

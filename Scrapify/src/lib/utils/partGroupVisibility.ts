@@ -1,4 +1,6 @@
 import type { PartGroup } from '@prisma/client';
+import { translate } from '$lib/i18n/server';
+import type { Locale } from '$lib/i18n/locales';
 
 export const PART_SIDES = ['FR', 'FL', 'RR', 'RL'] as const;
 export type PartSide = (typeof PART_SIDES)[number];
@@ -76,13 +78,20 @@ export function getHiddenReason(
 }
 
 /** Operator-facing message for a hidden reason (used in fail() and UI). */
-export function describeHiddenReason(reason: HiddenReason, interfaceName: string): string {
+export function describeHiddenReason(
+	reason: HiddenReason,
+	interfaceName: string,
+	locale: Locale
+): string {
 	switch (reason.rule) {
 		case 'hiddenInScrap':
-			return `Part group ${interfaceName} nie je v scrap móde zapnutá.`;
+			return translate(locale, 'hidden.hiddenInScrap', { name: interfaceName });
 		case 'missingQadIdentity':
-			return `Part group ${interfaceName} nemá QAD identity, je dostupná iba v quantity scrape.`;
+			return translate(locale, 'hidden.missingQadIdentity', { name: interfaceName });
 		case 'hiddenInRebuildForSide':
-			return `Part group ${interfaceName} je v rebuilde skrytá pre stranu ${reason.side}.`;
+			return translate(locale, 'hidden.hiddenInRebuildForSide', {
+				name: interfaceName,
+				side: reason.side
+			});
 	}
 }
