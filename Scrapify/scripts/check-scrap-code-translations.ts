@@ -5,8 +5,10 @@
  * Run by hand: `npm run i18n:check-scrap-codes`
  *
  * When: after adding scrap codes to part groups, and before enabling a new language.
- * What to do with the output: send it to the person who maintains the `vScrapCodes` view (the line
- * supervisor) so they fill in `Reason_Description_SK` / `Reason_Description_EN`.
+ * What to do with the output:
+ * - "chýba SK/EN popis" / "chýba vo view": send to the person who maintains the `vScrapCodes` view
+ *   (the line supervisor) so they fill in `Reason_Description_SK` / `Reason_Description_EN`.
+ * - "chýba NE/UK popis": add the code to `src/lib/i18n/scrapCodeDescriptions.json` in this repo.
  * Exit code: 0 when nothing is missing, 1 when some codes are missing.
  *
  * READ-ONLY: only `findMany` is used. Not part of `npm run check`, the build or the tests.

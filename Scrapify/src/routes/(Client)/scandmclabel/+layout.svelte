@@ -7,8 +7,12 @@
 	const i18n = provideI18n(() => data.locale);
 
 	// Keep <html lang> in sync after a client-side switch; SSR sets it in hooks.server.ts.
+	// Other pages are not translated, so restore app.html's `en` when leaving Assembly scan.
 	$effect(() => {
 		document.documentElement.lang = i18n.locale;
+		return () => {
+			document.documentElement.lang = 'en';
+		};
 	});
 </script>
 

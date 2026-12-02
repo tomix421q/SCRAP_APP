@@ -14,7 +14,7 @@ Blokované: [02](02-ui-texts.md), [03](03-server-messages.md), [04](04-scrap-cod
 ## Akceptačné kritériá
 
 - [x] `npm run check` prejde (slovníky majú všetky kľúče).
-- [x] Popisy scrap codes majú preklad v `ne` aj `uk` (47 kódov z reportu skriptu 05, preložené z pôvodného popisu).
+- [x] Popisy scrap codes majú preklad v `ne` aj `uk` (46 kódov z reportu skriptu 05, preložené z pôvodného popisu).
 - [ ] Na linkovom PC sa dévanágarí (NE) aj azbuka (UK) zobrazia správne: žiadne štvorčeky, combobox a dialóg sú čitateľné.
 - [ ] Nepálska vlajka (nie obdĺžnik) sa v prepínači zobrazí správne a nerozbije rozloženie.
 - [ ] Preklady skontroloval rodený hovoriaci (meno alebo rola v komentári tiketu).
