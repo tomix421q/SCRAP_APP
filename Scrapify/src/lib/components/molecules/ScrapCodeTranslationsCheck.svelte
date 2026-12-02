@@ -3,6 +3,7 @@
 	import * as Dialog from '$lib/components/ui/dialog/index';
 	import Button from '$lib/components/ui/button/button.svelte';
 	import { ClipboardCheckIcon, CopyIcon } from '@lucide/svelte';
+	import { copyText } from '$lib/utils/clipboard';
 
 	type TranslationsCheck = { report: string; missingCount: number; checkedCodes: number };
 
@@ -13,13 +14,12 @@
 	let isOpen = $state(false);
 	let result = $state<TranslationsCheck | null>(null);
 	let errorMessage = $state('');
-	let isCopied = $state(false);
+	let copyState = $state<'idle' | 'copied' | 'failed'>('idle');
 
 	async function copyReport() {
 		if (!result) return;
-		await navigator.clipboard.writeText(result.report);
-		isCopied = true;
-		setTimeout(() => (isCopied = false), 2000);
+		copyState = (await copyText(result.report)) ? 'copied' : 'failed';
+		setTimeout(() => (copyState = 'idle'), 2000);
 	}
 </script>
 
@@ -38,7 +38,7 @@
 				result = null;
 				errorMessage = 'Could not check translations. Please try again.';
 			}
-			isCopied = false;
+			copyState = 'idle';
 			isOpen = true;
 		};
 	}}
@@ -54,8 +54,9 @@
 		<Dialog.Header>
 			<Dialog.Title class="text-primary">Scrap code translations</Dialog.Title>
 			<Dialog.Description>
-				Scrap codes used in part groups without SK or EN description in the view. Send the list to
-				whoever maintains the view.
+				Scrap codes used in part groups without a description in some language. SK/EN come from
+				the view: send those to whoever maintains it. NE/UK live in
+				<code>src/lib/i18n/scrapCodeDescriptions.json</code>.
 			</Dialog.Description>
 		</Dialog.Header>
 
@@ -70,7 +71,11 @@
 			{#if result.missingCount > 0}
 				<Button variant="outline" onclick={copyReport} class="self-start">
 					<CopyIcon class="size-4" />
-					{isCopied ? 'Copied' : 'Copy list'}
+					{copyState === 'copied'
+						? 'Copied'
+						: copyState === 'failed'
+							? 'Copy failed, select the text manually'
+							: 'Copy list'}
 				</Button>
 			{/if}
 		{/if}
