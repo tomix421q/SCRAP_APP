@@ -44,6 +44,8 @@
 
 - **Produkčná DB:** `Scrapify/.env` mieri na PRODUKČNÚ databázu (jediná dostupná). Claude NIKDY nespúšťa `prisma db push`, `migrate`, `db execute`, testy zapisujúce do DB ani skripty s zápisom proti nej. Schému iba upraví v `schema.prisma` a navrhne ju na schválenie; `db push` robí výhradne používateľ po zálohe. Povolené je čítanie, `bun run check` a testy s mockovaným Prisma klientom.
 
+- **Subagenti:** Pri malých úlohách, ktoré nezávisia od seba ani od rozpracovanej zmeny, môže Claude zakladať subagentov a robiť ich paralelne. Závislé kroky robí sám postupne.
+
 ## Agent skills
 
 ### Issue tracker
