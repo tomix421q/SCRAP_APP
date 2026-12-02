@@ -59,7 +59,7 @@
 						>
 						{#if row.isRebuildGroup}
 							<span class="bg-black text-sm uppercase p-0.5 rounded-lg text-chart-3 mx-1"
-								>Rebuild</span
+								>Re-build</span
 							>
 						{:else}
 							<span class="bg-black text-sm uppercase p-0.5 rounded-lg text-chart-2 mx-1"

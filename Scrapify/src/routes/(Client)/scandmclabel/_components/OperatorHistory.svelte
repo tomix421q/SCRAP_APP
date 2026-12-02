@@ -21,7 +21,7 @@
 
 	const modeLabels: Record<OperatorHistoryMode, string> = {
 		Scrap: 'Scrap',
-		Rebuild: 'Rebuild',
+		Rebuild: 'Re-build',
 		'Quantity scrap': 'Quantity'
 	};
 
