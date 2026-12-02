@@ -20,6 +20,9 @@
 	import Input from '@/components/ui/input/input.svelte';
 	import Button from '@/components/ui/button/button.svelte';
 	import type { PageProps } from '../$types';
+	import { useI18n } from '$lib/i18n/i18n.svelte';
+
+	const i18n = useI18n();
 
 	let {
 		scrapManager,
@@ -213,7 +216,7 @@
 						{/if}
 						{#if !$operatorCardId && isMounted}
 							<p class="text-destructive font-semibold text-center p-1 rounded-lg bg-black">
-								Je potrebne sa prihlasit
+								{i18n.t('scan.loginRequired')}
 							</p>
 						{/if}
 					</div>
@@ -223,7 +226,7 @@
 							name="barcode"
 							bind:value={barcodeValue}
 							disabled={isScanning}
-							placeholder="Naskenuj diel"
+							placeholder={i18n.t('scan.placeholder')}
 							autocomplete="off"
 							autocorrect="off"
 							autocapitalize="off"
@@ -235,8 +238,8 @@
 							class="absolute -top-2 right-4"
 							variant="destructive"
 							size="icon"
-							title="Opakovať"
-							aria-label="Opakovať"
+							title={i18n.t('scan.repeat')}
+							aria-label={i18n.t('scan.repeat')}
 							onclick={resetAll}
 							disabled={!barcodeValue}
 							><RotateCcw
@@ -310,18 +313,19 @@
 <Dialog.Root bind:open={isQuantityLineDialogOpen}>
 	<Dialog.Content class="cardNormalize bg-chart-1/5">
 		<Dialog.Header>
-			<Dialog.Title>Vyber projekt pre quantity scrap</Dialog.Title>
-			<Dialog.Description>Záznamy budú uložené pod tymto projektom.</Dialog.Description>
+			<Dialog.Title>{i18n.t('scan.quantityDialog.title')}</Dialog.Title>
+			<Dialog.Description>{i18n.t('scan.quantityDialog.description')}</Dialog.Description>
 		</Dialog.Header>
 		<div class="grid grid-cols-2 gap-3">
 			{#if quantityLabelsError}
 				<p class="col-span-2 text-center text-destructive">
-					Nepodarilo sa načítať quantity scrap labely. Skús to znova.
+					{i18n.t('scan.quantityDialog.loadError')}
 				</p>
 			{:else if !allowedQuantityLabels || allowedQuantityLabels.length === 0}
 				<p class="col-span-2 text-center text-muted-foreground">
-					{#if isLoadingQuantityLabels}Načítavam…{:else}Nemáš povolené žiadne quantity scrap labely
-						alebo nie sú nakonfigurované.{/if}
+					{#if isLoadingQuantityLabels}{i18n.t('scan.quantityDialog.loading')}{:else}{i18n.t(
+							'scan.quantityDialog.none'
+						)}{/if}
 				</p>
 			{:else}
 				<article class="mb-4">
@@ -338,7 +342,9 @@
 		</div>
 		<Dialog.Footer>
 			<Dialog.Close>
-				<Button type="button" variant="destructive" class="rounded-lg">Zrušiť</Button>
+				<Button type="button" variant="destructive" class="rounded-lg"
+					>{i18n.t('scan.quantityDialog.cancel')}</Button
+				>
 			</Dialog.Close>
 		</Dialog.Footer>
 	</Dialog.Content>

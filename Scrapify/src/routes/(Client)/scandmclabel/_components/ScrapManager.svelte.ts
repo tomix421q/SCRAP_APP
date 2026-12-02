@@ -5,9 +5,10 @@ import {
 	type ScanMode
 } from '@/utils/partGroupVisibility';
 import { extractPartNumber, findGroupsByPartNumber } from '@/utils/partLookup';
+import type { ScrapCodeTranslations } from '$lib/i18n/scrapCodeDescription';
 
 export type ScrapMode = 'rebuild' | 'scrap' | 'qntScrap';
-type MatchData = Prisma.LabelGroupGetPayload<{
+type LabelGroupPayload = Prisma.LabelGroupGetPayload<{
 	include: {
 		groups: {
 			include: {
@@ -17,6 +18,14 @@ type MatchData = Prisma.LabelGroupGetPayload<{
 		};
 	};
 }>;
+type PartGroupPayload = LabelGroupPayload['groups'][number];
+/** Scrap code of a part group; `translations` come from the `vScrapCodes` view (missing in old payloads). */
+export type ScrapCodeDef = PartGroupPayload['scrapCodes'][number] & {
+	translations?: ScrapCodeTranslations;
+};
+type MatchData = Omit<LabelGroupPayload, 'groups'> & {
+	groups: (Omit<PartGroupPayload, 'scrapCodes'> & { scrapCodes: ScrapCodeDef[] })[];
+};
 
 /** Rebuild already saved under the scanned DMC (formatted local DB time, operator card ID). */
 export interface ExistingRebuild {
@@ -112,6 +121,14 @@ export class ScrapManager {
 			this.mode === 'rebuild' &&
 			Boolean(this.scanData?.groups.find((g) => g.id === groupId)?.cannotBeMainReason)
 		);
+	}
+
+	/** Scrap code definition of a part group in the current scan (for showing its translated description). */
+	scrapCodeDef(groupId: number, code: string | null): ScrapCodeDef | undefined {
+		if (!code) return undefined;
+		return this.scanData?.groups
+			.find((g) => g.id === groupId)
+			?.scrapCodes.find((sc) => sc.code === code);
 	}
 
 	selectScrap(groupId: number, scrapCode: string) {
@@ -250,13 +267,13 @@ export class ScrapManager {
 	/** Rows shown to the operator: visible rows without the part groups invisible in rebuild. */
 	renderedRows = $derived(this.visibleRows.filter((row) => !this.isInvisible(row)));
 
-	/** Message shown instead of the rebuild list when every part group is hidden; null otherwise. */
-	emptyRebuildMessage = $derived.by(() => {
+	/**
+	 * Set instead of the rebuild list when every part group is hidden; null otherwise.
+	 * `side` is the DMC side (e.g. RR) when known. The UI turns this into a translated message.
+	 */
+	emptyRebuild = $derived.by((): { side: string | null } | null => {
 		if (this.mode !== 'rebuild' || this.renderedRows.length > 0) return null;
-		const side = extractSideFromDmc(this.barcode);
-		return side
-			? `Pre stranu ${side} nie sú v rebuilde žiadne part groups.`
-			: 'V rebuilde nie sú žiadne part groups.';
+		return { side: extractSideFromDmc(this.barcode) };
 	});
 
 	// Rows that can be the cause of other component rows.

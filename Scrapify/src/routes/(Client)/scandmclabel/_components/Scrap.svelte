@@ -8,6 +8,10 @@
 	import OtherComponentCause from './OtherComponentCause.svelte';
 	import { GRID_COLS_CLASS, GRID_MAX_W_CLASS, viewStore } from '@/stores/viewStore.svelte';
 	import { X } from '@lucide/svelte';
+	import { useI18n } from '$lib/i18n/i18n.svelte';
+	import { scrapCodeOptions } from './utils/scrapCodeOptions';
+
+	const i18n = useI18n();
 
 	let {
 		scrapManager
@@ -54,7 +58,7 @@
 									? 'text-secondary-foreground'
 									: 'text-muted-foreground'}"
 							>
-								Iný variant
+								{i18n.t('row.otherVariant')}
 							</Label>
 							<Checkbox
 								id={`other-variant-${row.groupId}`}
@@ -73,7 +77,7 @@
 										? 'text-secondary-foreground'
 										: 'text-muted-foreground'}"
 								>
-									Iný komponent
+									{i18n.t('row.otherComponent')}
 								</Label>
 								<Checkbox
 									id={`other-comp-${row.groupId}`}
@@ -94,21 +98,21 @@
 							{#if !row.isOtherVariant}
 								<div class="flex-1 min-w-0 [&_[role=combobox]]:w-full!">
 									<Combobox
-										dataBox={groupDef?.scrapCodes.map((sc) => ({
-											id: sc.code,
-											name: `${sc.code} ${sc.description ? '-' : ''} ${sc.description ?? ''}`
-										})) ?? []}
+										dataBox={scrapCodeOptions(groupDef?.scrapCodes, i18n)}
 										nameLabel="name"
 										width="sm"
 										value={row.selectedScrapCode?.toString() ?? ''}
 										onchange={(val) => scrapManager.selectScrap(row.groupId, val)}
-										firstText="Zvoľte dôvod scrapu"
+										firstText={i18n.t('row.chooseScrapReason')}
+										searchPlaceholder={i18n.t('combobox.search')}
+										emptyText={i18n.t('combobox.empty')}
 									/>
 								</div>
 							{/if}
 							<Button
 								type="button"
-								title="Remove item"
+								title={i18n.t('row.removeItem')}
+								aria-label={i18n.t('row.removeItem')}
 								size="icon"
 								variant="ghost"
 								class={row.selectedScrapCode
@@ -132,7 +136,9 @@
 												? ''
 												: (row.replacementPartMaterial ?? '')}
 											onchange={(val) => scrapManager.setReplacementPart(row.groupId, val)}
-											firstText="Vyberte správny diel"
+											firstText={i18n.t('row.chooseCorrectPart')}
+											searchPlaceholder={i18n.t('combobox.search')}
+											emptyText={i18n.t('combobox.empty')}
 											width="sm"
 										/>
 									</div>
@@ -152,7 +158,7 @@
 		</div>
 	{:else}
 		<p class="col-span-full text-center text-muted-foreground py-6">
-			Žiadna part group nie je v scrap móde zapnutá.
+			{i18n.t('row.noGroupsScrap')}
 		</p>
 	{/each}
 </div>

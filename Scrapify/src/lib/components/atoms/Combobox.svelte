@@ -16,6 +16,8 @@
 		nameLabel = 'name',
 		width = 'sm',
 		firstText = 'Select item',
+		searchPlaceholder = 'Search ...',
+		emptyText = 'Empty',
 		disabled = false,
 		onchange
 	}: {
@@ -26,6 +28,10 @@
 		nameLabel?: NameLabel;
 		width?: 'xs' | 'sm' | 'lg' | 'xl';
 		firstText?: string;
+		/** Placeholder of the search field in the open list. */
+		searchPlaceholder?: string;
+		/** Text shown when the search matches nothing. */
+		emptyText?: string;
 		/** Blocks opening the list; `firstText` can explain why (e.g. a missing parent choice). */
 		disabled?: boolean;
 		onchange?: (val: string) => void;
@@ -69,6 +75,8 @@
 
 	// SEARCH
 	function getItemSearchText(item: any): string {
+		// An item may provide its own search text, e.g. to match words not shown in its label.
+		if (typeof item.searchText === 'string' && item.searchText) return item.searchText;
 		if (item.code && item.name) return `${item.code} ${item.name}`;
 		if (item.partNumber) return `${item.partNumber} ${item.side ?? ''}`;
 		return String(item.name ?? item.id);
@@ -120,20 +128,13 @@
 			{/snippet}
 		</Popover.Trigger>
 
-		<Popover.Content
-			class="max-sm:w-full {width === 'xs'
-				? 'w-[300px]'
-				: width === 'sm'
-					? 'w-[370px]'
-					: width === 'lg'
-						? 'w-[430px]'
-						: 'w-[660px]'} p-0 border-primary"
-		>
+		<!-- Same width as the trigger, also when a parent stretches it (e.g. `[&_[role=combobox]]:w-full!`). -->
+		<Popover.Content class="w-(--bits-floating-anchor-width) p-0 border-primary">
 			<Command.Root>
-				<Command.Input placeholder="Search ..." class="h-4! inputNormalize" />
+				<Command.Input placeholder={searchPlaceholder} class="h-4! inputNormalize" />
 
 				<Command.List class="mt-2">
-					<Command.Empty>Empty</Command.Empty>
+					<Command.Empty>{emptyText}</Command.Empty>
 					<Command.Group>
 						{#each dataBox as item (item.id)}
 							<Command.Item
@@ -148,11 +149,12 @@
 							>
 								<CheckIcon
 									class={cn(
-										'mr-2 size-4',
+										'mr-2 size-4 shrink-0',
 										value === item.id.toString() ? 'text-chart-success' : 'text-transparent'
 									)}
 								/>
-								<div class="cursor-pointer min-w-full">
+								<!-- min-w-0 + wrapping keeps long labels (e.g. translated reasons) inside the list. -->
+								<div class="cursor-pointer min-w-0 flex-1 whitespace-normal break-words">
 									{@render labelText(item)}
 								</div>
 							</Command.Item>

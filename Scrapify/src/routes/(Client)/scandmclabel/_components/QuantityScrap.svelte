@@ -7,6 +7,10 @@
 	import { Minus, Plus, Search, X } from '@lucide/svelte';
 	import Button from '@/components/ui/button/button.svelte';
 	import Combobox from '@/components/atoms/Combobox.svelte';
+	import { useI18n } from '$lib/i18n/i18n.svelte';
+	import { scrapCodeOptions } from './utils/scrapCodeOptions';
+
+	const i18n = useI18n();
 
 	let {
 		scrapManager
@@ -48,7 +52,7 @@
 
 	{#if scrapManager.scrapPayload.length === 0}
 		<p class="text-muted-foreground">
-			Pre label QNT-SCRAP nie sú nakonfigurované žiadne skupiny dielov.
+			{i18n.t('qnt.noGroups')}
 		</p>
 	{:else}
 		<!-- Part lookup -->
@@ -63,9 +67,9 @@
 				<Input
 					bind:ref={lookupInput}
 					bind:value={lookupValue}
-					placeholder="Vyhľadaj part number"
+					placeholder={i18n.t('qnt.lookupPlaceholder')}
 					autocomplete="off"
-					aria-label="Vyhľadaj part number"
+					aria-label={i18n.t('qnt.lookupPlaceholder')}
 					class="inputNormalize h-12 transition-all text-2xl! text-center text-warning font-extrabold!"
 				/>
 				<Button
@@ -73,21 +77,21 @@
 					variant="secondary"
 					size="icon"
 					class="size-9 shrink-0 self-center text-muted-foreground"
-					title="Hľadať"
-					aria-label="Hľadať"><Search class="size-4" /></Button
+					title={i18n.t('qnt.search')}
+					aria-label={i18n.t('qnt.search')}><Search class="size-4" /></Button
 				>
 				<Button
 					type="button"
 					variant="ghost"
 					size="icon"
 					class="size-9 shrink-0 self-center text-muted-foreground"
-					title="Vymazať"
-					aria-label="Vymazať"
+					title={i18n.t('qnt.clear')}
+					aria-label={i18n.t('qnt.clear')}
 					onclick={clearLookup}><X class="size-4" /></Button
 				>
 			</div>
 			{#if scrapManager.partLookupNotFound}
-				<p class="text-sm text-destructive">Žiadna part group s týmto dielom sa nenašla</p>
+				<p class="text-sm text-destructive">{i18n.t('qnt.lookupNotFound')}</p>
 			{/if}
 		</form>
 
@@ -125,13 +129,16 @@
 												? ''
 												: (row.replacementPartMaterial ?? '')}
 											onchange={(val) => scrapManager.setReplacementPart(row.groupId, val)}
-											firstText="Vyberte správny diel"
+											firstText={i18n.t('row.chooseCorrectPart')}
+											searchPlaceholder={i18n.t('combobox.search')}
+											emptyText={i18n.t('combobox.empty')}
 											width="sm"
 										/>
 									</div>
 									<Button
 										type="button"
-										title="Remove item"
+										title={i18n.t('row.removeItem')}
+										aria-label={i18n.t('row.removeItem')}
 										size="icon"
 										variant="ghost"
 										class={row.replacementPartMaterial && row.replacementPartMaterial !== 'empty' //replacement is selected PN for this mode (qnt-scrap)
@@ -148,21 +155,21 @@
 								<div class="flex gap-1">
 									<div class="flex-1 min-w-0 [&_[role=combobox]]:w-full!">
 										<Combobox
-											dataBox={groupDef?.scrapCodes.map((sc) => ({
-												id: sc.code,
-												name: `${sc.code} ${sc.description ? '-' : ''} ${sc.description ?? ''}`
-											})) ?? []}
+											dataBox={scrapCodeOptions(groupDef?.scrapCodes, i18n)}
 											nameLabel="name"
 											width="sm"
 											value={row.selectedScrapCode?.toString() ?? ''}
 											onchange={(val) => scrapManager.selectScrap(row.groupId, val)}
-											firstText="Zvoľte dôvod scrapu"
+											firstText={i18n.t('row.chooseScrapReason')}
+											searchPlaceholder={i18n.t('combobox.search')}
+											emptyText={i18n.t('combobox.empty')}
 										/>
 									</div>
 
 									<Button
 										type="button"
-										title="Remove item"
+										title={i18n.t('row.removeItem')}
+										aria-label={i18n.t('row.removeItem')}
 										size="icon"
 										variant="ghost"
 										class={row.selectedScrapCode
@@ -179,7 +186,7 @@
 						<!-- Input -->
 						<article class="flex flex-wrap items-center gap-2">
 							<Label class="flex shrink-0 items-center gap-2">
-								<span class="text-lg">Množstvo</span>
+								<span class="text-lg">{i18n.t('qnt.quantity')}</span>
 							</Label>
 
 							<Input
@@ -188,7 +195,7 @@
 								step="1"
 								class="w-20 text-center text-xl! text-warning"
 								bind:value={row.quantity}
-								aria-label={`Množstvo pre ${row.interfaceName}`}
+								aria-label={i18n.t('qnt.quantityFor', { name: row.interfaceName })}
 							/>
 							<section class="flex items-center gap-6">
 								<!-- +1 -1 -->

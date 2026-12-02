@@ -1,6 +1,9 @@
 <script lang="ts">
 	import Combobox from '@/components/atoms/Combobox.svelte';
 	import type { ScrapManager, ScrapRowState } from './ScrapManager.svelte';
+	import { useI18n } from '$lib/i18n/i18n.svelte';
+
+	const i18n = useI18n();
 
 	let { scrapManager, row }: { scrapManager: ScrapManager; row: ScrapRowState } = $props();
 
@@ -25,12 +28,14 @@
 			width="sm"
 			value={row.otherComponentCauseGroupId?.toString() ?? ''}
 			onchange={(val) => scrapManager.setOtherComponentCause(row.groupId, Number(val))}
-			firstText="Zvolte príčinu"
+			firstText={i18n.t('row.chooseCause')}
+			searchPlaceholder={i18n.t('combobox.search')}
+			emptyText={i18n.t('combobox.empty')}
 		/>
 	</div>
 {:else}
 	<p class="max-sm:w-full rounded-lg bg-chart-5 px-3 py-2 h-9 text-info font-semibold text-sm">
-		Iný komponent{row.otherComponentCauseGroupId !== null
+		{i18n.t('row.otherComponent')}{row.otherComponentCauseGroupId !== null
 			? `: ${causeLabel(row.otherComponentCauseGroupId)}`
 			: ''}
 	</p>

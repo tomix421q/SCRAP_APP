@@ -1,6 +1,9 @@
 <script lang="ts">
 	import { ImageOff } from '@lucide/svelte';
 	import * as Dialog from '@/components/ui/dialog';
+	import { useI18n } from '$lib/i18n/i18n.svelte';
+
+	const i18n = useI18n();
 
 	let {
 		group
@@ -22,7 +25,7 @@
 {#if src && src !== failedSrc}
 	<button
 		type="button"
-		title="Zväčšiť fotku"
+		title={i18n.t('photo.enlarge')}
 		class="relative block size-full shrink-0 cursor-zoom-in overflow-hidden rounded-lg border border-border bg-muted"
 		onclick={() => (isPreviewOpen = true)}
 	>
@@ -45,8 +48,8 @@
 
 	<Dialog.Root bind:open={isPreviewOpen}>
 		<Dialog.Content class="w-auto max-w-[95vw] p-2 sm:max-w-[95vw]">
-			<Dialog.Title class="sr-only">Fotka dielu</Dialog.Title>
-			<img {src} alt="Fotka dielu" class="max-h-[90vh] max-w-full rounded-md object-contain" />
+			<Dialog.Title class="sr-only">{i18n.t('photo.alt')}</Dialog.Title>
+			<img {src} alt={i18n.t('photo.alt')} class="max-h-[90vh] max-w-full rounded-md object-contain" />
 		</Dialog.Content>
 	</Dialog.Root>
 {:else}

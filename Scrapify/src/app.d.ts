@@ -3,7 +3,10 @@
 declare global {
 	namespace App {
 		// interface Error {}
-		// interface Locals {}
+		interface Locals {
+			/** Language from the `locale` cookie; `sk` when missing or invalid. */
+			locale: import('$lib/i18n/locales').Locale;
+		}
 		// interface PageData {}
 		// interface PageState {}
 		// interface Platform {}

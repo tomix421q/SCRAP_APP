@@ -10,6 +10,10 @@
 	import { LogOut, UserRound } from '@lucide/svelte';
 	import * as AlertDialog from '@/components/ui/alert-dialog';
 	import { buttonVariants } from '@/components/ui/button';
+	import LanguageSwitcher from './LanguageSwitcher.svelte';
+	import { useI18n } from '$lib/i18n/i18n.svelte';
+
+	const i18n = useI18n();
 
 	let {
 		/** Extra buttons for the logged-in card (e.g. history), rendered before logout. */
@@ -80,8 +84,8 @@
 		} catch (err: any) {
 			infoResult = {
 				success: false,
-				error: err.message || 'Unknown error',
-				message: 'Internal Fault'
+				error: err.message || i18n.t('operator.error.unknown'),
+				message: i18n.t('operator.error.internal')
 			};
 		} finally {
 			isSubmitting = false;
@@ -104,7 +108,7 @@
 			localStorage.setItem('operatorId', cardId);
 			verifiedOperator = true;
 			$operatorCardId = cardId;
-			toast.success('Uspesne prihlaseny');
+			toast.success(i18n.t('operator.loginSuccess'));
 			goto('/scandmclabel');
 		}
 	}
@@ -125,7 +129,7 @@
 {#snippet cardHeader()}
 	<header class="flex items-center gap-2 text-muted-foreground">
 		<UserRound class="size-6" />
-		<span class="text-sm font-bold uppercase tracking-widest">Operátor</span>
+		<span class="text-sm font-bold uppercase tracking-widest">{i18n.t('operator.title')}</span>
 	</header>
 {/snippet}
 
@@ -133,8 +137,9 @@
 	{#if verifiedOperator}
 		<!-- Badge layout: logout sits in the top corner, away from the actions, and needs confirmation. -->
 		<div class="formNormalize min-w-2xs! h-full! justify-between gap-y-1!">
-			<div class="flex items-center justify-between gap-4">
+			<div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
 				{@render cardHeader()}
+				<LanguageSwitcher />
 				<AlertDialog.Root>
 					<AlertDialog.Trigger
 						class={buttonVariants({
@@ -143,20 +148,20 @@
 							class: '-mr-2 text-destructive hover:text-destructive'
 						})}
 					>
-						<LogOut class="size-4" />Odhlásiť
+						<LogOut class="size-4" />{i18n.t('operator.logout')}
 					</AlertDialog.Trigger>
 					<AlertDialog.Content>
 						<AlertDialog.Header>
-							<AlertDialog.Title>Odhlásiť operátora?</AlertDialog.Title>
+							<AlertDialog.Title>{i18n.t('operator.logoutTitle')}</AlertDialog.Title>
 							<AlertDialog.Description>
-								Karta {cardId} bude odhlásená. Pred ďalším scanom sa treba znova prihlásiť.
+								{i18n.t('operator.logoutDescription', { cardId })}
 							</AlertDialog.Description>
 						</AlertDialog.Header>
 						<AlertDialog.Footer>
-							<AlertDialog.Cancel>Zostať prihlásený</AlertDialog.Cancel>
+							<AlertDialog.Cancel>{i18n.t('operator.stayLoggedIn')}</AlertDialog.Cancel>
 							<AlertDialog.Action
 								class={buttonVariants({ variant: 'destructive' })}
-								onclick={logoutOperator}>Odhlásiť</AlertDialog.Action
+								onclick={logoutOperator}>{i18n.t('operator.logout')}</AlertDialog.Action
 							>
 						</AlertDialog.Footer>
 					</AlertDialog.Content>
@@ -186,16 +191,21 @@
 			onsubmit={handleLoginOperator}
 			class="formNormalize min-w-2xs! h-full! gap-y-2!"
 		>
-			{@render cardHeader()}
+			<div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+				{@render cardHeader()}
+				<LanguageSwitcher />
+			</div>
 			<ResultInfo data={infoResult} />
 
-			<Label for="cardId" class="text-sm text-muted-foreground">Číslo karty</Label>
+			<Label for="cardId" class="text-sm text-muted-foreground"
+				>{i18n.t('operator.cardNumber')}</Label
+			>
 			<Input
 				type="number"
 				name="cardId"
 				autocomplete={'off'}
 				bind:value={cardId}
-				placeholder="Zadaj ID karty"
+				placeholder={i18n.t('operator.cardPlaceholder')}
 				class="inputNormalize text-3xl lg:text-4xl font-bold tabular-nums text-chart-success max-w-[220px] placeholder:text-xl"
 				id="cardId"
 				required
@@ -203,7 +213,7 @@
 
 			<footer class="mt-auto flex items-center gap-2">
 				<Button type="submit" variant="default" size="sm" disabled={isSubmitting}>
-					{isSubmitting ? 'Prihlasujem…' : 'Prihlásiť'}
+					{isSubmitting ? i18n.t('operator.loggingIn') : i18n.t('operator.login')}
 				</Button>
 			</footer>
 		</form>

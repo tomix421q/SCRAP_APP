@@ -1,3 +1,4 @@
+import type { ScrapCodeTranslations } from '$lib/i18n/scrapCodeDescription';
 import type { ScrapRecordType } from '../../../scrapRecords/columns';
 
 /** Maximum number of records shown in the operator history. */
@@ -14,7 +15,13 @@ export type OperatorHistoryRecord = {
 	partGroupName: string;
 	mode: OperatorHistoryMode;
 	scrapCode: string | null;
+	/** Description stored with the record when it was saved (fallback for display). */
 	scrapCodeDescription: string | null;
+	/**
+	 * Descriptions of `scrapCode` per language from the `vScrapCodes` view;
+	 * empty when the record has no scrap code or the view does not know it.
+	 */
+	scrapCodeTranslations: ScrapCodeTranslations;
 	isOtherComponent: boolean;
 	/**
 	 * Part number of the replacement part (Other variant); null when none was chosen.

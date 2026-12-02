@@ -8,6 +8,10 @@
 	import { GRID_COLS_CLASS, GRID_MAX_W_CLASS, viewStore } from '@/stores/viewStore.svelte';
 	import Checkbox from '@/components/ui/checkbox/checkbox.svelte';
 	import { Ban, X } from '@lucide/svelte';
+	import { useI18n } from '$lib/i18n/i18n.svelte';
+	import { scrapCodeOptions } from './utils/scrapCodeOptions';
+
+	const i18n = useI18n();
 
 	let {
 		scrapManager
@@ -59,7 +63,7 @@
 							>
 						{:else}
 							<span class="bg-black text-sm uppercase p-0.5 rounded-lg text-chart-2 mx-1"
-								>Small</span
+								>{i18n.t('row.small')}</span
 							>
 						{/if}
 					</p>
@@ -70,7 +74,7 @@
 							<p
 								class="rounded-lg border border-destructive bg-background px-2 py-0.5 text-xs font-semibold text-destructive"
 							>
-								Chýba kód pre iný komponent
+								{i18n.t('row.missingCode')}
 							</p>
 						{/if}
 						<!-- Rebuild mode targets big parts only, so small groups cannot pick another variant -->
@@ -89,7 +93,7 @@
 										? 'text-secondary-foreground'
 										: 'text-muted-foreground'}"
 								>
-									Iný variant
+									{i18n.t('row.otherVariant')}
 								</Label>
 								<Checkbox
 									id={`other-variant-${row.groupId}`}
@@ -109,7 +113,7 @@
 										? 'text-secondary-foreground'
 										: 'text-muted-foreground'}"
 								>
-									Iný komponent
+									{i18n.t('row.otherComponent')}
 								</Label>
 								<Checkbox
 									id={`other-comp-${row.groupId}`}
@@ -138,29 +142,30 @@
 									class="flex flex-1 min-w-0 items-center gap-2 h-9 rounded-md border border-dashed border-border bg-card/60 px-3 text-sm font-semibold text-muted-foreground"
 								>
 									<Ban class="size-4 shrink-0 text-warning" />
-									<span class="min-w-0 wrap-break-word">Nemôže byť príčinou rebuildu</span>
+									<span class="min-w-0 wrap-break-word">{i18n.t('row.cannotBeMainReason')}</span
+									>
 								</div>
 							{:else}
 								<!--  -->
 								{#if row.isRebuildGroup}
 									<div class="flex-1 min-w-0 [&_[role=combobox]]:w-full!">
 										<Combobox
-											dataBox={groupDef?.scrapCodes.map((sc) => ({
-												id: sc.code,
-												name: `${sc.code} ${sc.description ? '-' : ''} ${sc.description ?? ''}`
-											})) ?? []}
+											dataBox={scrapCodeOptions(groupDef?.scrapCodes, i18n)}
 											nameLabel="name"
 											width="sm"
 											value={row.selectedScrapCode?.toString() ?? ''}
 											onchange={(val) => scrapManager.selectScrap(row.groupId, val)}
-											firstText="Zvoľte dôvod scrapu"
+											firstText={i18n.t('row.chooseScrapReason')}
+											searchPlaceholder={i18n.t('combobox.search')}
+											emptyText={i18n.t('combobox.empty')}
 										/>
 									</div>
 								{/if}
 							{/if}
 							<Button
 								type="button"
-								title="Remove item"
+								title={i18n.t('row.removeItem')}
+								aria-label={i18n.t('row.removeItem')}
 								size="icon"
 								variant="ghost"
 								class={row.selectedScrapCode
@@ -184,7 +189,9 @@
 												? ''
 												: (row.replacementPartMaterial ?? '')}
 											onchange={(val) => scrapManager.setReplacementPart(row.groupId, val)}
-											firstText="Vyberte správny diel"
+											firstText={i18n.t('row.chooseCorrectPart')}
+											searchPlaceholder={i18n.t('combobox.search')}
+											emptyText={i18n.t('combobox.empty')}
 											width="sm"
 										/>
 									</div>
@@ -204,8 +211,9 @@
 		</div>
 	{/each}
 </div>
-{#if scrapManager.emptyRebuildMessage}
+{#if scrapManager.emptyRebuild}
+	{@const side = scrapManager.emptyRebuild.side}
 	<p class="mx-auto text-center font-semibold text-muted-foreground">
-		{scrapManager.emptyRebuildMessage}
+		{side ? i18n.t('rebuild.emptySide', { side }) : i18n.t('rebuild.empty')}
 	</p>
 {/if}

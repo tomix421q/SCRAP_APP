@@ -15,6 +15,9 @@
 		type OperatorHistoryMode,
 		type OperatorHistoryRecord
 	} from './utils/history';
+	import { useI18n } from '$lib/i18n/i18n.svelte';
+
+	const i18n = useI18n();
 
 	const modeLabels: Record<OperatorHistoryMode, string> = {
 		Scrap: 'Scrap',
@@ -66,18 +69,18 @@
 				const data = result.data as Partial<ResultInfoData> | undefined;
 				loadError = {
 					success: false,
-					message: data?.message ?? 'Nepodarilo sa načítať históriu.',
+					message: data?.message ?? i18n.t('history.loadError'),
 					error: data?.error
 				};
 			} else {
-				loadError = { success: false, message: 'Nepodarilo sa načítať históriu.' };
+				loadError = { success: false, message: i18n.t('history.loadError') };
 			}
 		} catch {
 			if (currentRequest !== requestId) return;
 			loadError = {
 				success: false,
-				message: 'Nepodarilo sa načítať históriu.',
-				error: 'Skontroluj pripojenie a skús to znova.'
+				message: i18n.t('history.loadError'),
+				error: i18n.t('history.checkConnection')
 			};
 		} finally {
 			if (currentRequest === requestId) isLoading = false;
@@ -91,39 +94,45 @@
 </script>
 
 {#snippet reasonLine(record: OperatorHistoryRecord)}
+	{@const description = i18n.scrapCodeDescription(
+		record.scrapCodeTranslations,
+		record.scrapCodeDescription
+	)}
 	<div class="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
 		<span class="text-foreground">{record.partGroupName}</span>
-		{#if record.scrapCode || record.scrapCodeDescription}
-			<span>
-				{[record.scrapCode, record.scrapCodeDescription].filter(Boolean).join(' · ')}
+		{#if record.scrapCode || description}
+			<span class="min-w-0 break-words">
+				{[record.scrapCode, description].filter(Boolean).join(' · ')}
 			</span>
 		{/if}
 		{#if record.isOtherComponent}
-			<Badge variant="outline" class="text-muted-foreground">Iný komponent</Badge>
+			<Badge variant="outline" class="text-muted-foreground">{i18n.t('row.otherComponent')}</Badge>
 		{/if}
 		{#if record.replacementPartMaterial}
 			<!-- Quantity scrap stores the scrapped part here, not an Other variant -->
 			{#if record.mode === 'Quantity scrap'}
 				<Badge variant="outline" class="text-muted-foreground">
-					Diel: {record.replacementPartMaterial}
+					{i18n.t('history.part', { part: record.replacementPartMaterial })}
 				</Badge>
 			{:else}
-				<Badge variant="default">Iný variant: {record.replacementPartMaterial}</Badge>
+				<Badge variant="default"
+					>{i18n.t('history.otherVariantPart', { part: record.replacementPartMaterial })}</Badge
+				>
 			{/if}
 		{/if}
 	</div>
 {/snippet}
 
 <Button type="button" variant="outline" size="sm" onclick={openHistory} disabled={!$operatorCardId}>
-	<History class="size-4" />História
+	<History class="size-4" />{i18n.t('history.button')}
 </Button>
 
 <Dialog.Root bind:open={isOpen}>
 	<Dialog.Content class="cardNormalize max-h-[90dvh] flex flex-col sm:max-w-3xl lg:max-w-4xl">
 		<Dialog.Header>
-			<Dialog.Title>Moje scrapy od polnoci</Dialog.Title>
+			<Dialog.Title>{i18n.t('history.title')}</Dialog.Title>
 			<Dialog.Description
-				>Záznamy uložené pod kartou {$operatorCardId}, najnovšie hore.</Dialog.Description
+				>{i18n.t('history.description', { cardId: $operatorCardId })}</Dialog.Description
 			>
 		</Dialog.Header>
 		<Separator />
@@ -131,13 +140,13 @@
 		<div class="min-h-24 overflow-y-auto -mx-2 px-2">
 			{#if isLoading}
 				<p class="flex items-center justify-center gap-2 py-8 text-muted-foreground">
-					<RefreshCw class="size-5 animate-spin text-primary" /> Načítavam…
+					<RefreshCw class="size-5 animate-spin text-primary" /> {i18n.t('history.loading')}
 				</p>
 			{:else if loadError}
 				<ResultInfo data={loadError} />
 			{:else if history && history.entries.length === 0}
 				<p class="py-8 text-center text-muted-foreground">
-					Od polnoci nemáš uložený žiadny záznam.
+					{i18n.t('history.empty')}
 				</p>
 			{:else if history}
 				<ul class="divide-y divide-border">
@@ -150,14 +159,18 @@
 									>{modeLabels[entry.mode]}</Badge
 								>
 								{#if entry.quantity !== 1}
-									<span class="font-semibold tabular-nums">{entry.quantity} ks</span>
+									<span class="font-semibold tabular-nums"
+										>{entry.quantity} {i18n.t('unit.pieces')}</span
+									>
 								{/if}
 								<span
 									class="ml-auto text-xs {entry.qadExported
 										? 'text-chart-success'
 										: 'text-muted-foreground'}"
 								>
-									QAD: {entry.qadExported ? 'áno' : 'nie'}
+									{i18n.t('history.qad', {
+										value: entry.qadExported ? i18n.t('history.yes') : i18n.t('history.no')
+									})}
 								</span>
 							</div>
 							{@render reasonLine(entry)}
@@ -177,7 +190,9 @@
 									<ChevronDown
 										class="size-4 transition-transform {isExpanded ? 'rotate-180' : ''}"
 									/>
-									{isExpanded ? 'Skryť' : `+${entry.related.length} ďalšie`} skupiny
+									{isExpanded
+										? i18n.t('history.relatedHide')
+										: i18n.t('history.relatedShow', { count: entry.related.length })}
 								</Button>
 								{#if isExpanded}
 									<ul class="ml-2 flex flex-col gap-1 border-l-2 border-border pl-3">
@@ -192,7 +207,7 @@
 				</ul>
 				{#if history.limitReached}
 					<p class="pt-2 text-center text-xs text-muted-foreground">
-						Zobrazených posledných {operatorHistoryLimit}
+						{i18n.t('history.limit', { limit: operatorHistoryLimit })}
 					</p>
 				{/if}
 			{/if}
@@ -201,7 +216,7 @@
 		<Dialog.Footer>
 			<Dialog.Close>
 				{#snippet child({ props })}
-					<Button {...props} variant="outline">Zavrieť</Button>
+					<Button {...props} variant="outline">{i18n.t('history.close')}</Button>
 				{/snippet}
 			</Dialog.Close>
 		</Dialog.Footer>

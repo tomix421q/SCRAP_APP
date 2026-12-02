@@ -7,6 +7,10 @@
 	import { scrapRecordTypeBadgeVariant } from '../../scrapRecords/columns';
 	import GroupPhoto from './GroupPhoto.svelte';
 	import type { ScrapManager, ScrapMode, ScrapRowState } from './ScrapManager.svelte';
+	import { useI18n } from '$lib/i18n/i18n.svelte';
+	import type { MessageKey } from '$lib/i18n/dictionaries';
+
+	const i18n = useI18n();
 
 	let {
 		open = $bindable(false),
@@ -24,7 +28,7 @@
 		ScrapMode,
 		{
 			title: string;
-			confirm: string;
+			confirm: MessageKey;
 			stripe: string;
 			badge: BadgeVariant;
 			action: string;
@@ -33,7 +37,7 @@
 	> = {
 		scrap: {
 			title: 'Scrap',
-			confirm: 'Odoslať scrap',
+			confirm: 'confirm.send.scrap',
 			stripe: 'bg-destructive',
 			glow: 'hsl(var(--destructive))',
 			action: 'bg-destructive! text-destructive-foreground! hover:bg-destructive/90!',
@@ -41,7 +45,7 @@
 		},
 		rebuild: {
 			title: 'Re-build',
-			confirm: 'Odoslať re-build',
+			confirm: 'confirm.send.rebuild',
 			stripe: 'bg-chart-warning',
 			glow: 'hsl(var(--chart-warning))',
 			action: 'bg-chart-warning! text-background! hover:bg-chart-warning/90!',
@@ -49,7 +53,7 @@
 		},
 		qntScrap: {
 			title: 'Quantity scrap',
-			confirm: 'Odoslať quantity scrap',
+			confirm: 'confirm.send.qntScrap',
 			stripe: 'bg-chart-2',
 			glow: 'hsl(var(--chart-2))',
 			action: 'bg-chart-2! text-foreground! hover:bg-chart-2/90!',
@@ -127,14 +131,14 @@
 					<Badge variant={MODE_TEXT[mode].badge} class="px-3 py-1 text-base"
 						>{MODE_TEXT[mode].title}</Badge
 					>
-					<span>Skontroluj pred uložením</span>
+					<span>{i18n.t('confirm.title')}</span>
 				</AlertDialog.Title>
 				<AlertDialog.Description class="flex flex-wrap gap-x-8 gap-y-1 rounded-lg bg-muted/40 px-4 py-3">
 					{@render metaItem('Label', scrapManager.barcode, true)}
 					{#if scrapManager.scanData?.vProject}
-						{@render metaItem('Project', scrapManager.scanData.vProject)}
+						{@render metaItem(i18n.t('confirm.project'), scrapManager.scanData.vProject)}
 					{/if}
-					{@render metaItem('Karta', String($operatorCardId))}
+					{@render metaItem(i18n.t('confirm.card'), String($operatorCardId))}
 				</AlertDialog.Description>
 			</AlertDialog.Header>
 
@@ -149,23 +153,29 @@
 							<p class="flex flex-wrap items-center gap-2 text-xl leading-tight font-extrabold">
 								<span class="wrap-break-word min-w-0">{row.interfaceName}</span>
 								{#if isMainReason(row)}
-									<Badge variant="chart-warning" class="px-3 py-1 text-sm">Main reason</Badge>
+									<Badge variant="chart-warning" class="px-3 py-1 text-sm"
+										>{i18n.t('confirm.mainReason')}</Badge
+									>
 								{/if}
 								{#if mode === 'qntScrap' && row.quantity}
-									<Badge variant="chart-2" class="tabular-nums">{row.quantity} ks</Badge>
+									<Badge variant="chart-2" class="tabular-nums">{row.quantity} {i18n.t('unit.pieces')}</Badge>
 								{/if}
 							</p>
 							{#if row.selectedScrapCode}
+								{@const description = i18n.scrapCodeDescription(
+									scrapManager.scrapCodeDef(row.groupId, row.selectedScrapCode)?.translations,
+									row.selectedScrapDescription
+								)}
 								<p class="text-base leading-snug">
 									<span class="font-semibold">{row.selectedScrapCode}</span>
-									{#if row.selectedScrapDescription}
-										<span class="text-muted-foreground"> – {row.selectedScrapDescription}</span>
+									{#if description}
+										<span class="text-muted-foreground"> – {description}</span>
 									{/if}
 								</p>
 							{/if}
 							{#if replacement}
 								<p class="text-base">
-									<span class="text-muted-foreground">Iný variant:</span>
+									<span class="text-muted-foreground">{i18n.t('row.otherVariant')}:</span>
 									<span class="font-semibold">{replacement}</span>
 								</p>
 							{/if}
@@ -188,7 +198,9 @@
 						<ChevronDown
 							class="size-4 transition-transform {showOtherComponents ? 'rotate-180' : ''}"
 						/>
-						{showOtherComponents ? 'Skryť' : `+${otherComponentRows.length}`} other component
+						{showOtherComponents
+							? i18n.t('confirm.otherComponentHide')
+							: i18n.t('confirm.otherComponentShow', { count: otherComponentRows.length })}
 					</Button>
 					{#if showOtherComponents}
 						<ul class="ml-3 flex flex-col gap-2 border-l-2 border-border pl-4">
@@ -201,7 +213,7 @@
 									<div class="flex min-w-0 flex-1 flex-col gap-0.5">
 										<span class="wrap-break-word font-semibold">{row.interfaceName}</span>
 										<span class="text-xs text-muted-foreground">
-											Other component · príčina: {causeNameOf(row)}
+											{i18n.t('confirm.otherComponentCause', { name: causeNameOf(row) })}
 										</span>
 									</div>
 									{#if causeCode}
@@ -218,12 +230,15 @@
 
 			<AlertDialog.Footer class="items-center gap-4 sm:justify-between">
 				<p class="text-sm text-muted-foreground">
-					Vytvorí sa <span class="font-bold text-foreground"
-						>{scrapManager.renderedPayload.length} scrap records</span
-					>{mode === 'qntScrap' ? `, spolu ${totalQuantity} ks` : ''}
+					{i18n.t('confirm.willCreate')}
+					<span class="font-bold text-foreground"
+						>{i18n.t('confirm.recordsCount', { count: scrapManager.renderedPayload.length })}</span
+					>{mode === 'qntScrap' ? i18n.t('confirm.totalPieces', { count: totalQuantity }) : ''}
 				</p>
 				<div class="flex flex-col-reverse gap-2 sm:flex-row">
-					<AlertDialog.Cancel bind:ref={cancelButton} disabled={isSubmitting}>Späť</AlertDialog.Cancel>
+					<AlertDialog.Cancel bind:ref={cancelButton} disabled={isSubmitting}
+						>{i18n.t('confirm.back')}</AlertDialog.Cancel
+					>
 					<AlertDialog.Action
 						type="button"
 						class="{MODE_TEXT[mode].action} {isSubmitting ? '' : 'confirm-pulse'}"
@@ -235,7 +250,7 @@
 							onconfirm();
 						}}
 					>
-						{isSubmitting ? 'Ukladá sa...' : MODE_TEXT[mode].confirm}
+						{isSubmitting ? i18n.t('confirm.sending') : i18n.t(MODE_TEXT[mode].confirm)}
 					</AlertDialog.Action>
 				</div>
 			</AlertDialog.Footer>

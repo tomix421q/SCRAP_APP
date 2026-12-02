@@ -13,6 +13,9 @@
 		Minimize
 	} from '@lucide/svelte';
 	import type { ScrapManager, ScrapMode } from './ScrapManager.svelte';
+	import { useI18n } from '$lib/i18n/i18n.svelte';
+
+	const i18n = useI18n();
 
 	let {
 		scrapManager,
@@ -66,7 +69,7 @@
 		<Button
 			type="button"
 			size="icon"
-			title={`${size} ${size === 1 ? 'stĺpec' : 'stĺpce'}`}
+			title={i18n.t(size === 1 ? 'grid.columns.one' : 'grid.columns.other', { count: size })}
 			variant="outline"
 			class={viewStore.grid[mode] === size
 				? 'border-foreground bg-foreground text-background hover:bg-foreground/90 hover:text-background'
@@ -95,7 +98,8 @@
 				size="icon"
 				variant="outline"
 				class="border-destructive/50 text-destructive"
-				title="Opakovať"
+				title={i18n.t('action.repeat')}
+				aria-label={i18n.t('action.repeat')}
 				disabled={isSubmitting}
 				onclick={resetAll}
 			>
@@ -106,7 +110,8 @@
 				type="button"
 				size="icon"
 				variant="outline"
-				title="Hore"
+				title={i18n.t('action.top')}
+				aria-label={i18n.t('action.top')}
 				onclick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
 			>
 				<ArrowUp />
@@ -117,7 +122,7 @@
 					type="button"
 					size="icon"
 					variant="outline"
-					title={isFullscreen ? 'Ukončiť celú obrazovku' : 'Celá obrazovka'}
+					title={isFullscreen ? i18n.t('action.exitFullscreen') : i18n.t('action.fullscreen')}
 					class="max-sm:hidden"
 					onclick={toggleFullscreen}
 				>
@@ -133,7 +138,7 @@
 							type="button"
 							size="icon"
 							variant="outline"
-							title="Rozloženie"
+							title={i18n.t('action.layout')}
 							class="max-md:hidden"
 						>
 							<ActiveIcon />
@@ -152,11 +157,11 @@
 				disabled={isSubmitting || !scrapManager.canSubmit}
 			>
 				{#if isSubmitting}
-					<span>Prebieha vytvorenie scrapu...</span>
+					<span>{i18n.t('action.creating')}</span>
+				{:else if scrapManager.mode === 'qntScrap'}
+					{i18n.t('action.save.qntScrap')}
 				{:else}
-					{scrapManager.mode === 'qntScrap'
-						? 'Uložiť quantity scrap'
-						: `Vytvoriť ${scrapManager.mode === 'rebuild' ? 're-build' : 'scrap'}`}
+					{i18n.t(scrapManager.mode === 'rebuild' ? 'action.create.rebuild' : 'action.create.scrap')}
 				{/if}
 			</Button>
 		</aside>
@@ -165,7 +170,7 @@
 			<p
 				class="flex items-center rounded-lg border border-destructive bg-background px-3 py-2 text-sm font-semibold text-destructive shadow-2xl"
 			>
-				Nedá sa uložiť: {missingCodeGroupNames.join(', ')} nemá kód pre iný komponent, kontaktuj inžiniera.
+				{i18n.t('action.missingCode', { names: missingCodeGroupNames.join(', ') })}
 			</p>
 		{/if}
 	</div>
