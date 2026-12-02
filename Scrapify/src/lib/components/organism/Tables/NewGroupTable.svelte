@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import Button from '@/components/ui/button/button.svelte';
 	import * as Table from '@/components/ui/table';
 	import type { PartGroupWithRelations } from '@/utils/types';
@@ -11,11 +12,14 @@
 	let {
 		groups,
 		headerText,
-		groupsCount
+		groupsCount,
+		filters
 	}: {
 		groups: PartGroupWithRelations[];
 		headerText?: string;
 		groupsCount?: number;
+		/** Optional compact filter controls rendered in the header row. */
+		filters?: Snippet;
 	} = $props();
 
 	function handleEditPartGroupRec(item: PartGroupWithRelations) {
@@ -33,31 +37,33 @@
 
 <main>
 	<div class="text-sm my-10 listNormalize">
-		<div class="mb-2 space-y-2 md:flex w-full justify-between">
+		<div class="mb-2 space-y-2 md:flex w-full items-center justify-between gap-4">
 			<p class=" tracking-widest space-x-1">
 				<span>Total: </span><span class="font-bold text-chart-3 text-xl"
 					>{groupsCount ? groupsCount : '0'}</span
 				>
 			</p>
+			{@render filters?.()}
 			<h2 class="lg:text-lg tracking-widest font-bold">{headerText}</h2>
 		</div>
 		<article class="overflow-x-auto">
-			<Table.Root class="lg:table-fixed w-full">
+			<Table.Root class="lg:table-fixed w-full min-w-[1100px]">
 				<Table.Header>
 					<Table.Row class="bg-chart-4/40 *:text-chart-1 *:border">
-						<Table.Head class="w-20">ID</Table.Head>
-						<Table.Head class="min-w-30 max-w-60">Name</Table.Head>
-						<Table.Head class="min-w-30 max-w-60">UI name</Table.Head>
-						<Table.Head class="min-w-30 max-w-60">Project</Table.Head>
+						<Table.Head class="w-16">ID</Table.Head>
+						<!-- Name columns take the remaining width (no fixed w-*); the rest are sized to content. -->
+						<Table.Head>Name</Table.Head>
+						<Table.Head>UI name</Table.Head>
+						<Table.Head class="w-24">Project</Table.Head>
 
-						<Table.Head class="min-w-20 max-w-30">Parts</Table.Head>
-						<Table.Head class="min-w-20 max-w-30">Scrap codes</Table.Head>
-						<Table.Head class="w-30">Qad identity</Table.Head>
-						<Table.Head class="w-30">Rebuild g.</Table.Head>
-						<Table.Head class="w-44">Hidden in scrap</Table.Head>
-						<Table.Head class="w-44">Hidden in rebuild</Table.Head>
+						<Table.Head class="w-20">Parts</Table.Head>
+						<Table.Head class="w-28">Scrap codes</Table.Head>
+						<Table.Head class="w-24" title="Qad identity">Qad ident.</Table.Head>
+						<Table.Head class="w-36">Rebuild g.</Table.Head>
+						<Table.Head class="w-36">Hidden in scrap</Table.Head>
+						<Table.Head class="w-40">Hidden in rebuild</Table.Head>
 
-						<Table.Head class="w-28 text-end">Actions</Table.Head>
+						<Table.Head class="w-24 text-end">Actions</Table.Head>
 					</Table.Row>
 				</Table.Header>
 				<Table.Body class="">
@@ -65,7 +71,7 @@
 						<Table.Row class="*:border *:truncate">
 							<Table.Cell class="">{item.id}</Table.Cell>
 							<Table.Cell class="" title={item.name}>{item.name}</Table.Cell>
-							<Table.Cell class="">{item.interfaceName}</Table.Cell>
+							<Table.Cell class="" title={item.interfaceName}>{item.interfaceName}</Table.Cell>
 							<Table.Cell class="">{item.vProject}</Table.Cell>
 
 							<!--  -->

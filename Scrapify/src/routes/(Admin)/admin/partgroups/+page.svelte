@@ -68,7 +68,22 @@
 	);
 	let shownPhotoUrl = $derived(photoPreviewUrl ?? (removePhoto ? null : existingPhotoUrl));
 
-	let isLoadingParts = $derived(Boolean(navigating.to?.url.searchParams.has('vProject')));
+	// List name search (URL param `q`), debounced; resets pagination.
+	let nameSearch = $state(page.url.searchParams.get('q') ?? '');
+	let nameSearchTimer: ReturnType<typeof setTimeout> | undefined;
+	function onNameSearch(value: string) {
+		nameSearch = value;
+		clearTimeout(nameSearchTimer);
+		nameSearchTimer = setTimeout(() => {
+			const url = new URL(page.url);
+			if (value.trim()) url.searchParams.set('q', value.trim());
+			else url.searchParams.delete('q');
+			url.searchParams.delete('page');
+			goto(url.toString(), { keepFocus: true, noScroll: true });
+		}, 300);
+	}
+
+	let isLoadingParts =$derived(Boolean(navigating.to?.url.searchParams.has('vProject')));
 
 	let projectItems = $derived(
 		vProjects.map((p: string) => ({
@@ -754,7 +769,39 @@
 
 	<!-- List groups -->
 	<section class="z-50">
-		<NewGroupTable {groups} {groupsCount} headerText="Part groups" />
+		<NewGroupTable {groups} {groupsCount} headerText="Part groups">
+			{#snippet filters()}
+				<!-- List filter: project (shared with the form) + name search -->
+				<div class="flex items-center gap-1">
+					<Combobox
+						dataBox={projectItems}
+						bind:value={selectedVproject}
+						width="xs"
+						firstText="All projects"
+						triggerClass="w-48! min-h-8! text-sm bg-foreground/5 backdrop-blur-sm border border-border/40! hover:bg-foreground/10 shadow-none"
+					/>
+					{#if selectedVproject}
+						<Button
+							type="button"
+							title="Clear project"
+							size="icon"
+							variant="ghost"
+							class="size-8 text-destructive bg-destructive/10 hover:bg-destructive/50"
+							onclick={() => (selectedVproject = '')}
+						>
+							<X />
+						</Button>
+					{/if}
+					<Input
+						type="search"
+						placeholder="Search name ..."
+						class="inputNormalize h-8 w-40"
+						value={nameSearch}
+						oninput={(e) => onNameSearch(e.currentTarget.value)}
+					/>
+				</div>
+			{/snippet}
+		</NewGroupTable>
 	</section>
 
 	<section class="z-50">

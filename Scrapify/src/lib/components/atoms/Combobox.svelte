@@ -19,6 +19,7 @@
 		searchPlaceholder = 'Search ...',
 		emptyText = 'Empty',
 		disabled = false,
+		triggerClass = '',
 		onchange
 	}: {
 		dataBox: any[];
@@ -34,6 +35,8 @@
 		emptyText?: string;
 		/** Blocks opening the list; `firstText` can explain why (e.g. a missing parent choice). */
 		disabled?: boolean;
+		/** Extra classes for the trigger button, e.g. a lighter look in compact toolbars. */
+		triggerClass?: string;
 		onchange?: (val: string) => void;
 	} = $props();
 
@@ -120,7 +123,7 @@
 							? 'w-[370px]'
 							: width === 'lg'
 								? 'w-[430px]'
-								: 'w-[660px]'}"
+								: 'w-[660px]'} {triggerClass}"
 				>
 					<span class="min-w-0 flex-1 text-left">{selectedLabel || firstText}</span>
 					<ChevronsUpDownIcon class="ml-2 size-4 shrink-0 opacity-50" />

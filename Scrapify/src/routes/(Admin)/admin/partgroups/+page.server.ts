@@ -3,7 +3,7 @@ import type { PageServerLoad } from './$types';
 import prismaClient from '@/server/prisma';
 import { partGroupSchema, type PartGroupScrapCodeInput } from '@/utils/zod';
 import type { Prisma } from '@prisma/client';
-import { hasRoleServer, writeToLogger } from '@/utils/serverHelp';
+import { hasRoleServer, toFuzzyPattern, writeToLogger } from '@/utils/serverHelp';
 import {
 	removePartGroupPhoto,
 	stagePartGroupPhoto,
@@ -17,11 +17,20 @@ export const load = (async (event) => {
 	const skip = (page - 1) * limit;
 
 	const filters = {
-		vProject: event.url.searchParams.get('vProject')
+		vProject: event.url.searchParams.get('vProject'),
+		q: toFuzzyPattern(event.url.searchParams.get('q') ?? '')
 	};
 	// console.log(filters);
 	const whereGroup: Prisma.PartGroupWhereInput = {
-		...(filters.vProject ? { vProject: filters.vProject } : {})
+		...(filters.vProject ? { vProject: filters.vProject } : {}),
+		...(filters.q
+			? {
+					OR: [
+						{ name: { contains: filters.q } },
+						{ interfaceName: { contains: filters.q } }
+					]
+				}
+			: {})
 	};
 
 	const wherePart: Prisma.vPartsWhereInput = {
