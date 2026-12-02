@@ -286,14 +286,10 @@
 							size="lg"
 							class="bg-chart-2! text-foreground! hover:bg-chart-2/90! {scrapManager.mode === 'qntScrap'
 								? 'ring-2 ring-foreground'
-								: ''} relative text-lg"
+								: ''} text-lg"
 							onclick={startQuantityScrap}
 							disabled={!$operatorCardId || isScanning || isLoadingQuantityLabels}
-							><AlignVerticalJustifyEnd class="size-6 " />Quantity scrap
-							<span
-								class="absolute text-xs uppercase bg-background text-chart-1 p-0.5 rotate-45 -top-0 -right-5 rounded-lg"
-								>Trial</span
-							></Button
+							><AlignVerticalJustifyEnd class="size-6 " />Quantity scrap</Button
 						>
 					</div>
 				</section>
