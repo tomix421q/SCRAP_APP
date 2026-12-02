@@ -21,7 +21,7 @@
 
 <!-- One borderless bar; the active segment is a soft filled pill, inactive flags are dimmed. -->
 <div
-	class="inline-flex shrink-0 gap-0.5 rounded-xl bg-muted/30 p-0.5"
+	class="relative inline-flex shrink-0 gap-0.5 rounded-xl bg-muted/30 p-0.5"
 	role="group"
 	aria-label="Language"
 >
@@ -45,4 +45,9 @@
 			/>
 		</button>
 	{/each}
+	<!-- Whole-group badge while the language feature is being tested; delete it when signed off. -->
+	<span
+		class="pointer-events-none absolute -top-2 right-1 rounded-sm bg-chart-warning px-1.5 text-[9px] leading-3.5 font-semibold uppercase text-background"
+		>testing</span
+	>
 </div>
