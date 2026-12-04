@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Prisma and auth are fully mocked: these tests must never touch a real database.
 const prismaMock = vi.hoisted(() => ({
-	partGroup: { create: vi.fn(), update: vi.fn() },
+	partGroup: { create: vi.fn(), update: vi.fn(), findUnique: vi.fn() },
 	vScrapCodes: { findMany: vi.fn() },
 	user: { findUnique: vi.fn() }
 }));
@@ -37,6 +37,7 @@ beforeEach(() => {
 	prismaMock.user.findUnique.mockResolvedValue({ role: 'MODERATOR' });
 	prismaMock.partGroup.create.mockResolvedValue({ id: 7, name: 'Main carrier' });
 	prismaMock.partGroup.update.mockResolvedValue({ id: 7, name: 'Main carrier' });
+	prismaMock.partGroup.findUnique.mockResolvedValue({ vProject: 'PRJ1' });
 	prismaMock.vScrapCodes.findMany.mockResolvedValue([
 		{ Reason_Code: 'SA100', Reason_Description: 'Scratch' }
 	]);

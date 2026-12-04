@@ -67,6 +67,8 @@
 			: null
 	);
 	let shownPhotoUrl = $derived(photoPreviewUrl ?? (removePhoto ? null : existingPhotoUrl));
+	// The server refuses a new project on edit; a legacy group without one may still get it.
+	let isProjectLocked = $derived(Boolean(idEditGroup && $editPartGroupData?.vProject));
 
 	// List name search (URL param `q`), debounced; resets pagination.
 	let nameSearch = $state(page.url.searchParams.get('q') ?? '');
@@ -326,6 +328,7 @@
 							dataBox={projectItems}
 							bind:value={selectedVproject}
 							bind:reset={resetProjectCombo}
+							disabled={isProjectLocked}
 							id="vProject"
 						/>
 						<Button
@@ -333,7 +336,7 @@
 							title="Remove item"
 							size="icon"
 							variant="ghost"
-							class={selectedVproject
+							class={selectedVproject && !isProjectLocked
 								? 'flex text-destructive bg-destructive/10 hover:bg-destructive/50'
 								: 'hidden'}
 							onclick={() => (selectedVproject = '')}
@@ -343,6 +346,12 @@
 					</div>
 				</article>
 			</div>
+			{#if isProjectLocked}
+				<p class="-mt-2 mb-4 text-sm text-muted-foreground">
+					The project cannot be changed after the group is created. Create a new group for another
+					project.
+				</p>
+			{/if}
 
 			<!--  -->
 			<!-- Parts && Scrap codes -->
@@ -771,16 +780,17 @@
 	<section class="z-50">
 		<NewGroupTable {groups} {groupsCount} headerText="Part groups">
 			{#snippet filters()}
-				<!-- List filter: project (shared with the form) + name search -->
+				<!-- List filter: project (shared with the form, so locked while editing) + name search -->
 				<div class="flex items-center gap-1">
 					<Combobox
 						dataBox={projectItems}
 						bind:value={selectedVproject}
+						disabled={isProjectLocked}
 						width="xs"
 						firstText="All projects"
 						triggerClass="w-48! min-h-8! text-sm bg-foreground/5 backdrop-blur-sm border border-border/40! hover:bg-foreground/10 shadow-none"
 					/>
-					{#if selectedVproject}
+					{#if selectedVproject && !isProjectLocked}
 						<Button
 							type="button"
 							title="Clear project"

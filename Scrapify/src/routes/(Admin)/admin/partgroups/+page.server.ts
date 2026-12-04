@@ -261,15 +261,40 @@ export const actions = {
 
 		const upload = await checkPhotoUpload(photo, formData);
 		if (upload.rejection) return upload.rejection;
-		if (id === undefined && (upload.bytes || removePhoto)) {
+		if (id === undefined) {
 			return fail(400, { success: false, message: 'Validation failed', error: 'Missing group id.' });
 		}
 
 		let stagedPhoto: StagedPhoto | undefined;
 		try {
+			// Labels and past scrap records point at the group by id, so a new project would move them all.
+			const existing = await prismaClient.partGroup.findUnique({
+				where: { id },
+				select: { vProject: true }
+			});
+			if (!existing) {
+				return fail(404, {
+					success: false,
+					message: 'Not found',
+					error: 'Id for this item does not exist'
+				});
+			}
+			if (existing.vProject && existing.vProject !== vProject) {
+				return fail(400, {
+					success: false,
+					message: 'Validation failed',
+					error: {
+						vProject: [
+							`Project of a part group cannot be changed (stays ${existing.vProject}). Create a new part group instead.`
+						]
+					},
+					values: formValues(formData)
+				});
+			}
+
 			// A new photo is staged first and committed only after the DB update succeeds;
 			// without `photoFile` in the update data an existing photo is never touched.
-			if (upload.bytes && id !== undefined) {
+			if (upload.bytes) {
 				stagedPhoto = await stagePartGroupPhoto(id, upload.bytes);
 			}
 			const photoData = stagedPhoto
@@ -314,7 +339,7 @@ export const actions = {
 			});
 
 			if (stagedPhoto) await stagedPhoto.commit();
-			else if (removePhoto && id !== undefined) await removePartGroupPhoto(id);
+			else if (removePhoto) await removePartGroupPhoto(id);
 
 			return {
 				success: true,

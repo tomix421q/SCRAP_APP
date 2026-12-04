@@ -92,6 +92,7 @@ beforeEach(async () => {
 	prismaMock.user.findUnique.mockImplementation(async () => ({ role: state.role }));
 	prismaMock.partGroup.create.mockResolvedValue({ id: 7, name: 'Bumper' });
 	prismaMock.partGroup.update.mockResolvedValue({ id: 7, name: 'Bumper' });
+	prismaMock.partGroup.findUnique.mockResolvedValue({ id: 7, vProject: 'PRJ1' });
 	prismaMock.vScrapCodes.findMany.mockResolvedValue([]);
 });
 
