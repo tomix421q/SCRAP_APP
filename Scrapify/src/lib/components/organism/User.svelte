@@ -44,7 +44,11 @@
 			{#if $session.data?.user.email}
 				<DropdownMenu.GroupHeading class="text-muted-foreground">Account</DropdownMenu.GroupHeading>
 				<DropdownMenu.Separator />
-				<DropdownMenu.Item><a href="/user/profile" class="w-full">Profile</a></DropdownMenu.Item>
+				<DropdownMenu.Item>
+					{#snippet child({ props })}
+						<a href="/user/profile" {...props}>Profile</a>
+					{/snippet}
+				</DropdownMenu.Item>
 				<!-- <DropdownMenu.Item
 					><a href="/userprofile/account" class="w-full">Account</a></DropdownMenu.Item
 				>
@@ -53,11 +57,13 @@
 				> -->
 
 				{#if adminHref}
-					<DropdownMenu.Item
-						><a href={adminHref} class="w-full"
-							>{adminHref === '/admin' ? 'Admin Panel' : 'Operator Register'}</a
-						></DropdownMenu.Item
-					>
+					<DropdownMenu.Item>
+						{#snippet child({ props })}
+							<a href={adminHref} {...props}
+								>{adminHref === '/admin' ? 'Admin Panel' : 'Operator Register'}</a
+							>
+						{/snippet}
+					</DropdownMenu.Item>
 				{/if}
 
 				<Separator />

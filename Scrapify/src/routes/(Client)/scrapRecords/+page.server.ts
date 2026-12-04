@@ -3,7 +3,6 @@ import type { PageServerLoad } from './$types';
 import prismaClient from '@/server/prisma';
 import { getUserServer, writeToLogger } from '@/utils/serverHelp';
 import { parseScrapRecordFilters } from './filters.server';
-import { getCachedProjects } from '@/server/cacheVprojects';
 
 const pageSize = 100;
 const deleteRoles = ['ADMIN', 'MODERATOR', 'ENGINEER'];
@@ -64,7 +63,13 @@ export const load = (async (event) => {
 						select: { role: true }
 					})
 				: Promise.resolve(null),
-			getCachedProjects(),
+			// Only projects that already have scrap records; empty ones are pointless in the filter.
+			prismaClient.partGroup.findMany({
+				where: { vProject: { not: null }, scrapRecords: { some: {} } },
+				distinct: ['vProject'],
+				select: { vProject: true },
+				orderBy: { vProject: 'asc' }
+			}),
 			// Options only for a selected project: across all projects the lists grow too large
 			// for the comboboxes (the page disables them until a project is chosen).
 			project
@@ -129,7 +134,7 @@ export const load = (async (event) => {
 			totalQuantity: totalQuantityForCategory._sum.quantity ?? 0,
 			canDelete: Boolean(dbUser && deleteRoles.includes(dbUser.role)),
 			category,
-			projects,
+			projects: projects.map((item) => item.vProject).filter((p): p is string => Boolean(p)),
 			partGroups: partGroups.map((group) => group.name),
 			scrapCodeOptions,
 			categorySummaries: [

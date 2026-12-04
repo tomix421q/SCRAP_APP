@@ -1,6 +1,6 @@
 # Skrytie part group v rebuilde podľa strany dielu
 
-Status: open
+Status: done
 
 ## Problém
 
@@ -128,19 +128,19 @@ export function describeHiddenReason(reason: HiddenReason, interfaceName: string
 
 ## Akceptačné kritériá
 
-- [ ] Inžinier zaškrtne strany v Re-build mode options, hodnoty sa uložia a pri úprave sa načítajú.
-- [ ] Existujúce part groups po nasadení fungujú bez zmeny (`NULL` = nezaškrtnuté).
-- [ ] Rebuild s DMC obsahujúcim `RR` nezobrazí part groups s `hiddenInRebuildRR`.
-- [ ] DMC bez strany alebo s viacerými rôznymi stranami zobrazí všetky part groups.
-- [ ] Scrap a quantity scrap sa nezmenili.
-- [ ] Priamy POST rebuild payloadu so skrytou part group (aj ako príčinou other component) vráti 400 a nič sa nezapíše.
-- [ ] Part group bez QAD identity sa nezobrazí v scrape ani rebuilde, v quantity scrape áno; priamy POST s ňou v scrape/rebuilde vráti 400.
-- [ ] Admin zobrazí hint pri Qad identity a štítok Iba QNT v tabuľke.
-- [ ] Prázdny zoznam v rebuilde zobrazí hlášku a nedovolí uložiť.
-- [ ] Tabuľka part groups zobrazuje stĺpec Hidden in rebuild.
-- [ ] Všetky pravidlá viditeľnosti (aj `hiddenInScrap`) vyhodnocuje iba `getHiddenReason`; v UI ani na serveri nie je iná podmienka skrývania.
-- [ ] Testy (mockovaný Prisma klient): `extractSideFromDmc` (žiadna, jedna, viac rôznych, malé písmená), `getHiddenReason` (každé pravidlo, každý mód, `NULL` flagy) a 400 v `saveScrap`.
-- [ ] `npm run check` prejde.
+- [x] Inžinier zaškrtne strany v Re-build mode options, hodnoty sa uložia a pri úprave sa načítajú.
+- [x] Existujúce part groups po nasadení fungujú bez zmeny (`NULL` = nezaškrtnuté).
+- [x] Rebuild s DMC obsahujúcim `RR` nezobrazí part groups s `hiddenInRebuildRR`.
+- [x] DMC bez strany alebo s viacerými rôznymi stranami zobrazí všetky part groups.
+- [x] Scrap a quantity scrap sa nezmenili.
+- [x] Priamy POST rebuild payloadu so skrytou part group (aj ako príčinou other component) vráti 400 a nič sa nezapíše.
+- [x] Part group bez QAD identity sa nezobrazí v scrape ani rebuilde, v quantity scrape áno; priamy POST s ňou v scrape/rebuilde vráti 400.
+- [x] Admin zobrazí hint pri Qad identity a štítok Iba QNT v tabuľke.
+- [x] Prázdny zoznam v rebuilde zobrazí hlášku a nedovolí uložiť.
+- [x] Tabuľka part groups zobrazuje stĺpec Hidden in rebuild.
+- [x] Všetky pravidlá viditeľnosti (aj `hiddenInScrap`) vyhodnocuje iba `getHiddenReason`; v UI ani na serveri nie je iná podmienka skrývania.
+- [x] Testy (mockovaný Prisma klient): `extractSideFromDmc` (žiadna, jedna, viac rôznych, malé písmená), `getHiddenReason` (každé pravidlo, každý mód, `NULL` flagy) a 400 v `saveScrap`.
+- [x] `npm run check` prejde.
 
 ## Mimo rozsahu
 

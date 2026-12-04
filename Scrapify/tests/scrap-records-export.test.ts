@@ -64,11 +64,12 @@ const header = [
 	'Description',
 	'Other component',
 	'Other variant',
-	'Replacement part',
+	'Part number',
 	'Quantity',
 	'Created by',
 	'Created at',
-	'Payload ID'
+	'Payload ID',
+	'QAD exported'
 ];
 
 beforeEach(() => {
@@ -126,7 +127,8 @@ describe('scrap records export', () => {
 			3,
 			'john',
 			'15. 01. 2026 08:05:00',
-			null
+			null,
+			'No'
 		]);
 		expect(rows[2]).toMatchObject({
 			2: 'Quantity scrap',
@@ -140,14 +142,15 @@ describe('scrap records export', () => {
 		expect(rows[4]).toMatchObject({ 2: 'Quantity scrap', 8: 'No', 9: 'P-777' });
 	});
 
-	it('writes the payload ID as the last column', async () => {
+	it('writes the payload ID after the table columns and the QAD export flag last', async () => {
 		prismaMock.scrapRecord.findMany.mockResolvedValue([
 			{ ...baseRecord, payloadRecId: '3F2504E0-4F89-11D3-9A0C-0305E82C3301' }
 		]);
 		const rows = await readRows(await runExport());
 
-		expect(rows[0].at(-1)).toBe('Payload ID');
-		expect(rows[1].at(-1)).toBe('3F2504E0-4F89-11D3-9A0C-0305E82C3301');
+		expect(rows[0].at(-2)).toBe('Payload ID');
+		expect(rows[1].at(-2)).toBe('3F2504E0-4F89-11D3-9A0C-0305E82C3301');
+		expect(rows[0].at(-1)).toBe('QAD exported');
 	});
 
 	it('uses the same filters as the page and loads every matching record', async () => {

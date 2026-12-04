@@ -1,6 +1,6 @@
 # Uzamknutý projekt part group a bezpečné mazanie
 
-Status: open
+Status: done (2026-12-04, commity 3c2bd5a, ee97b9a, 726f0ab; čaká na nasadenie)
 
 ## Problém
 

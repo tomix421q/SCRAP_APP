@@ -8,7 +8,7 @@ Prístup do `/admin` kontroluje iba `load` v `(Admin)/admin/+layout.server.ts`. 
 
 ## Riešenie
 
-- Vo všetkých akciách admin rout použiť zdieľanú funkciu `requireRole(event, roles)` z `$lib/utils`, ktorú zavádza `.scratch/operator-allowed-labels/spec.md`.
+- Vo všetkých akciách admin rout použiť zdieľanú funkciu `requireRole(event, roles)` z `$lib/utils`, ktorú zavádza `.scratch/_old_scratch/operator-allowed-labels/spec.md`.
 - Povolené roly: ADMIN a MODERATOR (bez zmeny oproti dnešnému layoutu).
 - Bez prihlásenia vráti 401, s nepovolenou rolou 403.
 - Po prevedení `partgroups` na `requireRole` zmazať `hasRoleServer` zo `serverHelp.ts` (robí to isté ako `requireRole`). Zoznam rol brať z `ADMIN_PANEL_ROLES` v `$lib/utils/adminAccess`.
@@ -22,4 +22,4 @@ Prístup do `/admin` kontroluje iba `load` v `(Admin)/admin/+layout.server.ts`. 
 
 ## Závislosti
 
-- Najprv musí byť hotové `operator-allowed-labels` (zavádza `requireRole`).
+- `operator-allowed-labels` (zavádza `requireRole`): hotové, v archíve. Tiket už nie je blokovaný.

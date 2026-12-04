@@ -1,6 +1,6 @@
 # Úprava operátorov a allowed labels (operatorregister)
 
-Status: open
+Status: done
 
 ## Problém
 
@@ -130,17 +130,17 @@ getAllowedLabelIds(cardId: number): Promise<Set<number> | null>
 
 ## Akceptačné kritériá
 
-- [ ] ADMIN, MODERATOR aj ENGINEER upravia meno a card ID operátora. Duplicitné card ID vráti chybu a nič sa nezapíše.
-- [ ] ENGINEER sa nedostane na iné admin routy (presmerovanie) a z `/admin` sa dostane na operatorregister.
-- [ ] Priamy POST na akcie operatorregister bez prihlásenia vráti 401, s rolou USER vráti 403.
-- [ ] Existujúci operátori po nasadení skenujú bez zmeny (`hasLabelRestriction = false`).
-- [ ] Obmedzený operátor naskenuje povolenú masku, nepovolená skončí chybou 403 s názvom masky a projektu.
-- [ ] Obmedzený operátor bez masiek nesmie nič, ani po zmazaní jeho poslednej masky.
-- [ ] Obmedzený operátor vidí iba povolené quantity scrap labely a uloženie nepovoleného skončí chybou 403.
-- [ ] User s účtom skenuje bez obmedzenia.
-- [ ] Zmena sa zapíše do `ActivityLogs` (`EDIT`, `Operator`).
-- [ ] Testy s mockovaným Prisma klientom: `getAllowedLabelIds` (user, neobmedzený, obmedzený prázdny, obmedzený s maskami) a 403 v `scanDmc`, `saveScrap` a `saveQuantityScrap`.
-- [ ] `npm run check` prejde.
+- [x] ADMIN, MODERATOR aj ENGINEER upravia meno a card ID operátora. Duplicitné card ID vráti chybu a nič sa nezapíše.
+- [x] ENGINEER sa nedostane na iné admin routy (presmerovanie) a z `/admin` sa dostane na operatorregister.
+- [x] Priamy POST na akcie operatorregister bez prihlásenia vráti 401, s rolou USER vráti 403.
+- [x] Existujúci operátori po nasadení skenujú bez zmeny (`hasLabelRestriction = false`).
+- [x] Obmedzený operátor naskenuje povolenú masku, nepovolená skončí chybou 403 s názvom masky a projektu.
+- [x] Obmedzený operátor bez masiek nesmie nič, ani po zmazaní jeho poslednej masky.
+- [x] Obmedzený operátor vidí iba povolené quantity scrap labely a uloženie nepovoleného skončí chybou 403.
+- [x] User s účtom skenuje bez obmedzenia.
+- [x] Zmena sa zapíše do `ActivityLogs` (`EDIT`, `Operator`).
+- [x] Testy s mockovaným Prisma klientom: `getAllowedLabelIds` (user, neobmedzený, obmedzený prázdny, obmedzený s maskami) a 403 v `scanDmc`, `saveScrap` a `saveQuantityScrap`.
+- [x] `npm run check` prejde.
 
 ## Mimo rozsahu
 

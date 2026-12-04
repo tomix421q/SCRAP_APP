@@ -22,7 +22,8 @@ export type ScrapRecordColumnKey =
 	| 'quantity'
 	| 'createdBy'
 	| 'createdAt'
-	| 'payloadRecId';
+	| 'payloadRecId'
+	| 'exported';
 
 /** One data field of a scrap record: its label and its value in the Excel export. */
 export type ScrapRecordColumn = {
@@ -75,17 +76,19 @@ export const scrapRecordColumns: readonly ScrapRecordColumn[] = [
 	{ key: 'otherVariant', label: 'Other variant', exportValue: (r) => yesNo(isOtherVariant(r)) },
 	{
 		key: 'replacementPart',
-		label: 'Replacement part',
+		label: 'Part number',
 		exportValue: (r) => r.replacementPartMaterial?.trim() || null
 	},
 	{ key: 'quantity', label: 'Quantity', exportValue: (r) => r.quantity },
 	{ key: 'createdBy', label: 'Created by', exportValue: (r) => r.createdBy },
 	{ key: 'createdAt', label: 'Created at', exportValue: (r) => dateTimeLocalTimeDb(r.createdAt) },
 	// Export only (not in the table); last so existing export columns keep their position.
-	{ key: 'payloadRecId', label: 'Payload ID', exportValue: (r) => r.payloadRecId ?? null }
+	{ key: 'payloadRecId', label: 'Payload ID', exportValue: (r) => r.payloadRecId ?? null },
+	{ key: 'exported', label: 'QAD exported', exportValue: (r) => yesNo(r.QADExported === true) }
 ];
 
 export type ScrapRecordTableColumnKey =
+	| 'exported'
 	| 'id'
 	| 'dmc'
 	| 'type'
@@ -121,20 +124,21 @@ export type ScrapRecordTableColumn = {
 
 /** Table order and layout; header labels come from the data fields above. */
 export const scrapRecordTableColumns: readonly ScrapRecordTableColumn[] = [
+	{ key: 'exported', fields: ['exported'], group: 'identification', widthClass: 'w-12' },
 	{ key: 'id', fields: ['id'], group: 'identification', widthClass: 'w-14' },
-	{ key: 'dmc', fields: ['dmc'], group: 'identification', widthClass: 'w-52' },
+	{ key: 'dmc', fields: ['dmc'], group: 'identification', widthClass: '' },
 	{ key: 'type', fields: ['type'], group: 'type', widthClass: 'w-36' },
 	{
 		key: 'part',
 		fields: ['partGroup', 'project'],
 		group: 'part',
-		widthClass: ''
+		widthClass: 'w-72'
 	},
 	{
 		key: 'reason',
 		fields: ['scrapCode', 'description'],
 		group: 'reason',
-		widthClass: ''
+		widthClass: 'w-48'
 	},
 	{
 		key: 'flags',
