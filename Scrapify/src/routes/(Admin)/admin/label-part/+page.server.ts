@@ -46,6 +46,39 @@ export const load = (async (event) => {
 	}
 }) satisfies PageServerLoad;
 
+/**
+ * A label may hold only part groups of its own project: scanning the label records scrap on them.
+ * Returns a ready-made 400 response when a group is missing or belongs to another project.
+ */
+async function rejectGroupsOutsideProject(
+	vProject: string,
+	groupIds: number[],
+	values: Record<string, FormDataEntryValue>
+) {
+	if (groupIds.length === 0) return null;
+	const found = await prismaClient.partGroup.findMany({
+		where: { id: { in: groupIds } },
+		select: { id: true, name: true, vProject: true }
+	});
+	const foundIds = new Set(found.map((group) => group.id));
+	const missing = groupIds.filter((id) => !foundIds.has(id));
+	const foreign = found.filter((group) => group.vProject !== vProject);
+	if (missing.length === 0 && foreign.length === 0) return null;
+
+	const messages = [
+		...foreign.map(
+			(group) => `${group.name} belongs to project ${group.vProject ?? '—'}, not ${vProject}.`
+		),
+		...(missing.length > 0 ? [`Part group id ${missing.join(', ')} does not exist.`] : [])
+	];
+	return fail(400, {
+		success: false,
+		message: 'Validation failed',
+		error: { groups: messages },
+		values
+	});
+}
+
 export const actions = {
 	createLabel: async (event) => {
 		// console.log((await event.request.formData()).get('groups'));
@@ -63,6 +96,9 @@ export const actions = {
 		const { vProject, labelNumber, groups } = result.data;
 
 		try {
+			const groupsRejection = await rejectGroupsOutsideProject(vProject, groups, data);
+			if (groupsRejection) return groupsRejection;
+
 			const newLabel = await prismaClient.labelGroup.create({
 				data: {
 					code: labelNumber,
@@ -103,8 +139,10 @@ export const actions = {
 			});
 		}
 		const { id, vProject, labelNumber, groups } = result.data;
-		console.log(groups);
 		try {
+			const groupsRejection = await rejectGroupsOutsideProject(vProject, groups, data);
+			if (groupsRejection) return groupsRejection;
+
 			const newLabel = await prismaClient.labelGroup.update({
 				where: {
 					id
