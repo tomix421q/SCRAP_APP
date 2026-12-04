@@ -3,6 +3,7 @@ import type { PageServerLoad } from './$types';
 import prismaClient from '@/server/prisma';
 import { partGroupSchema, type PartGroupScrapCodeInput } from '@/utils/zod';
 import type { Prisma } from '@prisma/client';
+import type { PartGroupDeleteImpact } from '@/utils/types';
 import { hasRoleServer, toFuzzyPattern, writeToLogger } from '@/utils/serverHelp';
 import {
 	removePartGroupPhoto,
@@ -74,9 +75,13 @@ export const load = (async (event) => {
 			groupIdentity: p.P_L
 		}));
 
+		const deleteImpacts = await loadDeleteImpacts(groups.map((group) => group.id));
 		const totalPages = Math.ceil(groupsCount / limit);
 		const data = {
-			groups: groups,
+			groups: groups.map((group) => ({
+				...group,
+				deleteImpact: deleteImpacts.get(group.id) ?? emptyDeleteImpact()
+			})),
 			groupsCount: groupsCount,
 			parts: formattedParts,
 			scrapCodes,
@@ -89,6 +94,46 @@ export const load = (async (event) => {
 		});
 	}
 }) satisfies PageServerLoad;
+
+const emptyDeleteImpact = (): PartGroupDeleteImpact => ({
+	labels: [],
+	scrapRecordCount: 0,
+	unexportedCount: 0
+});
+
+/** Labels and scrap records that deleting each of these part groups would affect. */
+async function loadDeleteImpacts(groupIds: number[]): Promise<Map<number, PartGroupDeleteImpact>> {
+	if (groupIds.length === 0) return new Map();
+	const [groups, unexported] = await Promise.all([
+		prismaClient.partGroup.findMany({
+			where: { id: { in: groupIds } },
+			select: {
+				id: true,
+				labelGroups: { select: { id: true, code: true, vProject: true }, orderBy: { code: 'asc' } },
+				_count: { select: { scrapRecords: true } }
+			}
+		}),
+		prismaClient.scrapRecord.groupBy({
+			by: ['partGroupId'],
+			where: {
+				partGroupId: { in: groupIds },
+				OR: [{ QADExported: false }, { QADExported: null }]
+			},
+			_count: { _all: true }
+		})
+	]);
+	const unexportedByGroup = new Map(unexported.map((row) => [row.partGroupId, row._count._all]));
+	return new Map(
+		groups.map((group) => [
+			group.id,
+			{
+				labels: group.labelGroups,
+				scrapRecordCount: group._count.scrapRecords,
+				unexportedCount: unexportedByGroup.get(group.id) ?? 0
+			}
+		])
+	);
+}
 
 type StagedPhoto = Awaited<ReturnType<typeof stagePartGroupPhoto>>;
 
@@ -366,11 +411,13 @@ export const actions = {
 		const formData = await event.request.formData();
 		const id = formData.get('deleteId');
 		const numId = Number(id);
-		console.log(id);
 		if (!id || Number.isNaN(numId)) {
 			return fail(400, { success: false, message: 'Validation', error: 'Id not found.' });
 		}
-		const isExist = await prismaClient.partGroup.findUnique({ where: { id: Number(id) } });
+		const isExist = await prismaClient.partGroup.findUnique({
+			where: { id: numId },
+			select: { id: true, labelGroups: { select: { code: true, vProject: true } } }
+		});
 		if (!isExist) {
 			return fail(404, {
 				success: false,
@@ -378,8 +425,21 @@ export const actions = {
 				error: 'Id for this item does not exist'
 			});
 		}
+		// Operators scan these labels; the group must leave them on purpose, not as a side effect.
+		if (isExist.labelGroups.length > 0) {
+			return fail(409, {
+				success: false,
+				message: 'Part group is in labels. Remove it from them first.',
+				error: {
+					labels: isExist.labelGroups.map((label) =>
+						label.vProject ? `${label.code} (${label.vProject})` : label.code
+					)
+				}
+			});
+		}
 		try {
-			const deleteItem = await prismaClient.partGroup.delete({ where: { id: Number(id) } });
+			// Its scrap records go too (cascade); the confirmation showed how many beforehand.
+			const deleteItem = await prismaClient.partGroup.delete({ where: { id: numId } });
 			await removePartGroupPhoto(deleteItem.id).catch((err) =>
 				console.error('Remove part group photo error:', err)
 			);

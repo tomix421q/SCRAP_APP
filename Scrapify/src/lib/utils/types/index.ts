@@ -67,7 +67,17 @@ export type PartGroupWithRelations = Prisma.PartGroupGetPayload<{
 	};
 }>;
 
-export type LabelGroupsWithRelations = Prisma.LabelGroupGetPayload<{
+/** What deleting a part group would affect; shown before the delete is confirmed. */
+export type PartGroupDeleteImpact = {
+	/** Labels holding the group; while any exist the group cannot be deleted. */
+	labels: { id: number; code: string; vProject: string | null }[];
+	/** Scrap records deleted together with the group (cascade). */
+	scrapRecordCount: number;
+	/** Of those, records not yet exported to QAD (`QADExported` false or null). */
+	unexportedCount: number;
+};
+
+export type LabelGroupsWithRelations =Prisma.LabelGroupGetPayload<{
 	include: {
 		groups: { include: { materials: true } };
 	};

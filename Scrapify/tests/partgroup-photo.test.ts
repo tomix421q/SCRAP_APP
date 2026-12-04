@@ -203,7 +203,7 @@ describe('deleteGroup photo', () => {
 	const deleteEvent = () => eventWith({ deleteId: '7' });
 
 	beforeEach(() => {
-		prismaMock.partGroup.findUnique.mockResolvedValue({ id: 7 });
+		prismaMock.partGroup.findUnique.mockResolvedValue({ id: 7, labelGroups: [] });
 		prismaMock.partGroup.delete.mockResolvedValue({ id: 7, name: 'Bumper' });
 	});
 
@@ -304,7 +304,7 @@ describe('legacy webp photos', () => {
 	});
 
 	it('removes a legacy webp together with the group', async () => {
-		prismaMock.partGroup.findUnique.mockResolvedValue({ id: 7 });
+		prismaMock.partGroup.findUnique.mockResolvedValue({ id: 7, labelGroups: [] });
 		prismaMock.partGroup.delete.mockResolvedValue({ id: 7, name: 'Bumper' });
 		await writeFile(join(state.photoDir, '7.webp'), legacyWebpBytes());
 

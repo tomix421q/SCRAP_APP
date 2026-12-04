@@ -4,10 +4,25 @@
 	import { enhance } from '$app/forms';
 	import { currentConfirmDeleteId, isEditing } from '@/stores/stores';
 	import { toast } from 'svelte-sonner';
+	import type { Snippet } from 'svelte';
+	import * as Popover from '../ui/popover';
 
-	let { id, actionRoute }: { id: number | string; actionRoute: string } = $props();
+	let {
+		id,
+		actionRoute,
+		warning,
+		blocked = false
+	}: {
+		id: number | string;
+		actionRoute: string;
+		/** Shown while the delete waits for confirmation, e.g. what else gets deleted. */
+		warning?: Snippet;
+		/** Keeps the confirm button disabled; `warning` should say why. */
+		blocked?: boolean;
+	} = $props();
 
 	let isSubmitting = $state(false);
+	let confirmZone = $state<HTMLElement | null>(null);
 
 	const handleShowConfirm = (confirmId: number | string) => {
 		currentConfirmDeleteId.set(confirmId);
@@ -45,18 +60,46 @@
 	>
 		<!-- Confirm zone -->
 		<div
+			bind:this={confirmZone}
 			class={$currentConfirmDeleteId === id
 				? 'flex items-center bg-black rounded-lg'
 				: 'hidden'}
 		>
 			<!-- <p class="mr-1">Are you sure?</p> -->
-			<Button type="submit" disabled={isSubmitting} variant="ghost" size="icon" title="Delete"
+			<Button
+				type="submit"
+				disabled={isSubmitting || blocked}
+				variant="ghost"
+				size="icon"
+				title={blocked ? 'Cannot be deleted' : 'Delete'}
 				><Check class="size-5! text-chart-success" /></Button
 			>
 			<Button type="button" variant="ghost" size="icon" onclick={handleCancelConfirm} title="Cancel"
 				><X class="size-5! text-destructive" />
 			</Button>
 		</div>
+
+		{#if warning}
+			<!-- Portaled, so table cells with overflow hidden do not clip it. Clicks outside must not
+			     close it: the confirm button itself sits outside the popover. -->
+			<Popover.Root
+				open={$currentConfirmDeleteId === id}
+				onOpenChange={(open) => {
+					if (!open) handleCancelConfirm();
+				}}
+			>
+				<Popover.Content
+					customAnchor={confirmZone}
+					side="left"
+					interactOutsideBehavior="ignore"
+					trapFocus={false}
+					onOpenAutoFocus={(event) => event.preventDefault()}
+					class="w-80 p-3 text-sm bg-card border-border space-y-1"
+				>
+					{@render warning()}
+				</Popover.Content>
+			</Popover.Root>
+		{/if}
 
 		<!-- Trash click -->
 		<input type="hidden" value={id} name="deleteId" required />

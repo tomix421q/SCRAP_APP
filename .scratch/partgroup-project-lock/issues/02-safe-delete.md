@@ -1,6 +1,6 @@
 # 02 – Bezpečné mazanie part group
 
-Status: open
+Status: done (čaká na nasadenie)
 Rodič: [spec.md](../spec.md)
 Blokované: —
 
@@ -30,11 +30,16 @@ Blokované: —
 
 ## Akceptačné kritériá
 
-- [ ] Part group v labeli sa nedá zmazať ani priamym POST (409), nič sa nezmaže.
-- [ ] UI pri takej part group ukáže labely s odkazom a nedovolí potvrdiť.
-- [ ] Part group so scrap records sa po potvrdení zmaže a potvrdenie vopred ukázalo počet záznamov aj neexportovaných.
-- [ ] Ostatné použitia `DeleteBtn` sa správajú ako doteraz.
-- [ ] Testy s mockovaným Prisma klientom v `Scrapify/tests/` (zmazanie odmietnuté pri labeli, povolené bez labelu).
-- [ ] `npm run check` a `npm run test` prejdú.
+- [x] Part group v labeli sa nedá zmazať ani priamym POST (409), nič sa nezmaže.
+- [x] UI pri takej part group ukáže labely s odkazom a nedovolí potvrdiť. (Overil používateľ v prehliadači.)
+- [x] Part group so scrap records sa po potvrdení zmaže a potvrdenie vopred ukázalo počet záznamov aj neexportovaných. (Overil používateľ v prehliadači.)
+- [x] Ostatné použitia `DeleteBtn` sa správajú ako doteraz (nové props sú voliteľné).
+- [x] Testy s mockovaným Prisma klientom v `Scrapify/tests/` (zmazanie odmietnuté pri labeli, povolené bez labelu).
+- [x] `npm run check` a `npm run test` prejdú.
 
 ## Comments
+
+- **`DeleteBtn.svelte`** dostal dva voliteľné props: `warning` (snippet) a `blocked` (zablokuje fajku). Upozornenie sa zobrazuje v `ui/popover` cez portál, lebo bunky tabuľky majú `truncate` a obyčajný absolútny box by sa orezal. Klik mimo popover ho nezatvára (fajka je mimo neho), Escape zruší potvrdenie.
+- **Počet zmazaných záznamov v `writeToLogger` vynechaný.** `ActivityLogs` nemá pole na detail a bolo by treba meniť schému. Počet sa ukáže pred potvrdením.
+- Dotazy (`_count.scrapRecords`, `groupBy` s `QADExported` false/NULL) overené čítaním na MSSQL 2026-12-04. Takmer všetky part groups X540 sú v labeli `QNT-SCRAP-540`, takže ich zmazanie bude zablokované, kým sa z neho neodoberú.
+- Testy: `Scrapify/tests/partgroup-safe-delete.test.ts`.

@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import Button from '@/components/ui/button/button.svelte';
 	import * as Table from '@/components/ui/table';
-	import type { PartGroupWithRelations } from '@/utils/types';
+	import type { PartGroupDeleteImpact, PartGroupWithRelations } from '@/utils/types';
 	import { Info, SquarePenIcon } from '@lucide/svelte';
 	import * as HoverCard from '$lib/components/ui/hover-card/index.js';
 	import EditDeleteBtns from '../../molecules/DeleteBtn.svelte';
@@ -15,7 +15,7 @@
 		groupsCount,
 		filters
 	}: {
-		groups: PartGroupWithRelations[];
+		groups: (PartGroupWithRelations & { deleteImpact: PartGroupDeleteImpact })[];
 		headerText?: string;
 		groupsCount?: number;
 		/** Optional compact filter controls rendered in the header row. */
@@ -68,6 +68,8 @@
 				</Table.Header>
 				<Table.Body class="">
 					{#each groups as item (item.id)}
+						{@const impact = item.deleteImpact}
+						{@const inLabels = impact.labels.length > 0}
 						<Table.Row class="*:border *:truncate">
 							<Table.Cell class="">{item.id}</Table.Cell>
 							<Table.Cell class="" title={item.name}>{item.name}</Table.Cell>
@@ -169,7 +171,37 @@
 										class="text-chart-warning hover:text-chart-warning"
 										><SquarePenIcon class="size-5!" /></Button
 									>
-									<EditDeleteBtns id={item.id} actionRoute={'?/deleteGroup'} />
+									{#snippet deleteWarning()}
+										{#if inLabels}
+											<p class="font-semibold text-destructive">
+												Part group is in {impact.labels.length === 1 ? 'label' : 'labels'}
+												{impact.labels.map((label) => label.code).join(', ')}.
+											</p>
+											<p class="text-muted-foreground">
+												Remove it from the labels first, then delete it.
+											</p>
+											<a
+												href={`/admin/label-part${item.vProject ? `?vProject=${encodeURIComponent(item.vProject)}` : ''}`}
+												class="text-primary underline underline-offset-2"
+											>
+												Open labels
+											</a>
+										{:else}
+											<p class="font-semibold text-chart-warning">
+												Also deletes {impact.scrapRecordCount} scrap
+												{impact.scrapRecordCount === 1 ? 'record' : 'records'}.
+											</p>
+											<p class={impact.unexportedCount > 0 ? 'text-destructive' : 'text-muted-foreground'}>
+												{impact.unexportedCount} of them not exported to QAD.
+											</p>
+										{/if}
+									{/snippet}
+									<EditDeleteBtns
+										id={item.id}
+										actionRoute={'?/deleteGroup'}
+										blocked={inLabels}
+										warning={inLabels || impact.scrapRecordCount > 0 ? deleteWarning : undefined}
+									/>
 								</div>
 							</Table.Cell>
 						</Table.Row>
