@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { navigating, page } from '$app/state';
-	import { FileSpreadsheet, Funnel, LoaderCircle, RotateCcw, X } from '@lucide/svelte';
+	import { Check, FileSpreadsheet, Funnel, LoaderCircle, RotateCcw, X } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 	import type { PageProps } from './$types';
 	import { dateTimePartsLocalTimeDb } from '@/utils/index';
@@ -34,6 +34,19 @@
 
 	const labelClass =
 		'flex min-w-0 max-w-full flex-col gap-1 text-xs font-medium text-muted-foreground';
+	const quickDateClass =
+		'rounded-full border border-border bg-background/35 px-2 text-[11px] leading-5 text-muted-foreground transition hover:border-primary/50 hover:text-primary';
+
+	// Fills the Created range with a whole local day (00:00 - 23:59); offset 0 = today, -1 = yesterday.
+	function setCreatedDay(dayOffset: number) {
+		const day = new Date();
+		day.setDate(day.getDate() + dayOffset);
+		const pad = (value: number) => String(value).padStart(2, '0');
+		const datePart = `${day.getFullYear()}-${pad(day.getMonth() + 1)}-${pad(day.getDate())}`;
+		filters.dateFrom = `${datePart}T00:00`;
+		filters.dateTo = `${datePart}T23:59`;
+	}
+
 	const groupClass = 'flex min-w-0 flex-col gap-2';
 	// HTML `pattern` is anchored implicitly; surrounding spaces are allowed because values are trimmed.
 	const uuidInputPattern =
@@ -48,11 +61,17 @@
 	);
 	const groupDivider = 'border-l-2 border-l-border';
 
-	// ID and DMC stay visible on horizontal scroll; `left-14` matches the ID column width (w-14).
+	// Export flag, ID and DMC stay visible on horizontal scroll; the left offsets are the summed
+	// widths of the columns before them (exported w-12, id w-14).
 	const stickyColumnClass: Partial<Record<ScrapRecordTableColumnKey, string>> = {
-		id: 'sticky left-0',
-		dmc: 'sticky left-14'
+		exported: 'sticky left-0',
+		id: 'sticky left-12',
+		dmc: 'sticky left-26'
 	};
+	// Divider on the left of each group start, plus between the sticky QAD, ID and DMC columns;
+	// the very first column has nothing to its left.
+	const dividerKeys = new Set<ScrapRecordTableColumnKey>([...groupStartKeys, 'id', 'dmc']);
+	dividerKeys.delete('exported');
 	const rightAligned = new Set<ScrapRecordTableColumnKey>(['id', 'quantity']);
 
 	// Header cells are sticky on top; set here (not via `*:` on the row) so z-index can differ.
@@ -64,7 +83,7 @@
 			headBase,
 			widthClass,
 			stickyColumnClass[key] ? `${stickyColumnClass[key]} z-30` : 'z-20',
-			groupStartKeys.has(key) && key !== 'id' ? groupDivider : '',
+			dividerKeys.has(key) ? groupDivider : '',
 			rightAligned.has(key) ? 'text-right' : ''
 		].join(' ');
 	}
@@ -76,7 +95,7 @@
 			stickyColumnClass[key]
 				? `${stickyColumnClass[key]} z-10 bg-card! bg-clip-border group-odd:bg-linear-to-r group-odd:from-muted/10 group-odd:to-muted/10 group-hover:bg-linear-to-r group-hover:from-muted/50 group-hover:to-muted/50`
 				: '',
-			groupStartKeys.has(key) && key !== 'id' ? groupDivider : '',
+			dividerKeys.has(key) ? groupDivider : '',
 			rightAligned.has(key) ? 'text-right tabular-nums' : ''
 		].join(' ');
 	}
@@ -112,7 +131,7 @@
 		exported: 'QAD export',
 		otherComponent: 'Other component',
 		otherVariant: 'Other variant',
-		replacementPart: 'Replacement part',
+		replacementPart: 'Part number',
 		payloadRecId: 'Payload ID'
 	};
 
@@ -418,7 +437,7 @@
 					/>
 				</label>
 				<label class={labelClass}>
-					Replacement part
+					Part number
 					<input
 						class={fieldClass}
 						type="search"
@@ -458,10 +477,25 @@
 
 			<fieldset class={groupClass}>
 				<legend class={legendClass}>Created</legend>
-				<label class={labelClass}>
-					From
-					<input class={fieldClass} type="datetime-local" bind:value={filters.dateFrom} />
-				</label>
+				<div class={labelClass}>
+					<div class="flex h-4 w-full max-w-[300px] items-center justify-between gap-2">
+						<label for="created-from">From</label>
+						<div class="-my-1 flex gap-1">
+							<button type="button" class={quickDateClass} onclick={() => setCreatedDay(0)}
+								>Today</button
+							>
+							<button type="button" class={quickDateClass} onclick={() => setCreatedDay(-1)}
+								>Yesterday</button
+							>
+						</div>
+					</div>
+					<input
+						id="created-from"
+						class={fieldClass}
+						type="datetime-local"
+						bind:value={filters.dateFrom}
+					/>
+				</div>
 				<label class={labelClass}>
 					To
 					<input class={fieldClass} type="datetime-local" bind:value={filters.dateTo} />
@@ -549,17 +583,30 @@
 					: ''}"
 				aria-busy={Boolean(navigating.to)}
 			>
-				<Table.Root class="min-w-[1500px] w-full table-fixed border-separate border-spacing-0">
+				<Table.Root
+					class="w-full table-fixed border-separate border-spacing-0 text-[13px] {data.canDelete
+						? 'min-w-[1560px]'
+						: 'min-w-[1512px]'}"
+				>
 					<Table.Header>
 						<Table.Row class="border-0">
 							{#each scrapRecordTableColumns as column (column.key)}
 								{@const [mainLabel, ...subLabels] = tableColumnLabels(column)}
-								<Table.Head class={headClass(column.key, column.widthClass)}>
-									<div class="leading-tight">{mainLabel}</div>
-									{#if subLabels.length}
-										<div class="text-[10px] font-normal leading-tight text-chart-1/70">
-											{subLabels.join(' · ')}
-										</div>
+								<Table.Head
+									class="{headClass(column.key, column.widthClass)} {column.key === 'exported'
+										? 'px-1 text-center'
+										: ''}"
+									title={column.key === 'exported' ? mainLabel : undefined}
+								>
+									{#if column.key === 'exported'}
+										<div class="leading-tight" aria-label={mainLabel}>QAD</div>
+									{:else}
+										<div class="leading-tight">{mainLabel}</div>
+										{#if subLabels.length}
+											<div class="text-[10px] font-normal leading-tight text-chart-1/70">
+												{subLabels.join(' · ')}
+											</div>
+										{/if}
 									{/if}
 								</Table.Head>
 							{/each}
@@ -575,12 +622,33 @@
 						{#each data.records as record (record.id)}
 							{@const type = scrapRecordType(record)}
 							{@const createdAt = dateTimePartsLocalTimeDb(record.createdAt)}
+							{@const exportedAt = record.exportedAt
+								? dateTimePartsLocalTimeDb(record.exportedAt)
+								: null}
 							<Table.Row
 								class="group border-0 odd:bg-muted/10 *:truncate *:border-b *:border-border"
 							>
 								{#each scrapRecordTableColumns as column (column.key)}
 									{@const cellClasses = cellClass(column.key)}
-									{#if column.key === 'id'}
+									{#if column.key === 'exported'}
+										<Table.Cell
+											class="{cellClasses} px-1 text-center"
+											title={record.QADExported
+												? exportedAt
+													? `Exported to QAD: ${exportedAt.date} ${exportedAt.time}`
+													: 'Exported to QAD'
+												: 'Not exported to QAD'}
+										>
+											{#if record.QADExported}
+												<Check class="mx-auto size-4 text-chart-2" aria-label="Exported to QAD" />
+											{:else}
+												<X
+													class="mx-auto size-4 text-destructive"
+													aria-label="Not exported to QAD"
+												/>
+											{/if}
+										</Table.Cell>
+									{:else if column.key === 'id'}
 										<Table.Cell
 											class="{cellClasses} text-muted-foreground"
 											title={record.payloadRecId
@@ -615,7 +683,7 @@
 											title="{record.partGroup.name} · {record.partGroup.vProject ?? '—'}"
 										>
 											<div class="truncate leading-tight">{record.partGroup.name}</div>
-											<div class="truncate text-xs leading-tight text-muted-foreground">
+											<div class="truncate text-[11px] leading-tight text-muted-foreground">
 												{record.partGroup.vProject ?? '—'}
 											</div>
 										</Table.Cell>
@@ -630,7 +698,7 @@
 												<div class="truncate font-medium leading-tight">
 													{record.scrapCode ?? '—'}
 												</div>
-												<div class="truncate text-xs leading-tight text-muted-foreground">
+												<div class="truncate text-[11px] leading-tight text-muted-foreground">
 													{record.scrapCodeDescription ?? '—'}
 												</div>
 											{:else}
@@ -667,7 +735,7 @@
 									{:else if column.key === 'createdAt'}
 										<Table.Cell class={cellClasses}>
 											<div class="leading-tight">{createdAt.date}</div>
-											<div class="text-xs leading-tight text-muted-foreground">
+											<div class="text-[11px] leading-tight text-muted-foreground">
 												{createdAt.time}
 											</div>
 										</Table.Cell>
