@@ -561,14 +561,14 @@
 							<ChevronRight
 								class="size-5 text-muted-foreground transition-transform group-open:rotate-90"
 							/>
-							Part number of another project
+							Cross-project part number
 						</summary>
 						<div class="flex flex-col gap-2 mt-2">
 							<div class="flex gap-2 items-center">
 								<Input
 									type="text"
 									id="part-search"
-									aria-label="Part number of another project"
+									aria-label="Cross-project part number"
 									bind:value={searchQuery}
 									placeholder="Part number or description, at least 3 characters"
 									class="inputNormalize"
