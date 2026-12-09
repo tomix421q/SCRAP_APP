@@ -46,7 +46,9 @@ export interface CunReportRow {
 	date: string;
 	shift: string;
 	time: string;
+	/** Operator name; empty when the card is not found. */
 	operator: string;
+	cardId: string;
 	partNumber: string;
 	project: string;
 	material: string;
@@ -76,7 +78,7 @@ function defectNames(defectKey: string): { group: string; detail: string } {
 
 /**
  * One row per defect (a part with 3 defects gives 3 rows with the same part data), in the order
- * of the parts. `operatorNames` maps a card ID to a name; a missing card ID stays as the number.
+ * of the parts. `operatorNames` maps a card ID to a name; an unknown card leaves the name empty.
  */
 export function buildReportRows(
 	parts: readonly CunReportPart[],
@@ -88,7 +90,8 @@ export function buildReportRows(
 			date: shiftDate,
 			shift: SHIFT_NAMES[shift],
 			time: timeOf(part.createdAt),
-			operator: operatorNames.get(part.createdBy) ?? part.createdBy,
+			operator: operatorNames.get(part.createdBy) ?? '',
+			cardId: part.createdBy,
 			partNumber: part.partNumber,
 			project: part.project,
 			material: part.material,

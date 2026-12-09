@@ -19,6 +19,12 @@ const querySchema = z.object({
 	shift: z.enum(CUN_REPORT_SHIFTS)
 });
 
+/** Card ID as a number, or `null` when it is not a plain positive integer. */
+function toCardNumber(cardId: string): number | null {
+	const cardNumber = Number(cardId);
+	return /^\d+$/.test(cardId) && Number.isSafeInteger(cardNumber) ? cardNumber : null;
+}
+
 const dataSheet: XlsxSheet<CunReportRow> = {
 	name: 'Data',
 	rows: [],
@@ -27,6 +33,8 @@ const dataSheet: XlsxSheet<CunReportRow> = {
 		{ header: 'Shift', value: (row) => row.shift },
 		{ header: 'Time', value: (row) => row.time },
 		{ header: 'Operator', value: (row) => row.operator },
+		// A number cell, so Excel filters and sorts it without a "number stored as text" warning.
+		{ header: 'Card ID', value: (row) => toCardNumber(row.cardId) ?? row.cardId },
 		{ header: 'Part number', value: (row) => row.partNumber },
 		{ header: 'Project', value: (row) => row.project },
 		{ header: 'Material', value: (row) => row.material },
@@ -53,13 +61,13 @@ async function loadOperatorNames(cardIds: readonly string[]): Promise<Map<string
 	const names = new Map<string, string>();
 	await Promise.all(
 		[...new Set(cardIds)].map(async (cardId) => {
-			const cardNumber = Number(cardId);
-			if (!Number.isSafeInteger(cardNumber)) return;
+			const cardNumber = toCardNumber(cardId);
+			if (cardNumber === null) return;
 			try {
 				const holder = await findCardHolder(cardNumber);
 				if (holder) names.set(cardId, holder.fullName);
 			} catch (err) {
-				// A failed name lookup falls back to the card number, it must not break the export.
+				// A failed name lookup leaves the name empty (the Card ID column stays), it must not break the export.
 				console.error('Failed to resolve card holder for CUN NOK export:', err);
 			}
 		})
