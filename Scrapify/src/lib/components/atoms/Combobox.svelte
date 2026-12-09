@@ -24,7 +24,8 @@
 		trailing,
 		onchange
 	}: {
-		dataBox: any[];
+		/** Items of the list; optional only for the read-only mode (`readonlyText`). */
+		dataBox?: any[];
 		value?: string;
 		reset?: boolean;
 		id?: string;

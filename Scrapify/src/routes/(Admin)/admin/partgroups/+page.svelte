@@ -79,15 +79,20 @@
 	let isSearching = $state(false);
 	let hasSearched = $state(false);
 	let searchError = $state('');
+	// Project the shown results were searched for; results of another project are not offered.
+	let searchedProject = $state('');
+	// Plain counter, not state: a response is applied only if no newer search or reset happened since.
+	let searchRequestId = 0;
 	let isSearchBlocked = $derived(qadIdentityToSave.length > 0 || !selectedVproject);
 	let canSearch = $derived(
 		!isSearchBlocked && !isSearching && searchQuery.trim().length >= SEARCH_MIN_LENGTH
 	);
+	let hasCurrentResults = $derived(hasSearched && searchedProject === selectedVproject);
 	// Part numbers the group already has are not offered again.
 	let offeredSearchResults = $derived(
-		findCrossProjectParts(searchResults, selectedVproject).filter(
-			(part) => !selectedPartIds.includes(part.Material)
-		)
+		hasCurrentResults
+			? searchResults.filter((part) => !selectedPartIds.includes(part.Material))
+			: []
 	);
 	let searchPickText = $derived(
 		isSearchBlocked
@@ -96,7 +101,7 @@
 				? 'Searching...'
 				: searchError
 					? searchError
-					: !hasSearched
+					: !hasCurrentResults
 						? 'Search first'
 						: offeredSearchResults.length > 0
 							? `${offeredSearchResults.length} results, select part`
@@ -157,12 +162,15 @@
 
 	async function searchOtherProjectParts() {
 		if (!canSearch) return;
+		const requestId = ++searchRequestId;
+		const project = selectedVproject;
 		isSearching = true;
 		searchError = '';
+		let parts: SearchedPart[] | null = null;
 		try {
 			const body = new FormData();
 			body.set('query', searchQuery);
-			body.set('vProject', selectedVproject);
+			body.set('vProject', project);
 			const response = await fetch('?/searchParts', {
 				method: 'POST',
 				body,
@@ -170,18 +178,18 @@
 			});
 			const result = deserialize(await response.text());
 			if (result.type === 'success') {
-				searchResults = (result.data as { parts?: SearchedPart[] } | undefined)?.parts ?? [];
-			} else {
-				searchResults = [];
-				searchError = 'Search failed, try again';
+				parts = (result.data as { parts?: SearchedPart[] } | undefined)?.parts ?? [];
 			}
 		} catch {
-			searchResults = [];
-			searchError = 'Search failed, try again';
-		} finally {
-			hasSearched = true;
-			isSearching = false;
+			// Reported below like a failed action.
 		}
+		// A newer search or a form reset happened meanwhile: drop this response.
+		if (requestId !== searchRequestId) return;
+		searchResults = parts ?? [];
+		searchError = parts ? '' : 'Search failed, try again';
+		searchedProject = project;
+		hasSearched = true;
+		isSearching = false;
 	}
 
 	/** Adds a searched part number as a new cross-project row (fills an empty slot first). */
@@ -200,6 +208,9 @@
 	}
 
 	function resetPartSearch() {
+		searchRequestId++;
+		isSearching = false;
+		searchedProject = '';
 		searchQuery = '';
 		searchResults = [];
 		searchPick = '';
@@ -497,7 +508,6 @@
 									{#if crossPart}
 										<!-- Read-only: to use another part, remove this one and add a new one. -->
 										<Combobox
-											dataBox={[]}
 											readonlyText={formatPartName(crossPart)}
 											id={`part-slot-${index}`}
 											width={'xl'}
