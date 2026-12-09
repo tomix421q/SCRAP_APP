@@ -20,6 +20,10 @@
 	import Separator from '@/components/ui/separator/separator.svelte';
 	import { resizeImageToJpeg } from '@/utils/frontHelp';
 	import { PART_SIDES, type PartSide } from '@/utils/partGroupVisibility';
+	import { Badge } from '@/components/ui/badge';
+	import type { CrossProjectPart } from '@/utils/types';
+	import { findCrossProjectParts } from '@/utils/crossProjectParts';
+	import { formatPartName } from '@/utils/partName';
 
 	function emptyHiddenSides(): Record<PartSide, boolean> {
 		return { FR: false, FL: false, RR: false, RL: false };
@@ -54,6 +58,19 @@
 	let hiddenInRebuild = $state<Record<PartSide, boolean>>(emptyHiddenSides());
 	let qadSelectedItemType = $state('');
 
+	// Part numbers of another project (or of none), known from the edited group.
+	// Their slots show a read-only row instead of the project part combobox.
+	let knownCrossParts = $state<CrossProjectPart[]>([]);
+	// Re-checked against the selected project: a legacy group without a project may get one in edit.
+	let crossPartByMaterial = $derived(
+		new Map(
+			findCrossProjectParts(knownCrossParts, selectedVproject).map((part) => [part.Material, part])
+		)
+	);
+	let hasCrossProjectPart = $derived(selectedPartIds.some((id) => crossPartByMaterial.has(id)));
+	// A group with a cross-project part number cannot have a QAD identity (the server refuses it).
+	let qadIdentityToSave = $derived(hasCrossProjectPart ? '' : qadSelectedItemType);
+
 	// photo
 	// `Input` has a `null` fallback for `ref`, so the bound variable must start as null (not undefined).
 	let photoInput = $state<HTMLInputElement | null>(null);
@@ -85,7 +102,7 @@
 		}, 300);
 	}
 
-	let isLoadingParts =$derived(Boolean(navigating.to?.url.searchParams.has('vProject')));
+	let isLoadingParts = $derived(Boolean(navigating.to?.url.searchParams.has('vProject')));
 
 	let projectItems = $derived(
 		vProjects.map((p: string) => ({
@@ -103,6 +120,7 @@
 	function addPartSlot() {
 		partSlots.push('');
 	}
+
 	function removePartSlot(index: number) {
 		if (partSlots.length === 1) {
 			partSlots[0] = '';
@@ -163,6 +181,7 @@
 		invisibleInRebuild = false;
 		hiddenInRebuild = emptyHiddenSides();
 		qadSelectedItemType = '';
+		knownCrossParts = [];
 		partSlots = [''];
 		scrapSlots = [''];
 		otherComponentSlotIndex = null;
@@ -211,6 +230,7 @@
 				selectedVproject = editData.vProject ? editData.vProject : '';
 
 				// Parts / Materials
+				knownCrossParts = groups.find((group) => group.id === editData.id)?.crossProjectParts ?? [];
 				partSlots =
 					editData.materials && editData.materials.length > 0
 						? editData.materials.map((p) => p.material)
@@ -275,7 +295,7 @@
 				);
 				formData.set('groupName', partGroupName);
 				formData.set('interfaceName', interfaceName);
-				formData.set('qadIdentity', qadSelectedItemType);
+				formData.set('qadIdentity', qadIdentityToSave);
 				formData.set('isRebuild', JSON.stringify(isRebuild));
 				formData.set('cannotBeMainReason', JSON.stringify(isRebuild && cannotBeMainReason));
 				formData.set('hiddenInScrap', JSON.stringify(hiddenInScrap));
@@ -366,6 +386,7 @@
 								(part: any) =>
 									!selectedPartIds.includes(String(part.id)) || String(part.id) === currentPartId
 							)}
+							{@const crossPart = crossPartByMaterial.get(currentPartId)}
 							<li class="flex flex-col lg:flex-row justify-between">
 								<Label
 									for={`part-slot-${index}`}
@@ -384,14 +405,26 @@
 										>
 									{/if}
 
-									<Combobox
-										dataBox={availableParts}
-										bind:value={partSlots[index]}
-										id={`part-slot-${index}`}
-										width={'xl'}
-										nameLabel={'name'}
-										firstText={selectedVproject ? 'Select part' : 'Select project first'}
-									/>
+									{#if crossPart}
+										<!-- Read-only: to use another part, remove this one and add a new one. -->
+										<div
+											class="flex items-center justify-between gap-2 w-[660px] max-sm:w-full min-h-9 py-1.5 px-4 rounded-md bg-secondary text-secondary-foreground text-md"
+										>
+											<span class="min-w-0 flex-1">{formatPartName(crossPart)}</span>
+											<Badge variant="chart-warning" title="Project of this part number">
+												{crossPart.Project?.trim() || 'No project'}
+											</Badge>
+										</div>
+									{:else}
+										<Combobox
+											dataBox={availableParts}
+											bind:value={partSlots[index]}
+											id={`part-slot-${index}`}
+											width={'xl'}
+											nameLabel={'name'}
+											firstText={selectedVproject ? 'Select part' : 'Select project first'}
+										/>
+									{/if}
 									<Button
 										type="button"
 										title="Remove item"
@@ -727,20 +760,32 @@
 					<Label for="qad-item-type" class="text-sm md:text-lg lg:w-[200px]">Qad identity</Label>
 
 					<div class=" lg:flex gap-1 items-center justify-center">
-						<Combobox
-							dataBox={filteredQadItems}
-							bind:value={qadSelectedItemType}
-							reset={resetProjectCombo}
-							width="sm"
-							firstText="Select qad identity"
-							id="qad-item-type"
-						/>
+						{#if hasCrossProjectPart}
+							<!-- Shown empty: the saved value is cleared while a cross-project part number is in the list. -->
+							<Combobox
+								dataBox={filteredQadItems}
+								value=""
+								disabled
+								width="sm"
+								firstText="Select qad identity"
+								id="qad-item-type"
+							/>
+						{:else}
+							<Combobox
+								dataBox={filteredQadItems}
+								bind:value={qadSelectedItemType}
+								reset={resetProjectCombo}
+								width="sm"
+								firstText="Select qad identity"
+								id="qad-item-type"
+							/>
+						{/if}
 						<Button
 							type="button"
 							title="Remove item"
 							size="icon"
 							variant="ghost"
-							class={qadSelectedItemType.length > 0
+							class={qadIdentityToSave.length > 0
 								? 'flex text-destructive bg-destructive/10 hover:bg-destructive/50'
 								: 'invisible'}
 							onclick={() => (qadSelectedItemType = '')}
@@ -749,6 +794,11 @@
 						</Button>
 					</div>
 				</section>
+				{#if hasCrossProjectPart}
+					<p class="mt-2 text-sm text-chart-warning lg:ml-[208px]">
+						QAD identity is off: the group has part numbers of another project.
+					</p>
+				{/if}
 				<p class="mt-2 text-sm text-chart-warning lg:ml-[208px]">
 					Without a QAD identity, the part group is shown only in quantity scrap.
 				</p>

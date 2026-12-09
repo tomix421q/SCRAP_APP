@@ -77,7 +77,16 @@ export type PartGroupDeleteImpact = {
 	unexportedCount: number;
 };
 
-export type LabelGroupsWithRelations =Prisma.LabelGroupGetPayload<{
+/** Part number of a part group that vParts files under another project or under none. */
+export type CrossProjectPart = {
+	Material: string;
+	Description: string | null;
+	Side: string | null;
+	/** Source project from vParts; null when vParts files the part under no project. */
+	Project: string | null;
+};
+
+export type LabelGroupsWithRelations = Prisma.LabelGroupGetPayload<{
 	include: {
 		groups: { include: { materials: true } };
 	};

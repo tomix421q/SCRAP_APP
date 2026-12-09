@@ -3,7 +3,7 @@ import type { PageServerLoad } from './$types';
 import prismaClient from '@/server/prisma';
 import { partGroupSchema, type PartGroupInput, type PartGroupScrapCodeInput } from '@/utils/zod';
 import type { Prisma } from '@prisma/client';
-import type { PartGroupDeleteImpact } from '@/utils/types';
+import type { CrossProjectPart, PartGroupDeleteImpact } from '@/utils/types';
 import { hasRoleServer, toFuzzyPattern, writeToLogger } from '@/utils/serverHelp';
 import {
 	removePartGroupPhoto,
@@ -11,6 +11,7 @@ import {
 	validatePartGroupPhoto
 } from '@/server/partGroupPhoto';
 import { findCrossProjectParts } from '@/utils/crossProjectParts';
+import { formatPartName } from '@/utils/partName';
 
 export const load = (async (event) => {
 	const limit = 100;
@@ -66,19 +67,23 @@ export const load = (async (event) => {
 
 		const formattedParts = allParts.map((p) => ({
 			id: p.Material,
-			name: p.Description ? `${p.Material} - ${p.Description} - ${p.Side ?? ''}` : p.Material,
+			name: formatPartName(p),
 			Material: p.Material,
 			Side: p.Side,
 			Description: p.Description,
 			groupIdentity: p.P_L
 		}));
 
-		const deleteImpacts = await loadDeleteImpacts(groups.map((group) => group.id));
+		const [deleteImpacts, crossProjectParts] = await Promise.all([
+			loadDeleteImpacts(groups.map((group) => group.id)),
+			loadCrossProjectParts(groups)
+		]);
 		const totalPages = Math.ceil(groupsCount / limit);
 		const data = {
 			groups: groups.map((group) => ({
 				...group,
-				deleteImpact: deleteImpacts.get(group.id) ?? emptyDeleteImpact()
+				deleteImpact: deleteImpacts.get(group.id) ?? emptyDeleteImpact(),
+				crossProjectParts: crossProjectParts.get(group.id) ?? []
 			})),
 			groupsCount: groupsCount,
 			parts: formattedParts,
@@ -98,6 +103,28 @@ const emptyDeleteImpact = (): PartGroupDeleteImpact => ({
 	scrapRecordCount: 0,
 	unexportedCount: 0
 });
+
+/**
+ * Cross-project part numbers of each group, with their vParts details, so the edit form can show
+ * part numbers that the project part list does not contain. Part numbers missing in vParts are left out.
+ */
+async function loadCrossProjectParts(
+	groups: { id: number; vProject: string | null; materials: { material: string }[] }[]
+): Promise<Map<number, CrossProjectPart[]>> {
+	const materials = [...new Set(groups.flatMap((group) => group.materials.map((m) => m.material)))];
+	if (materials.length === 0) return new Map();
+	const parts = await prismaClient.vParts.findMany({
+		where: { Material: { in: materials } },
+		select: { Material: true, Description: true, Side: true, Project: true }
+	});
+	const partByMaterial = new Map(parts.map((part) => [part.Material, part]));
+	return new Map(
+		groups.map((group) => {
+			const groupParts = group.materials.flatMap((m) => partByMaterial.get(m.material) ?? []);
+			return [group.id, findCrossProjectParts(groupParts, group.vProject ?? '')];
+		})
+	);
+}
 
 /** Labels and scrap records that deleting each of these part groups would affect. */
 async function loadDeleteImpacts(groupIds: number[]): Promise<Map<number, PartGroupDeleteImpact>> {
