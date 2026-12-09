@@ -13,11 +13,24 @@
 		warning?: string;
 	}
 
-	let { data }: { data: ResultInfoData | undefined | null } = $props();
+	let {
+		data,
+		successTimeoutMs
+	}: {
+		data: ResultInfoData | undefined | null;
+		/** Hides a plain success message after this many ms. Warnings and errors stay until the next result. */
+		successTimeoutMs?: number;
+	} = $props();
 
 	const clearResult = () => {
 		data = null;
 	};
+
+	$effect(() => {
+		if (!successTimeoutMs || !data?.success || data.warning) return;
+		const timer = setTimeout(clearResult, successTimeoutMs);
+		return () => clearTimeout(timer);
+	});
 </script>
 
 {#if data}
@@ -29,9 +42,10 @@
 			</div>
 		{:else if data?.success}
 			<div
-				class="w-full p-4 mb-1 bg-chart-success/20 backdrop-blur-2xl  text-chart-success rounded-lg"
+				class="w-full p-4 mb-1 flex items-center gap-3 bg-chart-success/20 backdrop-blur-2xl text-chart-success rounded-lg"
 			>
-				{data.message}
+				<span class="text-2xl leading-none shrink-0" aria-hidden="true">🚀</span>
+				<p>{data.message}</p>
 			</div>
 		{:else}
 			<div

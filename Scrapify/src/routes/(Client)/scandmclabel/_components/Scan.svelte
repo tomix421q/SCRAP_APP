@@ -16,7 +16,7 @@
 		WrenchIcon
 	} from '@lucide/svelte';
 	import { operatorCardId } from '@/stores/stores';
-	import { onMount, tick } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import Input from '@/components/ui/input/input.svelte';
 	import Button from '@/components/ui/button/button.svelte';
 	import type { PageProps } from '../$types';
@@ -52,6 +52,14 @@
 	let quantityLabelsError = $state(false);
 	let labelsRequestId = 0;
 	const isLoadingQuantityLabels = $derived(Boolean($operatorCardId) && !allowedQuantityLabels);
+	// The server sends the result message already translated, so it stays in the language of the
+	// request. Remember the language each result arrived in (untracked: only a new result updates it)
+	// and hide the message once the operator switches to another language.
+	const resultLocale = $derived.by(() => {
+		void form;
+		return untrack(() => i18n.locale);
+	});
+	const visibleResult = $derived(resultLocale === i18n.locale ? form : null);
 
 	//
 	// Funcs
@@ -210,7 +218,7 @@
 			<div class="flex flex-col gap-4">
 				<section class="relative flex flex-col gap-8">
 					<div class=" relative">
-						<ResultInfo data={form} />
+						<ResultInfo data={visibleResult} successTimeoutMs={30_000} />
 						{#if isScanning}
 							<RefreshCw class="mx-auto size-6 text-primary animate-spin" />
 						{/if}
