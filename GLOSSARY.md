@@ -64,8 +64,12 @@ Identifikátor part group v systéme QAD. Part group bez QAD identity je určen�
 _Avoid_: qad id, QAD kód
 
 **Part number**:
-Číslo materiálu konkrétnej varianty komponentu v part group. Jeden part number patrí spravidla do jedinej part group.
+Číslo materiálu konkrétnej varianty komponentu v part group. V rámci jedného labelu patrí part number do jedinej part group; naprieč labelmi môže byť vo viacerých.
 _Avoid_: PN, materiál (bez upresnenia)
+
+**Cross-project part number**:
+Part number v part group, ktorý firemná DB vedie pod iným projectom než part group alebo pod žiadnym projectom (napr. univerzálny clip vedený pod 205 v part group projektu X540). Project part group sa tým nemení; scrap codes aj labely ostávajú z projektu part group. Part group s cross-project part number nemá QAD identity, a preto je určená iba pre quantity scrap.
+_Avoid_: sub project, foreign part number, cudzí PN
 
 **Part lookup**:
 V quantity scrap móde operator naskenuje alebo napíše part number a aplikácia zobrazí part group, ktorá ho obsahuje, s už vybraným part number. Množstvo a scrap code zadáva operator ručne. Naskenovaný kód sa nikam neukladá.

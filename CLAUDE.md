@@ -41,6 +41,7 @@
 - Všetky súbory kódu a komponentov hľadaj a upravuj v ceste `Scrapify/src/...`.
 
 - **Špecifikácie (`/to-spec`) a tikety v `.scratch/`:** píš VŽDY po slovensky (názvy sekcií aj obsah). Kódové identifikátory (názvy modelov, polí, rút, príkazov) ostávajú v pôvodnom tvare.
+- **Po napísaní specu (`/mattpocock-skills:to-spec`)** vždy ponúkni rozdelenie na tikety príkazom `/mattpocock-skills:to-tickets`. Claude ho nevidí ani nespustí sám (`disable-model-invocation`), spúšťa ho používateľ.
 
 - **Produkčná DB:** `Scrapify/.env` mieri na PRODUKČNÚ databázu (jediná dostupná). Claude NIKDY nespúšťa `prisma db push`, `migrate`, `db execute`, testy zapisujúce do DB ani skripty s zápisom proti nej. Schému iba upraví v `schema.prisma` a navrhne ju na schválenie; `db push` robí výhradne používateľ po zálohe. Povolené je čítanie, `bun run check` a testy s mockovaným Prisma klientom.
 
