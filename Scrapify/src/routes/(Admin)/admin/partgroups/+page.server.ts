@@ -1,7 +1,7 @@
 import { error, fail, type Actions } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 import prismaClient from '@/server/prisma';
-import { partGroupSchema, type PartGroupScrapCodeInput } from '@/utils/zod';
+import { partGroupSchema, type PartGroupInput, type PartGroupScrapCodeInput } from '@/utils/zod';
 import type { Prisma } from '@prisma/client';
 import type { PartGroupDeleteImpact } from '@/utils/types';
 import { hasRoleServer, toFuzzyPattern, writeToLogger } from '@/utils/serverHelp';
@@ -27,10 +27,7 @@ export const load = (async (event) => {
 		...(filters.vProject ? { vProject: filters.vProject } : {}),
 		...(filters.q
 			? {
-					OR: [
-						{ name: { contains: filters.q } },
-						{ interfaceName: { contains: filters.q } }
-					]
+					OR: [{ name: { contains: filters.q } }, { interfaceName: { contains: filters.q } }]
 				}
 			: {})
 	};
@@ -161,12 +158,14 @@ async function checkPhotoUpload(photo: FormDataEntryValue | null, formData: Form
 /**
  * A group with a QAD identity is visible in scrap and rebuild, so it must not hold part numbers
  * that vParts files under another project. Returns a ready-made 400 response, or null when allowed.
- * Part numbers missing in vParts pass.
+ * Part numbers missing in vParts, or filed there without a project, pass.
  */
 async function checkQadIdentityParts(
-	qadIdentity: string | undefined,
-	vProject: string,
-	partNumbers: string[],
+	{
+		qadIdentity,
+		vProject,
+		partNumbers
+	}: Pick<PartGroupInput, 'qadIdentity' | 'vProject' | 'partNumbers'>,
 	formData: FormData
 ) {
 	if (!qadIdentity || partNumbers.length === 0) return null;
@@ -233,12 +232,7 @@ export const actions = {
 		let stagedPhoto: StagedPhoto | undefined;
 		let createdGroupId: number | undefined;
 		try {
-			const qadRejection = await checkQadIdentityParts(
-				qadIdentity,
-				vProject,
-				partNumbers ?? [],
-				formData
-			);
+			const qadRejection = await checkQadIdentityParts(result.data, formData);
 			if (qadRejection) return qadRejection;
 			const scrapCodeRecords = await getScrapCodeRecords(vProject, scrapCodes ?? []);
 			const newGroup = await prismaClient.partGroup.create({
@@ -246,7 +240,7 @@ export const actions = {
 					name: groupName,
 					vProject,
 					materials: {
-						create: (partNumbers ?? []).map((mat) => ({
+						create: partNumbers.map((mat) => ({
 							material: mat
 						}))
 					},
@@ -346,7 +340,11 @@ export const actions = {
 		const upload = await checkPhotoUpload(photo, formData);
 		if (upload.rejection) return upload.rejection;
 		if (id === undefined) {
-			return fail(400, { success: false, message: 'Validation failed', error: 'Missing group id.' });
+			return fail(400, {
+				success: false,
+				message: 'Validation failed',
+				error: 'Missing group id.'
+			});
 		}
 
 		let stagedPhoto: StagedPhoto | undefined;
@@ -375,12 +373,7 @@ export const actions = {
 					values: formValues(formData)
 				});
 			}
-			const qadRejection = await checkQadIdentityParts(
-				qadIdentity,
-				vProject,
-				partNumbers ?? [],
-				formData
-			);
+			const qadRejection = await checkQadIdentityParts(result.data, formData);
 			if (qadRejection) return qadRejection;
 
 			// A new photo is staged first and committed only after the DB update succeeds;
@@ -403,7 +396,7 @@ export const actions = {
 					vProject,
 					materials: {
 						deleteMany: {},
-						create: (partNumbers ?? []).map((mat: string) => ({
+						create: partNumbers.map((mat) => ({
 							material: mat
 						}))
 					},
