@@ -503,7 +503,8 @@
 											width={'xl'}
 										>
 											{#snippet trailing()}
-												<Badge variant="chart-warning" title="Project of this part number">
+												<!-- Quantity scrap colour (`scrapRecordTypeBadgeVariant`): such groups are quantity scrap only. -->
+												<Badge variant="chart-2" title="Project of this part number">
 													{crossPart.Project?.trim() || 'No project'}
 												</Badge>
 											{/snippet}
