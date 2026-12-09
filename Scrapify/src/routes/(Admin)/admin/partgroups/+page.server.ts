@@ -10,6 +10,7 @@ import {
 	stagePartGroupPhoto,
 	validatePartGroupPhoto
 } from '@/server/partGroupPhoto';
+import { findCrossProjectParts } from '@/utils/crossProjectParts';
 
 export const load = (async (event) => {
 	const limit = 100;
@@ -157,6 +158,37 @@ async function checkPhotoUpload(photo: FormDataEntryValue | null, formData: Form
 	};
 }
 
+/**
+ * A group with a QAD identity is visible in scrap and rebuild, so it must not hold part numbers
+ * that vParts files under another project. Returns a ready-made 400 response, or null when allowed.
+ * Part numbers missing in vParts pass.
+ */
+async function checkQadIdentityParts(
+	qadIdentity: string | undefined,
+	vProject: string,
+	partNumbers: string[],
+	formData: FormData
+) {
+	if (!qadIdentity || partNumbers.length === 0) return null;
+	const parts = await prismaClient.vParts.findMany({
+		where: { Material: { in: partNumbers } },
+		select: { Material: true, Project: true }
+	});
+	const crossProject = findCrossProjectParts(parts, vProject);
+	if (crossProject.length === 0) return null;
+	const listed = crossProject.map((part) => `${part.Material} (${part.Project})`).join(', ');
+	return fail(400, {
+		success: false,
+		message: 'Validation failed',
+		error: {
+			qadIdentity: [
+				`A part group with QAD identity cannot contain part numbers of another project: ${listed}. Clear the QAD identity or remove these part numbers.`
+			]
+		},
+		values: formValues(formData)
+	});
+}
+
 const MANAGE_ROLES = ['ADMIN', 'MODERATOR'] as const;
 const forbidden = () =>
 	fail(403, { success: false, message: 'Forbidden', error: 'You do not have permission.' });
@@ -201,6 +233,13 @@ export const actions = {
 		let stagedPhoto: StagedPhoto | undefined;
 		let createdGroupId: number | undefined;
 		try {
+			const qadRejection = await checkQadIdentityParts(
+				qadIdentity,
+				vProject,
+				partNumbers ?? [],
+				formData
+			);
+			if (qadRejection) return qadRejection;
 			const scrapCodeRecords = await getScrapCodeRecords(vProject, scrapCodes ?? []);
 			const newGroup = await prismaClient.partGroup.create({
 				data: {
@@ -336,6 +375,13 @@ export const actions = {
 					values: formValues(formData)
 				});
 			}
+			const qadRejection = await checkQadIdentityParts(
+				qadIdentity,
+				vProject,
+				partNumbers ?? [],
+				formData
+			);
+			if (qadRejection) return qadRejection;
 
 			// A new photo is staged first and committed only after the DB update succeeds;
 			// without `photoFile` in the update data an existing photo is never touched.
