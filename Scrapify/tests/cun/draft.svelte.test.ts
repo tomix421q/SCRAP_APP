@@ -18,7 +18,7 @@ describe('CunNokDraft scan', () => {
 		expect(draft.start(`BL;${KNOWN_PN.toLowerCase()};[S1]`, OPERATOR)).toBe(true);
 
 		expect(draft.step).toBe('cavity');
-		expect(draft.part).toEqual({ partNumber: KNOWN_PN, project: 'X540', material: 'SOFTORINO' });
+		expect(draft.part).toEqual({ partNumber: KNOWN_PN, project: 'W520', material: 'SOFTORINO' });
 		expect(draft.scan).toBe(`BL;${KNOWN_PN.toLowerCase()};[S1]`);
 		expect(draft.operator).toBe(OPERATOR);
 	});
@@ -55,7 +55,7 @@ describe('CunNokDraft scan', () => {
 		expect(draft.start('MY0575474-9L41', OPERATOR)).toBe(true);
 
 		expect(draft.step).toBe('cavity');
-		expect(draft.part?.project).toBe('W520');
+		expect(draft.part?.project).toBe('X540');
 		expect(draft.cavity).toBeNull();
 		expect(draft.defects).toEqual([]);
 	});

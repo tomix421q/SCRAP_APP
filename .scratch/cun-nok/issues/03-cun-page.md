@@ -1,6 +1,6 @@
 # 03 – Stránka /cun: sken, kroky, uloženie NOK dielu
 
-Status: done (uloženie proti DB overiť po `db push`)
+Status: done
 Rodič: [spec.md](../spec.md)
 Blokované: [01](01-catalog.md), [02](02-prisma-models.md) (na beh proti DB aj `db push` od používateľa)
 
@@ -51,4 +51,5 @@ Celý zápis od prihlásenia po uložený diel, podľa sekcií Prihlásenie, Ske
 ## Komentáre
 
 - 2026-12-09 (používateľ): nový sken počas rozpracovaného dielu ho ticho zahodí, bez dialógu.
-- 2026-12-09 (Claude): `OperatorLogin` dostal voliteľný prop `redirectTo` (default `/scandmclabel`), inak by po prihlásení na `/cun` presmeroval do Assembly scan. Po review: neskorá odpoveď uloženia nezahodí ďalší naskenovaný diel (`draft.id`), chyba uloženia patrí jednému dielu, po odhlásení sa diel skryje (`draft.operator`). Otvorené: prihlásenie ako blokujúci modal (návrh čaká na používateľa).
+- 2026-12-09 (Claude): `OperatorLogin` dostal voliteľný prop `redirectTo` (default `/scandmclabel`), inak by po prihlásení na `/cun` presmeroval do Assembly scan. Po review: neskorá odpoveď uloženia nezahodí ďalší naskenovaný diel (`draft.id`), chyba uloženia patrí jednému dielu, po odhlásení sa diel skryje (`draft.operator`). Prihlásenie ako modal používateľ zamietol (netreba).
+- 2026-12-09 (Claude): po `db push` overené uloženie dielu s 2 chybami. Scan a operátor vedľa seba ako v Assembly scan. Uloženie overí kartu v registri (`findCardHolder`, inak 403) ako Assembly scan.

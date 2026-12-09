@@ -4,8 +4,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const prismaMock = vi.hoisted(() => ({
 	cunNokPart: { create: vi.fn() }
 }));
+const findCardHolderMock = vi.hoisted(() => vi.fn());
 
 vi.mock('@/server/prisma', () => ({ default: prismaMock }));
+vi.mock('@/server/cardHolder', () => ({ findCardHolder: findCardHolderMock }));
 
 import { actions } from '../../src/routes/(Client)/cun/+page.server';
 import type { Locale } from '$lib/i18n/locales';
@@ -34,6 +36,7 @@ function save(fields: Record<string, string>, locale: Locale = 'en') {
 beforeEach(() => {
 	vi.resetAllMocks();
 	vi.spyOn(console, 'error').mockImplementation(() => {});
+	findCardHolderMock.mockResolvedValue({ fullName: 'Jan Novak' });
 });
 
 describe('CUN save action', () => {
@@ -48,7 +51,7 @@ describe('CUN save action', () => {
 			data: {
 				scan: 'BL;my0617711-9l41;[S1]',
 				partNumber: 'MY0617711-9L41',
-				project: 'X540',
+				project: 'W520',
 				material: 'SOFTORINO',
 				cavity: 2,
 				createdBy: '12345',
@@ -120,6 +123,26 @@ describe('CUN save action', () => {
 		const result = await save({ ...validFields, defects: '[]' }, 'sk');
 
 		expect(result.data?.error).toEqual({ defects: ['Pridajte aspoň jednu chybu.'] });
+	});
+
+	it('rejects a card that is not in the register with 403 and no write', async () => {
+		findCardHolderMock.mockResolvedValue(null);
+
+		const result = await save(validFields, 'en');
+
+		expect(findCardHolderMock).toHaveBeenCalledWith(12345);
+		expect(result.status).toBe(403);
+		expect(result.data?.success).toBe(false);
+		expect(prismaMock.cunNokPart.create).not.toHaveBeenCalled();
+	});
+
+	it('returns 500 without a write when the card lookup fails', async () => {
+		findCardHolderMock.mockRejectedValue(new Error('db down'));
+
+		const result = await save(validFields, 'en');
+
+		expect(result.status).toBe(500);
+		expect(prismaMock.cunNokPart.create).not.toHaveBeenCalled();
 	});
 
 	it('returns 500 with a translated message when the database fails', async () => {

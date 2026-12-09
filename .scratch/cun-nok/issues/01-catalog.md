@@ -40,3 +40,4 @@ Pred písaním logiky skontroluj `@/utils` (`partLookup.ts`, `index.ts`).
 ## Komentáre
 
 - 2026-12-09 (Claude): názvy detailov sú krátke vo všetkých jazykoch (SK „Pozdĺž švu“, EN „Along the seam“), celý názov skladá `defectLabel` („Bublina – Pozdĺž švu“). Plný SK názov zo spec ako názov detailu by dal „Bublina – Bublina pozdĺž švu“. `shiftDate` je reťazec `YYYY-MM-DD`, `shiftRange` pri neplatnom dátume hodí `RangeError`.
+- 2026-12-09 (Claude): PN doplnené a opravené podľa view `vParts`: W520 a X540 boli v spec prehodené (MY0575474, MY0605504 = X540; MY0617711, MY0619668 = W520), V530 = MY1200623-9K21 / -7R67 / -3D16 / -1C88, len NAPPA. Čaká na potvrdenie Rastom.

@@ -19,8 +19,16 @@ describe('findCunPart', () => {
 	it('matches ignoring case and surrounding whitespace', () => {
 		expect(findCunPart('my0617711-9l41 ')).toEqual({
 			partNumber: 'MY0617711-9L41',
-			project: 'X540',
+			project: 'W520',
 			material: 'SOFTORINO'
+		});
+	});
+
+	it('knows the V530 NAPPA part numbers', () => {
+		expect(findCunPart('MY1200623-7R67')).toEqual({
+			partNumber: 'MY1200623-7R67',
+			project: 'V530',
+			material: 'NAPPA'
 		});
 	});
 

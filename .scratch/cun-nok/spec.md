@@ -116,14 +116,16 @@ Kľúč chyby v DB: `<group>` alebo `<group>.<detail>` (napr. `bubble.alongSeam`
 
 | PN | Project | Materiál |
 |---|---|---|
-| MY0575474-9L41 | W520 | SOFTORINO |
-| MY0605504-7J20 | W520 | NAPPA |
-| MY0617711-9L41 | X540 | SOFTORINO |
-| MY0619668-9K21 | X540 | NAPPA |
-| [doplniť] | V530 | SOFTORINO |
-| [doplniť] | V530 | NAPPA |
+| MY0575474-9L41 | X540 | SOFTORINO |
+| MY0605504-7J20 | X540 | NAPPA |
+| MY0617711-9L41 | W520 | SOFTORINO |
+| MY0619668-9K21 | W520 | NAPPA |
+| MY1200623-9K21 | V530 | NAPPA (Schwarz) |
+| MY1200623-7R67 | V530 | NAPPA (Spacegrau) |
+| MY1200623-3D16 | V530 | NAPPA (SL red) |
+| MY1200623-1C88 | V530 | NAPPA (Racegelb) |
 
-V530: PN nájsť vo view `vParts` (prípadne BOM).
+Projekty podľa view `vParts` (overené 2026-12-09). Zberný list mal W520 a X540 prehodené. V530 má vo `vParts` len NAPPA („ASM COVER UNDERNEATH LAM NAPPA“), SOFTORINO tam nie je. Čaká na potvrdenie Rastom.
 
 ## Schéma DB (návrh, `db push` robí používateľ po zálohe)
 
@@ -164,7 +166,7 @@ Group sa neukladá, odvodí sa z `defectKey` (časť pred bodkou).
 
 ## Otvorené
 
-- PN pre V530 (`vParts` / BOM).
+- Rasto: potvrdiť PN pre V530 (MY1200623, len NAPPA) a opravené projekty W520 / X540.
 - Fotky chýb (ukážky jednotlivých chýb z ppt a issue catalogue): v MVP nie sú, katalóg má na ne pripravené voliteľné pole `image`.
 - Rasto: Pareto aj na stránke? Ukážka poslaná 2026-12-09, čaká sa na odpoveď. Ak stačí xlsx, Pareto v appke vypadne.
 - Rework: v MVP nie je (doteraz sa nerátal), dá sa doplniť stĺpcom `result`.

@@ -1,6 +1,6 @@
 # 04 – /cun/report: export xlsx za zmenu (Data + Pareto)
 
-Status: done (export proti DB overiť po `db push`)
+Status: done
 Rodič: [spec.md](../spec.md)
 Blokované: [01](01-catalog.md), [02](02-prisma-models.md)
 
@@ -36,4 +36,5 @@ Pareto v appke sa v tomto tikete nerobí (pozri [05](05-pareto-in-app.md)).
 ## Komentáre
 
 - 2026-12-09 (používateľ): `buildXlsxSheets` v zdieľanom `xlsx.server.ts` schválené. Obdobie v MVP = dátum + zmena (aj „celý deň“), rozsah dátumov neskôr. `/cun/report` a export bez prihlásenia, rovnako ako export Scrap records.
-- 2026-12-09 (Claude): celý deň = D 06:00 – D+1 06:00 (všetky tri zmeny dňa D). Pareto počíta vlastná `buildDefectPareto` v `src/lib/cun/report.ts`, lebo `buildPareto` leží v `routes/` a `lib` z `routes` neimportuje. Export sa loguje ako `entityType: 'CunNokPart'` (pridané do `LoggerEntityType`). Skutočný export overiť po `db push`.
+- 2026-12-09 (Claude): celý deň = D 06:00 – D+1 06:00 (všetky tri zmeny dňa D). Pareto počíta vlastná `buildDefectPareto` v `src/lib/cun/report.ts`, lebo `buildPareto` leží v `routes/` a `lib` z `routes` neimportuje. Export sa loguje ako `entityType: 'CunNokPart'` (pridané do `LoggerEntityType`).
+- 2026-12-09 (Claude): po `db push` overený export nočnej zmeny (Data aj Pareto), prázdna zmena a 400 pri neplatnom dátume. Na želanie používateľa pribudol stĺpec Card ID (číslo) za Operator; Operator obsahuje len meno.

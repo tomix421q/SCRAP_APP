@@ -26,7 +26,7 @@ function part(id: number, createdAt: Date, defectKeys: string[], createdBy = '10
 		id,
 		scan: `SCAN-${id}`,
 		partNumber: 'MY0575474-9L41',
-		project: 'W520',
+		project: 'X540',
 		material: 'SOFTORINO',
 		cavity: 2,
 		createdBy,
@@ -109,6 +109,7 @@ describe('GET /cun/report/export', () => {
 			'Shift',
 			'Time',
 			'Operator',
+			'Card ID',
 			'Part number',
 			'Project',
 			'Material',
@@ -118,32 +119,34 @@ describe('GET /cun/report/export', () => {
 			'Detail'
 		]);
 		expect(data).toHaveLength(5);
-		expect(data.slice(1, 4).map((row) => row.slice(0, 9))).toEqual(
+		expect(data.slice(1, 4).map((row) => row.slice(0, 10))).toEqual(
 			Array(3).fill([
 				'2026-12-09',
 				'Morning',
 				'07:15',
 				'Jan Novak',
+				1001,
 				'MY0575474-9L41',
-				'W520',
+				'X540',
 				'SOFTORINO',
 				2,
 				'M'
 			])
 		);
-		expect(data.slice(1, 4).map((row) => row[9])).toEqual(['Bubble', 'Orange skin', 'Bubble']);
-		expect(data[1][10]).toBe('Along the seam');
-		expect(data[2][10]).toBe('');
+		expect(data.slice(1, 4).map((row) => row[10])).toEqual(['Bubble', 'Orange skin', 'Bubble']);
+		expect(data[1][11]).toBe('Along the seam');
+		expect(data[2][11]).toBe('');
 		// Both parts share card 1001: one lookup.
 		expect(prismaMock.operator.findUnique).toHaveBeenCalledTimes(1);
 	});
 
-	it('falls back to the card number when the card is unknown', async () => {
+	it('leaves the name empty but keeps the card ID when the card is unknown', async () => {
 		prismaMock.cunNokPart.findMany.mockResolvedValue([part(1, at(9, 7), ['orangeSkin'], '555')]);
 
 		const { data } = await readWorkbook(await runExport('date=2026-12-09&shift=morning'));
 
-		expect(data[1][3]).toBe('555');
+		expect(data[1][3] ?? '').toBe('');
+		expect(data[1][4]).toBe(555);
 	});
 
 	it('writes a Pareto sorted descending with the cumulative share ending at 100', async () => {
