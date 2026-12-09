@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import { Button } from '@/components/ui/button';
 	import { Input } from '@/components/ui/input';
 	import ResultInfo, { type ResultInfoData } from './ResultInfo.svelte';
@@ -17,8 +18,10 @@
 
 	let {
 		/** Extra buttons for the logged-in card (e.g. history), rendered before logout. */
-		actions
-	}: { actions?: Snippet } = $props();
+		actions,
+		/** Page to open after a fresh login (not after a login restored from localStorage). */
+		redirectTo = '/scandmclabel'
+	}: { actions?: Snippet; redirectTo?: '/scandmclabel' | '/cun' } = $props();
 
 	let cardId = $state('');
 	let isSubmitting = $state(false);
@@ -109,7 +112,7 @@
 			verifiedOperator = true;
 			$operatorCardId = cardId;
 			toast.success(i18n.t('operator.loginSuccess'));
-			goto('/scandmclabel');
+			goto(resolve(redirectTo));
 		}
 	}
 

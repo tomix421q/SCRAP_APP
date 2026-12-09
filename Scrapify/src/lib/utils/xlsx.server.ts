@@ -17,25 +17,45 @@ export type XlsxColumn<T> = {
 const xlsxDateFormat = 'yyyy-mm-dd hh:mm';
 const xlsxContentType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
-/**
- * Builds a single-sheet workbook: a header row followed by one row per item.
- * Numbers, booleans and dates keep their cell type; `null` leaves the cell empty.
- */
-export function buildXlsx<T>(
-	rows: readonly T[],
-	columns: readonly XlsxColumn<T>[],
-	sheetName: string
-): Buffer {
+/** One worksheet: its name, its rows and the columns that turn a row into cells. */
+export type XlsxSheet<T = unknown> = {
+	name: string;
+	rows: readonly T[];
+	columns: readonly XlsxColumn<T>[];
+};
+
+function toWorksheet<T>({ rows, columns }: XlsxSheet<T>): XLSX.WorkSheet {
 	const data: XlsxCellValue[][] = [
 		columns.map((column) => column.header),
 		...rows.map((row) => columns.map((column) => column.value(row)))
 	];
 	// Dates are stored as Excel serial numbers with a date format (local wall-clock time),
 	// which every spreadsheet app reads as a real date cell.
-	const sheet = XLSX.utils.aoa_to_sheet(data, { dateNF: xlsxDateFormat });
+	return XLSX.utils.aoa_to_sheet(data, { dateNF: xlsxDateFormat });
+}
+
+/**
+ * Builds a workbook with one sheet per entry, in the given order: a header row followed by
+ * one row per item. Numbers, booleans and dates keep their cell type; `null` leaves the cell empty.
+ * Each sheet may have its own row type.
+ */
+export function buildXlsxSheets<const Rows extends readonly unknown[]>(sheets: {
+	[Index in keyof Rows]: XlsxSheet<Rows[Index]>;
+}): Buffer {
 	const workbook = XLSX.utils.book_new();
-	XLSX.utils.book_append_sheet(workbook, sheet, sheetName);
+	for (const sheet of sheets) {
+		XLSX.utils.book_append_sheet(workbook, toWorksheet(sheet), sheet.name);
+	}
 	return XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' }) as Buffer;
+}
+
+/** Builds a single-sheet workbook; see `buildXlsxSheets`. */
+export function buildXlsx<T>(
+	rows: readonly T[],
+	columns: readonly XlsxColumn<T>[],
+	sheetName: string
+): Buffer {
+	return buildXlsxSheets([{ name: sheetName, rows, columns }]);
 }
 
 /** Wraps an xlsx buffer in a download response. */

@@ -11,14 +11,16 @@ export async function handle({ event, resolve }) {
 	const locale = parseLocale(event.cookies.get(LOCALE_COOKIE), LOCALES, DEFAULT_LOCALE);
 	event.locals.locale = locale;
 
-	// Only Assembly scan is translated, so only it gets a localized <html lang>.
-	const isAssemblyScan = event.url.pathname.startsWith('/scandmclabel');
+	// Only Assembly scan and CUN NOK are translated, so only they get a localized <html lang>.
+	const { pathname } = event.url;
+	const isTranslatedPage =
+		pathname.startsWith('/scandmclabel') || pathname === '/cun' || pathname.startsWith('/cun/');
 	const resolveWithLang: typeof resolve = (requestEvent, opts) =>
 		resolve(requestEvent, {
 			...opts,
 			transformPageChunk: async (input) => {
 				const html = opts?.transformPageChunk ? await opts.transformPageChunk(input) : input.html;
-				return isAssemblyScan
+				return isTranslatedPage
 					? (html?.replace('<html lang="en"', `<html lang="${locale}"`) ?? html)
 					: html;
 			}

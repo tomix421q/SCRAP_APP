@@ -58,7 +58,8 @@ export type LoggerEntityType =
 	| 'User'
 	| 'ScrapRecord'
 	| 'PartGroup'
-	| 'LabelGroup';
+	| 'LabelGroup'
+	| 'CunNokPart';
 
 export type PartGroupWithRelations = Prisma.PartGroupGetPayload<{
 	include: {

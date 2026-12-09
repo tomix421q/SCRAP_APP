@@ -1,4 +1,4 @@
-import { ClipboardList, House, ScanBarcode } from '@lucide/svelte';
+import { ClipboardList, House, Layers, ScanBarcode } from '@lucide/svelte';
 
 export const navUrls = [
 	{
@@ -18,6 +18,12 @@ export const navUrls = [
 		title: 'Scrap records',
 		shortname: 'Records',
 		url: '/scrapRecords'
+	},
+	{
+		icon: Layers,
+		title: 'CUN NOK',
+		shortname: 'CUN',
+		url: '/cun'
 	}
 	// {
 	// 	icon: NewspaperIcon,
