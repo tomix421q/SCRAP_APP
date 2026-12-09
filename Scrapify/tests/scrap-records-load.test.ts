@@ -14,7 +14,6 @@ const prismaMock = vi.hoisted(() => ({
 }));
 
 vi.mock('@/server/prisma', () => ({ default: prismaMock }));
-vi.mock('@/server/cacheVprojects', () => ({ getCachedProjects: vi.fn(async () => ['PRJ1']) }));
 vi.mock('@/auth/auth', () => ({
 	auth: { api: { getSession: vi.fn(async () => null) } }
 }));
@@ -37,6 +36,13 @@ function findManyWhere(): Where {
 	return prismaMock.scrapRecord.findMany.mock.calls[0][0].where;
 }
 
+/** `partGroup.findMany` calls that load part group name options (not the projects filter list). */
+function partGroupOptionCalls(): { where: unknown }[] {
+	return prismaMock.partGroup.findMany.mock.calls
+		.map((call) => call[0])
+		.filter((args) => args?.select?.name);
+}
+
 /** `where` of every `count` call: [current category, rebuild, scrap, quantity]. */
 function countWheres(): Where[] {
 	return prismaMock.scrapRecord.count.mock.calls.map((call) => call[0].where);
@@ -57,7 +63,7 @@ beforeEach(() => {
 describe('scrapRecords load: part group and scrap code options', () => {
 	it('without a project loads no options, so the lists stay small', async () => {
 		const data = await runLoad('');
-		expect(prismaMock.partGroup.findMany).not.toHaveBeenCalled();
+		expect(partGroupOptionCalls()).toHaveLength(0);
 		expect(prismaMock.vScrapCodes.findMany).not.toHaveBeenCalled();
 		expect(data).toMatchObject({ partGroups: [], scrapCodeOptions: [] });
 	});
@@ -68,7 +74,9 @@ describe('scrapRecords load: part group and scrap code options', () => {
 			{ Reason_Code: 'S1', Reason_Description: 'Crack' }
 		]);
 		const data = await runLoad('project=PRJ1');
-		expect(prismaMock.partGroup.findMany.mock.calls[0][0].where).toEqual({ vProject: 'PRJ1' });
+		expect(partGroupOptionCalls()).toEqual([
+			expect.objectContaining({ where: { vProject: 'PRJ1' } })
+		]);
 		expect(prismaMock.vScrapCodes.findMany.mock.calls[0][0].where).toEqual({
 			Reason_Project: 'PRJ1'
 		});

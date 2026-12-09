@@ -7,8 +7,11 @@ export interface ProjectPart {
 /** Compares like SQL Server's default collation: case-insensitive, surrounding spaces ignored. */
 const normalizeProject = (project: string) => project.trim().toLowerCase();
 
-/** Parts not filed under `project`: those of another project and those without any project. */
-export function findPartsOutsideProject<T extends ProjectPart>(
+/**
+ * Parts not filed under `project`. A part without any project counts as cross-project too,
+ * since it is not a part of `project`.
+ */
+export function findCrossProjectParts<T extends ProjectPart>(
 	parts: readonly T[],
 	project: string
 ): T[] {

@@ -10,7 +10,7 @@ import {
 	stagePartGroupPhoto,
 	validatePartGroupPhoto
 } from '@/server/partGroupPhoto';
-import { findPartsOutsideProject } from '@/utils/partsOutsideProject';
+import { findCrossProjectParts } from '@/utils/crossProjectParts';
 
 export const load = (async (event) => {
 	const limit = 100;
@@ -173,9 +173,9 @@ async function checkQadIdentityParts(
 		where: { Material: { in: partNumbers } },
 		select: { Material: true, Project: true }
 	});
-	const outside = findPartsOutsideProject(parts, vProject);
-	if (outside.length === 0) return null;
-	const listed = outside
+	const crossProject = findCrossProjectParts(parts, vProject);
+	if (crossProject.length === 0) return null;
+	const listed = crossProject
 		.map((part) => `${part.Material} (${part.Project?.trim() || 'no project'})`)
 		.join(', ');
 	return fail(400, {
