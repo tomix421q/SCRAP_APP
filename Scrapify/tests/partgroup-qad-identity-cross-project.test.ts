@@ -16,7 +16,11 @@ vi.mock('$env/dynamic/private', () => ({ env: { PARTGROUP_PHOTO_DIR: '' } }));
 
 import { actions } from '../src/routes/(Admin)/admin/partgroups/+page.server';
 
-function groupEvent(partNumbers: string[], qadIdentity: string, extra: Record<string, string> = {}) {
+function groupEvent(
+	partNumbers: string[],
+	qadIdentity: string,
+	extra: Record<string, string> = {}
+) {
 	const formData = new FormData();
 	const values: Record<string, string> = {
 		groupName: 'Clips',
@@ -38,7 +42,9 @@ function groupEvent(partNumbers: string[], qadIdentity: string, extra: Record<st
 const vPartsRows = [
 	{ Material: 'OWN-1', Project: 'X540' },
 	{ Material: 'CLIP-205', Project: '205' },
-	{ Material: 'CLIP-214', Project: '214' }
+	{ Material: 'CLIP-214', Project: '214' },
+	{ Material: 'NO-PROJECT', Project: null },
+	{ Material: 'OWN-PADDED', Project: 'x540 ' }
 ];
 
 beforeEach(() => {
@@ -57,8 +63,14 @@ beforeEach(() => {
 });
 
 const saveActions = [
-	['createPartGroup', (parts: string[], qad: string) => actions.createPartGroup(groupEvent(parts, qad))],
-	['editGroup', (parts: string[], qad: string) => actions.editGroup(groupEvent(parts, qad, { id: '7' }))]
+	[
+		'createPartGroup',
+		(parts: string[], qad: string) => actions.createPartGroup(groupEvent(parts, qad))
+	],
+	[
+		'editGroup',
+		(parts: string[], qad: string) => actions.editGroup(groupEvent(parts, qad, { id: '7' }))
+	]
 ] as const;
 
 const writes = () => [
@@ -76,9 +88,7 @@ describe('QAD identity excludes cross-project part numbers', () => {
 				data: {
 					success: false,
 					error: {
-						qadIdentity: [
-							expect.stringMatching(/CLIP-205 \(205\).*CLIP-214 \(214\)/)
-						]
+						qadIdentity: [expect.stringMatching(/CLIP-205 \(205\).*CLIP-214 \(214\)/)]
 					}
 				}
 			});
@@ -97,6 +107,20 @@ describe('QAD identity excludes cross-project part numbers', () => {
 
 		it(`${name} saves a QAD identity with a part number missing in vParts`, async () => {
 			const result = await save(['OWN-1', 'GONE-1'], 'BOX');
+
+			expect(result).toMatchObject({ success: true });
+			expect(writes()).toHaveLength(1);
+		});
+
+		it(`${name} saves a QAD identity with a part number that has no project in vParts`, async () => {
+			const result = await save(['OWN-1', 'NO-PROJECT'], 'BOX');
+
+			expect(result).toMatchObject({ success: true });
+			expect(writes()).toHaveLength(1);
+		});
+
+		it(`${name} treats a project that differs only in case or padding as its own`, async () => {
+			const result = await save(['OWN-PADDED'], 'BOX');
 
 			expect(result).toMatchObject({ success: true });
 			expect(writes()).toHaveLength(1);
