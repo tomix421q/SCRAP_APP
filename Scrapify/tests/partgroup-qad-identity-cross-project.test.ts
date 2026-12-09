@@ -112,8 +112,18 @@ describe('QAD identity excludes cross-project part numbers', () => {
 			expect(writes()).toHaveLength(1);
 		});
 
-		it(`${name} saves a QAD identity with a part number that has no project in vParts`, async () => {
+		it(`${name} refuses a QAD identity with a part number that has no project in vParts`, async () => {
 			const result = await save(['OWN-1', 'NO-PROJECT'], 'BOX');
+
+			expect(result).toMatchObject({
+				status: 400,
+				data: { error: { qadIdentity: [expect.stringContaining('NO-PROJECT (no project)')] } }
+			});
+			expect(writes()).toHaveLength(0);
+		});
+
+		it(`${name} saves a part number without project when QAD identity is empty`, async () => {
+			const result = await save(['OWN-1', 'NO-PROJECT'], '');
 
 			expect(result).toMatchObject({ success: true });
 			expect(writes()).toHaveLength(1);

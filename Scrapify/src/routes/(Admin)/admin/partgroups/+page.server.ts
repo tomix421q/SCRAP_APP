@@ -10,7 +10,7 @@ import {
 	stagePartGroupPhoto,
 	validatePartGroupPhoto
 } from '@/server/partGroupPhoto';
-import { findCrossProjectParts } from '@/utils/crossProjectParts';
+import { findPartsOutsideProject } from '@/utils/partsOutsideProject';
 
 export const load = (async (event) => {
 	const limit = 100;
@@ -157,8 +157,8 @@ async function checkPhotoUpload(photo: FormDataEntryValue | null, formData: Form
 
 /**
  * A group with a QAD identity is visible in scrap and rebuild, so it must not hold part numbers
- * that vParts files under another project. Returns a ready-made 400 response, or null when allowed.
- * Part numbers missing in vParts, or filed there without a project, pass.
+ * that vParts files under another project or under no project. Returns a ready-made 400 response,
+ * or null when allowed. Part numbers missing in vParts pass.
  */
 async function checkQadIdentityParts(
 	{
@@ -173,15 +173,17 @@ async function checkQadIdentityParts(
 		where: { Material: { in: partNumbers } },
 		select: { Material: true, Project: true }
 	});
-	const crossProject = findCrossProjectParts(parts, vProject);
-	if (crossProject.length === 0) return null;
-	const listed = crossProject.map((part) => `${part.Material} (${part.Project})`).join(', ');
+	const outside = findPartsOutsideProject(parts, vProject);
+	if (outside.length === 0) return null;
+	const listed = outside
+		.map((part) => `${part.Material} (${part.Project?.trim() || 'no project'})`)
+		.join(', ');
 	return fail(400, {
 		success: false,
 		message: 'Validation failed',
 		error: {
 			qadIdentity: [
-				`A part group with QAD identity cannot contain part numbers of another project: ${listed}. Clear the QAD identity or remove these part numbers.`
+				`A part group with QAD identity can only contain part numbers of project ${vProject}: ${listed}. Clear the QAD identity or remove these part numbers.`
 			]
 		},
 		values: formValues(formData)
