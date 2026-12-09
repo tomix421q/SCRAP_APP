@@ -19,6 +19,8 @@ type ChangelogEntry = { hash: string; date: string; subject: string };
 const CHANGELOG_LIMIT = 40;
 // Only commits touching app code count as user-visible changes (skips spec/glossary/docs commits).
 const CHANGELOG_PATHS = ['src', 'prisma'];
+// Technical commits (formatting, refactors, tooling) start with `chore:` and stay out of the changelog.
+const CHANGELOG_HIDDEN_SUBJECT = '^chore(\\(.+\\))?:';
 
 /** Reads recent commits at build time. Returns [] when git or the .git folder is unavailable. */
 function readChangelog(): ChangelogEntry[] {
@@ -29,6 +31,9 @@ function readChangelog(): ChangelogEntry[] {
 				'log',
 				`-n${CHANGELOG_LIMIT}`,
 				'--no-merges',
+				'--extended-regexp',
+				`--grep=${CHANGELOG_HIDDEN_SUBJECT}`,
+				'--invert-grep',
 				'--pretty=format:%h%x1f%aI%x1f%s',
 				'--',
 				...CHANGELOG_PATHS
