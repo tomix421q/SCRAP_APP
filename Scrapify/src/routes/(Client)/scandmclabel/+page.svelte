@@ -32,6 +32,11 @@
 		status = 'idle';
 	}
 
+	// Kept in the script: prettier-plugin-svelte strips TS generics from template expressions.
+	function submitScrapForm() {
+		document.querySelector<HTMLFormElement>('#scrap')?.requestSubmit();
+	}
+
 	// $inspect($operatorCardId);
 </script>
 
@@ -98,7 +103,7 @@
 			bind:open={isConfirmOpen}
 			{scrapManager}
 			{isSubmitting}
-			onconfirm={() => document.querySelector<HTMLFormElement>('#scrap')?.requestSubmit()}
+			onconfirm={submitScrapForm}
 		/>
 	{/if}
 </main>
