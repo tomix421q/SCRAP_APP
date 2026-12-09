@@ -1,5 +1,6 @@
 import prismaClient from '@/server/prisma';
 import { fail, type Actions } from '@sveltejs/kit';
+import { findCardHolder } from '@/server/cardHolder';
 import { findCunPart } from '@/cun/catalog';
 import { cunSaveSchema } from '@/cun/saveSchema';
 import { extractPartNumber } from '@/utils/partLookup';
@@ -43,6 +44,15 @@ export const actions = {
 		}
 
 		try {
+			// Same rule as Assembly scan: only a card from the register (operator or user) may save.
+			if (!(await findCardHolder(operatorCardId))) {
+				return fail(403, {
+					success: false,
+					message: translate(locals.locale, 'server.operatorNotVerified'),
+					error: translate(locals.locale, 'server.loginAgain')
+				});
+			}
+
 			// Nested create runs as one transaction: the part never ends up without its defects.
 			await prismaClient.cunNokPart.create({
 				data: {
