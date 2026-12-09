@@ -229,12 +229,16 @@ export interface CunPart {
 	readonly material: CunMaterial;
 }
 
+// Projects as in the vParts view (checked 2026-12-09). V530 has only NAPPA, one part number per colour.
 export const CUN_PART_NUMBERS: readonly CunPart[] = [
-	{ partNumber: 'MY0575474-9L41', project: 'W520', material: 'SOFTORINO' },
-	{ partNumber: 'MY0605504-7J20', project: 'W520', material: 'NAPPA' },
-	{ partNumber: 'MY0617711-9L41', project: 'X540', material: 'SOFTORINO' },
-	{ partNumber: 'MY0619668-9K21', project: 'X540', material: 'NAPPA' }
-	// TODO: V530 part numbers (vParts / BOM)
+	{ partNumber: 'MY0575474-9L41', project: 'X540', material: 'SOFTORINO' },
+	{ partNumber: 'MY0605504-7J20', project: 'X540', material: 'NAPPA' },
+	{ partNumber: 'MY0617711-9L41', project: 'W520', material: 'SOFTORINO' },
+	{ partNumber: 'MY0619668-9K21', project: 'W520', material: 'NAPPA' },
+	{ partNumber: 'MY1200623-9K21', project: 'V530', material: 'NAPPA' }, // Schwarz
+	{ partNumber: 'MY1200623-7R67', project: 'V530', material: 'NAPPA' }, // Spacegrau
+	{ partNumber: 'MY1200623-3D16', project: 'V530', material: 'NAPPA' }, // SL red
+	{ partNumber: 'MY1200623-1C88', project: 'V530', material: 'NAPPA' } // Racegelb
 ];
 
 /** Known CUN part by exact part number, ignoring case and surrounding whitespace. */
