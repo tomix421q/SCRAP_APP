@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<title>CUN NOK – Report (ukážka)</title>
+<style>
+  :root{
+    --bg:hsl(0 0% 13%); --card:hsl(160 10% 19%); --border:hsl(160 8% 24%);
+    --fg:hsl(0 0% 98%); --muted:hsl(0 0% 70%); --primary:hsl(160 70% 38%);
+    --c1:hsl(158.1 64.4% 51.6%); --info:hsl(200 80% 55%); --others:hsl(0 0% 70% / .45);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--fg);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;width:1440px;padding:28px 32px 32px}
+  .top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px}
+  h1{font-size:22px;font-weight:600;letter-spacing:-.01em}
+  .sub{color:var(--muted);margin-top:4px}
+  .badge{display:inline-block;margin-left:10px;padding:2px 8px;border:1px solid var(--border);border-radius:999px;font-size:11px;color:var(--muted);vertical-align:middle;font-weight:500}
+  .btn{background:var(--primary);color:#fff;border:0;border-radius:8px;padding:10px 16px;font-weight:600;font-size:14px;display:flex;gap:8px;align-items:center}
+  .filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}
+  .f{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:7px 12px;display:flex;flex-direction:column;min-width:130px}
+  .f small{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+  .f b{font-weight:500;margin-top:1px}
+  .seg{display:flex;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:3px;align-self:stretch}
+  .seg span{padding:0 12px;display:flex;align-items:center;border-radius:6px;color:var(--muted)}
+  .seg .on{background:hsl(160 10% 27%);color:var(--fg);font-weight:500}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:14px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px}
+  .lbl{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+  .big{font-size:30px;font-weight:600;margin-top:6px;letter-spacing:-.02em}
+  .big small{font-size:14px;color:var(--muted);font-weight:400;margin-left:6px}
+  .mid{font-size:18px;font-weight:600;margin-top:8px}
+  .grid{display:grid;grid-template-columns:2fr 1fr;gap:14px}
+  .head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px}
+  .legend{display:flex;gap:14px;color:var(--muted);font-size:13px}
+  .legend i{display:inline-block;vertical-align:middle;margin-right:6px}
+  table{width:100%;border-collapse:collapse}
+  td,th{padding:7px 6px;text-align:left;border-bottom:1px solid var(--border)}
+  th{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:500}
+  td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+  tr:last-child td{border-bottom:0}
+  .hm{display:grid;grid-template-columns:70px 1fr 1fr 64px;gap:6px;align-items:center;margin-top:6px}
+  .hm .h{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;text-align:center}
+  .hm .r{color:var(--muted);font-weight:500}
+  .cell{border-radius:8px;height:52px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:17px}
+  .tot{text-align:center;color:var(--muted);font-variant-numeric:tabular-nums}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;vertical-align:middle}
+  .note{color:var(--muted);font-size:12px;margin-top:10px}
+</style>
+</head>
+<body>
+  <div class="top">
+    <div>
+      <h1>CUN NOK · Report <span class="badge">ukážka · vymyslené dáta</span></h1>
+      <div class="sub">Pareto chýb za zvolenú zmenu, rovnaké čísla idú aj do xlsx exportu</div>
+    </div>
+    <button class="btn">⬇ Export xlsx (Data + Pareto)</button>
+  </div>
+
+  <div class="filters">
+    <div class="f"><small>Dátum</small><b>09.12.2026</b></div>
+    <div class="seg"><span class="on">Ranná 06–14</span><span>Poobedná 14–22</span><span>Nočná 22–06</span><span>Celý deň</span></div>
+    <div class="f"><small>Projekt</small><b>Všetky</b></div>
+    <div class="f"><small>Materiál</small><b>Všetky</b></div>
+    <div class="f"><small>Cavita</small><b>Všetky</b></div>
+    <div class="f"><small>Sekcia</small><b>Všetky</b></div>
+  </div>
+
+  <div class="kpis">
+    <div class="card"><div class="lbl">NOK diely</div><div class="big">42</div></div>
+    <div class="card"><div class="lbl">Chyby</div><div class="big">51<small>1,2 na diel</small></div></div>
+    <div class="card"><div class="lbl">Najčastejšia chyba</div><div class="mid">Bublina pozdĺž švu</div><div class="sub">14 chýb · 27 %</div></div>
+    <div class="card"><div class="lbl">Najviac chýb</div><div class="mid">Sekcia L · cavita 1</div><div class="sub">15 chýb · 29 %</div></div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="head">
+        <div><div class="lbl">Pareto chýb</div><div class="sub">Ranná zmena 09.12.2026 · 51 chýb</div></div>
+        <div class="legend"><span><i style="width:10px;height:10px;border-radius:50%;background:var(--c1)"></i>Počet chýb</span><span><i style="width:14px;height:2px;background:var(--info)"></i>Kumulatívne %</span><span><i style="width:14px;border-top:2px dashed var(--muted)"></i>80 %</span></div>
+      </div>
+      <svg id="pareto" width="100%" viewBox="0 0 900 440"></svg>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="card">
+        <div class="lbl">Kde na diele</div>
+        <div class="sub">Chyby podľa sekcie a cavity</div>
+        <div class="hm" id="hm"></div>
+      </div>
+      <div class="card">
+        <div class="lbl">Podľa projektu a materiálu</div>
+        <table style="margin-top:6px">
+          <tr><th>Projekt</th><th>Materiál</th><th class="n">NOK diely</th></tr>
+          <tr><td>X540</td><td>Nappa</td><td class="n">19</td></tr>
+          <tr><td>W520</td><td>Nappa</td><td class="n">11</td></tr>
+          <tr><td>X540</td><td>Softorino</td><td class="n">9</td></tr>
+          <tr><td>W520</td><td>Softorino</td><td class="n">3</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:14px">
+    <div class="lbl" style="margin-bottom:6px">Chyby v tabuľke</div>
+    <table id="tbl"><tr><th>#</th><th>Group</th><th>Chyba</th><th class="n">Počet</th><th class="n">%</th><th class="n">Kumulatívne %</th></tr></table>
+    <div class="note">Kliknutím na stĺpec v grafe alebo na bunku „Kde na diele“ sa ostatné časti vyfiltrujú na danú chybu, sekciu a cavitu.</div>
+  </div>
+
+<script>
+const data=[
+ ["Bubble","Bublina pozdĺž švu",14],["Pressmark","Pressmark na povrchu A",9],["Bubble","Bublina na hrane",7],
+ ["Open wrapped edges","Otvorené zahnuté hrany",5],["NOK seam","NOK deco šev",4],["Orange skin","Orange skin",3],
+ ["Damaged","Poškodený na hrane",3],["Glossy surface","Lesklý povrch",2],["Ostatné","5 ďalších chýb",4]];
+const total=data.reduce((a,d)=>a+d[2],0);
+const svg=document.getElementById('pareto'),W=900,H=440,L=40,R=46,T=14,B=78,pw=W-L-R,ph=H-T-B,max=16;
+let s='';
+[0,4,8,12,16].forEach(v=>{const y=T+ph-v/max*ph;s+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="hsl(160 8% 24%)"/><text x="${L-8}" y="${y+4}" fill="hsl(0 0% 70%)" font-size="11" text-anchor="end">${v}</text>`});
+[0,50,100].forEach(p=>{const y=T+ph-p/100*ph;s+=`<text x="${W-R+8}" y="${y+4}" fill="hsl(200 80% 55%)" font-size="11">${p} %</text>`});
+const y80=T+ph-.8*ph;s+=`<line x1="${L}" x2="${W-R}" y1="${y80}" y2="${y80}" stroke="hsl(0 0% 70%)" stroke-dasharray="5 4" opacity=".7"/>`;
+const bw=pw/data.length;let cum=0,pts=[];
+data.forEach((d,i)=>{const h=d[2]/max*ph,x=L+i*bw+bw*.14,w=bw*.72,y=T+ph-h;const oth=d[0]==="Ostatné";
+ s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="${oth?'hsl(0 0% 70% / .45)':'hsl(158.1 64.4% 51.6%)'}"/>`;
+ s+=`<text x="${x+w/2}" y="${y-6}" fill="hsl(0 0% 98%)" font-size="12" font-weight="600" text-anchor="middle">${d[2]}</text>`;
+ const words=d[1].split(' ');let l1='',l2='';words.forEach(wd=>{(l1+' '+wd).trim().length<=13&&!l2?l1=(l1+' '+wd).trim():l2=(l2+' '+wd).trim()});
+ s+=`<text x="${x+w/2}" y="${T+ph+18}" fill="hsl(0 0% 85%)" font-size="11.5" text-anchor="middle">${l1}</text><text x="${x+w/2}" y="${T+ph+33}" fill="hsl(0 0% 85%)" font-size="11.5" text-anchor="middle">${l2}</text>`;
+ cum+=d[2];const cp=cum/total*100;pts.push([x+w/2,T+ph-cp/100*ph,cp]);});
+s+=`<polyline points="${pts.map(p=>p[0]+','+p[1]).join(' ')}" fill="none" stroke="hsl(200 80% 55%)" stroke-width="2.5"/>`;
+pts.forEach(p=>s+=`<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="hsl(200 80% 55%)"/>`);
+svg.innerHTML=s;
+// table
+let c=0,t='';data.forEach((d,i)=>{c+=d[2];t+=`<tr><td>${i+1}</td><td><span class="dot" style="background:${d[0]==='Ostatné'?'var(--others)':'var(--c1)'}"></span>${d[0]}</td><td>${d[1]}</td><td class="n">${d[2]}</td><td class="n">${(d[2]/total*100).toFixed(0)} %</td><td class="n">${(c/total*100).toFixed(0)} %</td></tr>`});
+document.getElementById('tbl').insertAdjacentHTML('beforeend',t);
+// heatmap
+const hm=[["L",15,7],["M",6,8],["R",9,6]];let h='<div></div><div class="h">Cavita 1 ●</div><div class="h">Cavita 2 ●●</div><div class="h">Spolu</div>';
+hm.forEach(r=>{h+=`<div class="r">Sekcia ${r[0]}</div>`;[r[1],r[2]].forEach(v=>{const a=.15+.85*v/15;h+=`<div class="cell" style="background:hsl(158.1 64.4% 51.6% / ${a.toFixed(2)});color:${a>.6?'hsl(0 0% 10%)':'var(--fg)'}">${v}</div>`});h+=`<div class="tot">${r[1]+r[2]}</div>`});
+document.getElementById('hm').innerHTML=h;
+</script>
+</body>
+</html>
