@@ -10,7 +10,7 @@
 	import { navigating, page } from '$app/state';
 	import { onMount, tick, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { DatabaseArrowDownIcon, Group, Plus, X } from '@lucide/svelte';
+	import { ChevronRight, DatabaseArrowDownIcon, Group, Plus, X } from '@lucide/svelte';
 	import HelpTooltip from '@/components/atoms/HelpTooltip.svelte';
 	import NewGroupTable from '@/components/organism/Tables/NewGroupTable.svelte';
 	import Pagination from '@/components/molecules/Pagination.svelte';
@@ -90,16 +90,20 @@
 		)
 	);
 	let searchPickText = $derived(
-		isSearching
-			? 'Searching...'
-			: searchError
-				? searchError
-				: !hasSearched
-					? 'Search first'
-					: offeredSearchResults.length > 0
-						? `${offeredSearchResults.length} results, select part`
-						: 'No part numbers found'
+		isSearchBlocked
+			? 'Search is off'
+			: isSearching
+				? 'Searching...'
+				: searchError
+					? searchError
+					: !hasSearched
+						? 'Search first'
+						: offeredSearchResults.length > 0
+							? `${offeredSearchResults.length} results, select part`
+							: 'No part numbers found'
 	);
+	// The search section folds away after each pick so the part list stays in view.
+	let isPartSearchOpen = $state(false);
 
 	// photo
 	// `Input` has a `null` fallback for `ref`, so the bound variable must start as null (not undefined).
@@ -184,6 +188,7 @@
 	function addSearchedPart(id: string) {
 		const part = searchResults.find((result) => result.id === id);
 		searchPick = '';
+		isPartSearchOpen = false;
 		if (!part || selectedPartIds.includes(part.Material)) return;
 		const { Material, Description, Side, Project } = part;
 		if (!knownCrossParts.some((known) => known.Material === Material)) {
@@ -200,6 +205,7 @@
 		searchPick = '';
 		hasSearched = false;
 		searchError = '';
+		isPartSearchOpen = false;
 	}
 
 	function removePartSlot(index: number) {
@@ -537,50 +543,58 @@
 					>
 
 					<!-- Part numbers of other projects (e.g. universal clips filed under one project only) -->
-					<section class="flex flex-col gap-2 mt-4">
-						<Label for="part-search" class="text-sm md:text-lg"
-							>Part number of another project</Label
+					<details bind:open={isPartSearchOpen} class="group mt-4">
+						<summary
+							class="flex items-center gap-2 cursor-pointer list-none text-sm md:text-lg [&::-webkit-details-marker]:hidden"
 						>
-						<div class="flex gap-2 items-center">
-							<Input
-								type="text"
-								id="part-search"
-								bind:value={searchQuery}
-								placeholder="Part number or description, at least 3 characters"
-								class="inputNormalize"
-								autocomplete={'off'}
-								disabled={isSearchBlocked}
-								onkeydown={(event) => {
-									// Enter would submit the whole part group form.
-									if (event.key !== 'Enter') return;
-									event.preventDefault();
-									searchOtherProjectParts();
-								}}
+							<ChevronRight
+								class="size-5 text-muted-foreground transition-transform group-open:rotate-90"
 							/>
-							<Button
-								type="button"
-								variant="outline"
-								disabled={!canSearch}
-								onclick={searchOtherProjectParts}>Search</Button
-							>
+							Part number of another project
+						</summary>
+						<div class="flex flex-col gap-2 mt-2">
+							<div class="flex gap-2 items-center">
+								<Input
+									type="text"
+									id="part-search"
+									aria-label="Part number of another project"
+									bind:value={searchQuery}
+									placeholder="Part number or description, at least 3 characters"
+									class="inputNormalize"
+									autocomplete={'off'}
+									disabled={isSearchBlocked}
+									onkeydown={(event) => {
+										// Enter would submit the whole part group form.
+										if (event.key !== 'Enter') return;
+										event.preventDefault();
+										searchOtherProjectParts();
+									}}
+								/>
+								<Button
+									type="button"
+									variant="outline"
+									disabled={!canSearch}
+									onclick={searchOtherProjectParts}>Search</Button
+								>
+							</div>
+							<Combobox
+								dataBox={offeredSearchResults}
+								bind:value={searchPick}
+								id="part-search-results"
+								width={'xl'}
+								nameLabel={'name'}
+								firstText={searchPickText}
+								emptyText="No part numbers found"
+								disabled={isSearchBlocked || offeredSearchResults.length === 0}
+								onchange={(id) => id && addSearchedPart(id)}
+							/>
+							{#if qadIdentityToSave}
+								<p class="text-sm text-chart-warning">
+									Clear the QAD identity to add part numbers of another project.
+								</p>
+							{/if}
 						</div>
-						<Combobox
-							dataBox={offeredSearchResults}
-							bind:value={searchPick}
-							id="part-search-results"
-							width={'xl'}
-							nameLabel={'name'}
-							firstText={searchPickText}
-							emptyText="No part numbers found"
-							disabled={isSearchBlocked || offeredSearchResults.length === 0}
-							onchange={(id) => id && addSearchedPart(id)}
-						/>
-						{#if qadIdentityToSave}
-							<p class="text-sm text-chart-warning">
-								Clear the QAD identity to add part numbers of another project.
-							</p>
-						{/if}
-					</section>
+					</details>
 				</article>
 
 				<!-- scrap -->
