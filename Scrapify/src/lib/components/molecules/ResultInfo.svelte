@@ -36,7 +36,9 @@
 {#if data}
 	<section class="w-full mx-auto flex relative" transition:slide>
 		{#if data?.success && data.warning}
-			<div class="w-full p-4 mb-1 bg-warning/20 backdrop-blur-2xl text-warning rounded-lg space-y-1">
+			<div
+				class="w-full p-4 mb-1 bg-warning/20 backdrop-blur-2xl text-warning rounded-lg space-y-1"
+			>
 				<p>{data.message}</p>
 				<p class="font-semibold">{data.warning}</p>
 			</div>

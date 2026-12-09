@@ -1,9 +1,5 @@
 import type { Prisma } from '@prisma/client';
-import {
-	getHiddenReason,
-	extractSideFromDmc,
-	type ScanMode
-} from '@/utils/partGroupVisibility';
+import { getHiddenReason, extractSideFromDmc, type ScanMode } from '@/utils/partGroupVisibility';
 import { extractPartNumber, findGroupsByPartNumber } from '@/utils/partLookup';
 import type { ScrapCodeTranslations } from '$lib/i18n/scrapCodeDescription';
 

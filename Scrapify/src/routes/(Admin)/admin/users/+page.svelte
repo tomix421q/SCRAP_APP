@@ -45,7 +45,6 @@
 	$effect(() => {
 		if (!modalOpen) form = null;
 	});
-
 </script>
 
 <ToNavigateBtn text="Back to admin panel" href="/admin" />

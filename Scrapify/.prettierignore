@@ -8,3 +8,7 @@ prisma/generated
 
 # Miscellaneous
 /static/
+
+# Installed agent skills
+.agents/
+skills-lock.json

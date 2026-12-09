@@ -7,7 +7,6 @@ import type { Prisma } from '@prisma/client';
 // Pomocná funkcia: rozdelí reťazec (napr. "j o j") na tokeny a spojí ich cez '%'
 // Ak hľadáte "j o j", vygeneruje "j%o%j", čo v Prisma `contains` vytvorí LIKE '%j%o%j%'
 
-
 export const load: PageServerLoad = async (event) => {
 	const description = event.url.searchParams.get('description')?.trim() ?? '';
 	const vProject = event.url.searchParams.get('vProject')?.trim() ?? '';
@@ -65,10 +64,9 @@ export const load: PageServerLoad = async (event) => {
 		const data = {
 			parts: allParts,
 			processes: allProcesses,
-	
+
 			totalPages,
-			partsCount,
-	
+			partsCount
 		};
 
 		return { data };

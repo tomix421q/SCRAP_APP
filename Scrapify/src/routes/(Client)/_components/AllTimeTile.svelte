@@ -21,11 +21,15 @@
 		<dl class="grid grid-cols-2 gap-3">
 			<div>
 				<dt class="text-sm text-muted-foreground">Parts</dt>
-				<dd class="text-2xl font-bold tabular-nums text-primary">{formatNumber(allTime.quantity)}</dd>
+				<dd class="text-2xl font-bold tabular-nums text-primary">
+					{formatNumber(allTime.quantity)}
+				</dd>
 			</div>
 			<div>
 				<dt class="text-sm text-muted-foreground">Scrap records</dt>
-				<dd class="text-2xl font-bold tabular-nums text-primary">{formatNumber(allTime.records)}</dd>
+				<dd class="text-2xl font-bold tabular-nums text-primary">
+					{formatNumber(allTime.records)}
+				</dd>
 			</div>
 		</dl>
 	</Card.Content>

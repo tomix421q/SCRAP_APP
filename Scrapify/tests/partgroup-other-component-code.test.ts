@@ -158,4 +158,3 @@ describe('cannot be main reason flag on a part group', () => {
 		expect(result).toMatchObject({ status: 400, data: { success: false } });
 	});
 });
-

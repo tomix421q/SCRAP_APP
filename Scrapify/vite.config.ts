@@ -7,7 +7,9 @@ import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vite';
 
 // Single source of truth for the app version is package.json.
-const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf-8')) as {
+const { version } = JSON.parse(
+	readFileSync(new URL('./package.json', import.meta.url), 'utf-8')
+) as {
 	version: string;
 };
 
@@ -23,7 +25,14 @@ function readChangelog(): ChangelogEntry[] {
 	try {
 		const output = execFileSync(
 			'git',
-			['log', `-n${CHANGELOG_LIMIT}`, '--no-merges', '--pretty=format:%h%x1f%aI%x1f%s', '--', ...CHANGELOG_PATHS],
+			[
+				'log',
+				`-n${CHANGELOG_LIMIT}`,
+				'--no-merges',
+				'--pretty=format:%h%x1f%aI%x1f%s',
+				'--',
+				...CHANGELOG_PATHS
+			],
 			{ encoding: 'utf-8', stdio: ['ignore', 'pipe', 'ignore'] }
 		);
 		return output

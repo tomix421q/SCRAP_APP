@@ -489,7 +489,10 @@ describe('part group invisible in rebuild', () => {
 	});
 
 	it.each([
-		['a scrap code', (manager: ScrapManager) => manager.selectScrap(MAIN_CARRIER, `R${MAIN_CARRIER}`)],
+		[
+			'a scrap code',
+			(manager: ScrapManager) => manager.selectScrap(MAIN_CARRIER, `R${MAIN_CARRIER}`)
+		],
 		[
 			'another variant',
 			(manager: ScrapManager) => {

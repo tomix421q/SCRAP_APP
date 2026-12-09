@@ -61,9 +61,7 @@
 		<!-- Confirm zone -->
 		<div
 			bind:this={confirmZone}
-			class={$currentConfirmDeleteId === id
-				? 'flex items-center bg-black rounded-lg'
-				: 'hidden'}
+			class={$currentConfirmDeleteId === id ? 'flex items-center bg-black rounded-lg' : 'hidden'}
 		>
 			<!-- <p class="mr-1">Are you sure?</p> -->
 			<Button

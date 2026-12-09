@@ -2,10 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type z from 'zod';
 import { saveQuantityScrapSchema, saveScrapSchema, translateFieldErrors } from '$lib/utils/zod';
 
-function failedFieldErrors(
-	schema: z.ZodType,
-	data: object
-): Record<string, string[] | undefined> {
+function failedFieldErrors(schema: z.ZodType, data: object): Record<string, string[] | undefined> {
 	const result = schema.safeParse(data);
 	if (result.success) throw new Error('expected validation to fail');
 	return result.error.flatten((issue) => issue.message).fieldErrors as Record<

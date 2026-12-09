@@ -49,7 +49,11 @@
 	<Dialog.Root bind:open={isPreviewOpen}>
 		<Dialog.Content class="w-auto max-w-[95vw] p-2 sm:max-w-[95vw]">
 			<Dialog.Title class="sr-only">{i18n.t('photo.alt')}</Dialog.Title>
-			<img {src} alt={i18n.t('photo.alt')} class="max-h-[90vh] max-w-full rounded-md object-contain" />
+			<img
+				{src}
+				alt={i18n.t('photo.alt')}
+				class="max-h-[90vh] max-w-full rounded-md object-contain"
+			/>
 		</Dialog.Content>
 	</Dialog.Root>
 {:else}

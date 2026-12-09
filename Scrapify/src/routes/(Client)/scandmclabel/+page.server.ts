@@ -103,7 +103,11 @@ export const actions = {
 		try {
 			// `createdBy` holds the card ID string exactly as sent when saving.
 			const history = await loadOperatorHistory(operator);
-			return { success: true, message: translate(locals.locale, 'server.historyLoaded'), ...history };
+			return {
+				success: true,
+				message: translate(locals.locale, 'server.historyLoaded'),
+				...history
+			};
 		} catch (err) {
 			console.error('Failed to load operator history:', err);
 			return fail(500, {

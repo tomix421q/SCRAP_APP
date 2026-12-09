@@ -54,8 +54,8 @@
 		<Dialog.Header>
 			<Dialog.Title class="text-primary">Scrap code translations</Dialog.Title>
 			<Dialog.Description>
-				Scrap codes used in part groups without a description in some language. SK/EN come from
-				the view: send those to whoever maintains it. NE/UK live in
+				Scrap codes used in part groups without a description in some language. SK/EN come from the
+				view: send those to whoever maintains it. NE/UK live in
 				<code>src/lib/i18n/scrapCodeDescriptions.json</code>.
 			</Dialog.Description>
 		</Dialog.Header>

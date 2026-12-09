@@ -101,7 +101,9 @@ type ScanLabelGroup = Prisma.LabelGroupGetPayload<{
 /** Same label groups with `translations` attached to every scrap code (one query for all of them). */
 export async function withScrapCodeTranslations(labelGroups: ScanLabelGroup[]) {
 	const translations = await loadScrapCodeTranslations(
-		labelGroups.flatMap((label) => label.groups.flatMap((group) => group.scrapCodes.map((sc) => sc.code)))
+		labelGroups.flatMap((label) =>
+			label.groups.flatMap((group) => group.scrapCodes.map((sc) => sc.code))
+		)
 	);
 	return labelGroups.map((label) => ({
 		...label,

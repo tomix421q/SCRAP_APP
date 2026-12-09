@@ -59,7 +59,9 @@ export function provideI18n(serverLocale: () => Locale): I18n {
 export function useI18n(): I18n {
 	const i18n = getContext<I18n | undefined>(I18N_CONTEXT);
 	if (!i18n) {
-		throw new Error('useI18n() needs provideI18n() in a parent layout (only Assembly scan is translated).');
+		throw new Error(
+			'useI18n() needs provideI18n() in a parent layout (only Assembly scan is translated).'
+		);
 	}
 	return i18n;
 }

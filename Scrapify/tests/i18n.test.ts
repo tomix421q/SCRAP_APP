@@ -20,7 +20,9 @@ describe('t', () => {
 	});
 
 	it('keeps a placeholder without a matching param', () => {
-		expect(t(dictionary, 'ambiguous', { barcode: 'A1' })).toBe('Code "A1" matches {count} projects');
+		expect(t(dictionary, 'ambiguous', { barcode: 'A1' })).toBe(
+			'Code "A1" matches {count} projects'
+		);
 	});
 
 	it('ignores params that are not in the text', () => {

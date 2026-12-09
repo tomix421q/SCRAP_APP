@@ -52,10 +52,12 @@ export function findMissingScrapCodeTranslations(
 	repoDescriptions?: RepoScrapCodeDescriptions
 ): MissingScrapCodeTranslation[] {
 	const rowsByCode = new Map<string, ScrapCodeViewRow[]>();
-	for (const row of rows) rowsByCode.set(row.Reason_Code, [...(rowsByCode.get(row.Reason_Code) ?? []), row]);
+	for (const row of rows)
+		rowsByCode.set(row.Reason_Code, [...(rowsByCode.get(row.Reason_Code) ?? []), row]);
 
 	const usagesByCode = new Map<string, ScrapCodeUsage[]>();
-	for (const usage of usages) usagesByCode.set(usage.code, [...(usagesByCode.get(usage.code) ?? []), usage]);
+	for (const usage of usages)
+		usagesByCode.set(usage.code, [...(usagesByCode.get(usage.code) ?? []), usage]);
 
 	const result: MissingScrapCodeTranslation[] = [];
 	for (const [code, codeUsages] of usagesByCode) {
@@ -79,7 +81,11 @@ export function findMissingScrapCodeTranslations(
 			codeUsages.find((usage) => !isBlank(usage.description))?.description ??
 			'';
 		const partGroups = [
-			...new Set(codeUsages.map((usage) => (usage.vProject ? `${usage.partGroup} (${usage.vProject})` : usage.partGroup)))
+			...new Set(
+				codeUsages.map((usage) =>
+					usage.vProject ? `${usage.partGroup} (${usage.vProject})` : usage.partGroup
+				)
+			)
 		].sort((a, b) => a.localeCompare(b));
 
 		result.push({
@@ -87,7 +93,8 @@ export function findMissingScrapCodeTranslations(
 			problem,
 			...(missingRepoLanguages.length > 0 ? { missingRepoLanguages } : {}),
 			description: description.trim(),
-			process: codeRows.find((row) => !isBlank(row.Reason_Process_EN))?.Reason_Process_EN?.trim() ?? '',
+			process:
+				codeRows.find((row) => !isBlank(row.Reason_Process_EN))?.Reason_Process_EN?.trim() ?? '',
 			partGroups
 		});
 	}
@@ -102,10 +109,17 @@ const PROBLEM_LABEL: Record<MissingProblem, string> = {
 };
 
 /** Plain-text report that can be pasted into an email to whoever maintains the view. */
-export function formatMissingReport(missing: MissingScrapCodeTranslation[], checkedCodes: number): string {
-	if (missing.length === 0) return `Všetkých ${checkedCodes} použitých scrap codes má popis vo všetkých jazykoch. Nič nechýba.`;
+export function formatMissingReport(
+	missing: MissingScrapCodeTranslation[],
+	checkedCodes: number
+): string {
+	if (missing.length === 0)
+		return `Všetkých ${checkedCodes} použitých scrap codes má popis vo všetkých jazykoch. Nič nechýba.`;
 
-	const lines = [`Scrap codes bez prekladu: ${missing.length} z ${checkedCodes} použitých v part groups.`, ''];
+	const lines = [
+		`Scrap codes bez prekladu: ${missing.length} z ${checkedCodes} použitých v part groups.`,
+		''
+	];
 	for (const item of missing) {
 		const problems = [
 			...(item.problem ? [PROBLEM_LABEL[item.problem]] : []),

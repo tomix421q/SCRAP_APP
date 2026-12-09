@@ -39,12 +39,8 @@
 					<Table.Row class="*:border *:truncate">
 						<Table.Cell class="">{item.Reason_Code}</Table.Cell>
 						<Table.Cell class="">{item.Reason_Code_ProcessIdent}</Table.Cell>
-						<Table.Cell title={item.Reason_Description_SK}
-							>{item.Reason_Description_SK}</Table.Cell
-						>
-						<Table.Cell title={item.Reason_Description_EN}
-							>{item.Reason_Description_EN}</Table.Cell
-						>
+						<Table.Cell title={item.Reason_Description_SK}>{item.Reason_Description_SK}</Table.Cell>
+						<Table.Cell title={item.Reason_Description_EN}>{item.Reason_Description_EN}</Table.Cell>
 						<Table.Cell title={item.Reason_Project}>{item.Reason_Project}</Table.Cell>
 
 						<Table.Cell title={item.Reason_Process_EN}>{item.Reason_Process_EN}</Table.Cell>

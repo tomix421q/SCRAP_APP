@@ -37,7 +37,9 @@
 	<Dialog.Content class="cardNormalize max-h-[85vh] flex flex-col sm:max-w-4xl">
 		<Dialog.Header>
 			<Dialog.Title class="text-primary">Changelog</Dialog.Title>
-			<Dialog.Description>Version {__APP_VERSION__} · last {__APP_CHANGELOG__.length} changes</Dialog.Description>
+			<Dialog.Description
+				>Version {__APP_VERSION__} · last {__APP_CHANGELOG__.length} changes</Dialog.Description
+			>
 		</Dialog.Header>
 
 		<div class="overflow-y-auto pr-2 flex flex-col gap-4">
@@ -49,7 +51,9 @@
 					<ul class="flex flex-col gap-1">
 						{#each day.entries as entry (entry.hash)}
 							<li class="flex gap-3 text-xs {isRecent(entry) ? 'text-chart-1' : ''}">
-								<span class="text-muted-foreground tabular-nums shrink-0">{formatTime(entry.date)}</span>
+								<span class="text-muted-foreground tabular-nums shrink-0"
+									>{formatTime(entry.date)}</span
+								>
 								<span>{entry.subject}</span>
 							</li>
 						{/each}

@@ -142,8 +142,7 @@
 									class="flex flex-1 min-w-0 items-center gap-2 h-9 rounded-md border border-dashed border-border bg-card/60 px-3 text-sm font-semibold text-muted-foreground"
 								>
 									<Ban class="size-4 shrink-0 text-warning" />
-									<span class="min-w-0 wrap-break-word">{i18n.t('row.cannotBeMainReason')}</span
-									>
+									<span class="min-w-0 wrap-break-word">{i18n.t('row.cannotBeMainReason')}</span>
 								</div>
 							{:else}
 								<!--  -->

@@ -33,9 +33,7 @@ describe('parseTrendSelection', () => {
 		'project:PRJ1',
 		'12'
 	])('rejects %j with a 400 error', (value) => {
-		expect(() => parseTrendSelection(value)).toThrowError(
-			expect.objectContaining({ status: 400 })
-		);
+		expect(() => parseTrendSelection(value)).toThrowError(expect.objectContaining({ status: 400 }));
 	});
 
 	it('round-trips through formatTrendSelection', () => {

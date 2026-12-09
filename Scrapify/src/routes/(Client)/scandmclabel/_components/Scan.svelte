@@ -254,11 +254,8 @@
 								class="size-6 {!barcodeValue ? 'animate-move duration-500' : ''}"
 							/></Button
 						>
-						<Button
-							type="submit"
-							class="absolute -top-2 right-17"
-							variant="default"
-							size="icon"><SendHorizontalIcon class="size-6" /></Button
+						<Button type="submit" class="absolute -top-2 right-17" variant="default" size="icon"
+							><SendHorizontalIcon class="size-6" /></Button
 						>
 					</div>
 				</section>
@@ -268,7 +265,8 @@
 					<div class="flex flex-wrap justify-center gap-2 md:gap-4 *:text-lg *:font-bold">
 						<Button
 							size="lg"
-							class="bg-chart-warning! text-background! hover:bg-chart-warning/90! {scrapManager.mode === 'rebuild'
+							class="bg-chart-warning! text-background! hover:bg-chart-warning/90! {scrapManager.mode ===
+							'rebuild'
 								? 'ring-2 ring-foreground'
 								: ''}"
 							onclick={() => {
@@ -277,12 +275,12 @@
 							disabled={!scrapManager.scanData ||
 								!$operatorCardId ||
 								scrapManager.mode === 'qntScrap' ||
-								Boolean(scrapManager.existingRebuild)}
-							><DrillIcon class="size-6" /> Re-Build</Button
+								Boolean(scrapManager.existingRebuild)}><DrillIcon class="size-6" /> Re-Build</Button
 						>
 						<Button
 							size="lg"
-							class="bg-destructive! text-destructive-foreground! hover:bg-destructive/90! {scrapManager.mode === 'scrap'
+							class="bg-destructive! text-destructive-foreground! hover:bg-destructive/90! {scrapManager.mode ===
+							'scrap'
 								? 'ring-2 ring-foreground'
 								: ''}"
 							onclick={() => {
@@ -295,7 +293,8 @@
 						<!-- Quantity scrap second row -->
 						<Button
 							size="lg"
-							class="bg-chart-2! text-foreground! hover:bg-chart-2/90! {scrapManager.mode === 'qntScrap'
+							class="bg-chart-2! text-foreground! hover:bg-chart-2/90! {scrapManager.mode ===
+							'qntScrap'
 								? 'ring-2 ring-foreground'
 								: ''} text-lg"
 							onclick={startQuantityScrap}

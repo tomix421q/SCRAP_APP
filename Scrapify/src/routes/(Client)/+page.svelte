@@ -103,11 +103,7 @@
 				{periodLabel}
 				class="xl:col-span-2"
 			/>
-			<ScanningActivityTile
-				activity={data.scanningActivity}
-				{periodLabel}
-				class="xl:col-span-2"
-			/>
+			<ScanningActivityTile activity={data.scanningActivity} {periodLabel} class="xl:col-span-2" />
 		</div>
 	</section>
 </main>

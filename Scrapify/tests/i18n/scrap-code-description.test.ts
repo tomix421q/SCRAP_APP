@@ -17,11 +17,15 @@ describe('pickScrapCodeDescription', () => {
 	});
 
 	it('falls back from NE/UK to English first, then Slovak', () => {
-		expect(pickScrapCodeDescription({ sk: 'Škrabanec', en: 'Scratch', uk: 'Подряпини' }, 'Stored', 'uk')).toBe(
-			'Подряпини'
+		expect(
+			pickScrapCodeDescription({ sk: 'Škrabanec', en: 'Scratch', uk: 'Подряпини' }, 'Stored', 'uk')
+		).toBe('Подряпини');
+		expect(pickScrapCodeDescription({ sk: 'Škrabanec', en: 'Scratch' }, 'Stored', 'ne')).toBe(
+			'Scratch'
 		);
-		expect(pickScrapCodeDescription({ sk: 'Škrabanec', en: 'Scratch' }, 'Stored', 'ne')).toBe('Scratch');
-		expect(pickScrapCodeDescription({ sk: 'Škrabanec', en: ' ' }, 'Stored', 'uk')).toBe('Škrabanec');
+		expect(pickScrapCodeDescription({ sk: 'Škrabanec', en: ' ' }, 'Stored', 'uk')).toBe(
+			'Škrabanec'
+		);
 		expect(pickScrapCodeDescription({}, 'Stored', 'ne')).toBe('Stored');
 	});
 
@@ -31,7 +35,9 @@ describe('pickScrapCodeDescription', () => {
 	});
 
 	it('treats empty and whitespace-only translations as missing', () => {
-		expect(pickScrapCodeDescription({ sk: 'Škrabanec', en: '   ' }, 'Stored', 'en')).toBe('Škrabanec');
+		expect(pickScrapCodeDescription({ sk: 'Škrabanec', en: '   ' }, 'Stored', 'en')).toBe(
+			'Škrabanec'
+		);
 		expect(pickScrapCodeDescription({ sk: '', en: '' }, 'Stored', 'en')).toBe('Stored');
 		expect(pickScrapCodeDescription({ sk: ' \t ' }, 'Stored', 'sk')).toBe('Stored');
 	});
@@ -60,7 +66,9 @@ describe('scrapCodeSearchText', () => {
 		expect(scrapCodeSearchText('S01', { sk: 'Škrabanec', en: 'Scratch' }, 'Stored', 'sk')).toBe(
 			'S01 Škrabanec Stored'
 		);
-		expect(scrapCodeSearchText('S01', { sk: 'Škrabanec' }, 'Škrabanec', 'sk')).toBe('S01 Škrabanec');
+		expect(scrapCodeSearchText('S01', { sk: 'Škrabanec' }, 'Škrabanec', 'sk')).toBe(
+			'S01 Škrabanec'
+		);
 	});
 
 	it('falls back to the stored description without duplicates', () => {

@@ -18,7 +18,9 @@ export async function handle({ event, resolve }) {
 			...opts,
 			transformPageChunk: async (input) => {
 				const html = opts?.transformPageChunk ? await opts.transformPageChunk(input) : input.html;
-				return isAssemblyScan ? (html?.replace('<html lang="en"', `<html lang="${locale}"`) ?? html) : html;
+				return isAssemblyScan
+					? (html?.replace('<html lang="en"', `<html lang="${locale}"`) ?? html)
+					: html;
 			}
 		});
 	const response = await svelteKitHandler({ event, resolve: resolveWithLang, auth, building });

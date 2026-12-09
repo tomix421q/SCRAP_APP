@@ -71,8 +71,12 @@ describe('getHiddenReason', () => {
 	it('hides groups without QAD identity in scrap and rebuild, not in quantity', () => {
 		for (const qadIdentity of [null, '', '   ']) {
 			const g = group({ qadIdentity });
-			expect(getHiddenReason(g, { mode: 'scrap', dmc: 'ABC' })).toEqual({ rule: 'missingQadIdentity' });
-			expect(getHiddenReason(g, { mode: 'rebuild', dmc: 'ABC' })).toEqual({ rule: 'missingQadIdentity' });
+			expect(getHiddenReason(g, { mode: 'scrap', dmc: 'ABC' })).toEqual({
+				rule: 'missingQadIdentity'
+			});
+			expect(getHiddenReason(g, { mode: 'rebuild', dmc: 'ABC' })).toEqual({
+				rule: 'missingQadIdentity'
+			});
 			expect(getHiddenReason(g, { mode: 'quantity', dmc: 'ABC' })).toBeNull();
 		}
 	});
@@ -102,11 +106,17 @@ describe('getHiddenReason', () => {
 
 describe('describeHiddenReason', () => {
 	it.each(['sk', 'en'] as const)('names the part group and the reason in %s', (locale) => {
-		const side = describeHiddenReason({ rule: 'hiddenInRebuildForSide', side: 'FR' }, 'Carrier', locale);
+		const side = describeHiddenReason(
+			{ rule: 'hiddenInRebuildForSide', side: 'FR' },
+			'Carrier',
+			locale
+		);
 		expect(side).toContain('Carrier');
 		expect(side).toContain('FR');
 		expect(describeHiddenReason({ rule: 'hiddenInScrap' }, 'Carrier', locale)).toContain('Carrier');
-		expect(describeHiddenReason({ rule: 'missingQadIdentity' }, 'Carrier', locale)).toContain('Carrier');
+		expect(describeHiddenReason({ rule: 'missingQadIdentity' }, 'Carrier', locale)).toContain(
+			'Carrier'
+		);
 	});
 
 	it('translates per locale', () => {

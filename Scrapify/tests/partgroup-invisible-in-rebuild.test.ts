@@ -117,9 +117,7 @@ describe('invisibleInRebuild in part group actions', () => {
 	});
 
 	it('stores the forced flags on update', async () => {
-		await actions.editGroup(
-			eventWith({ id: '7', isRebuild: 'true', invisibleInRebuild: 'true' })
-		);
+		await actions.editGroup(eventWith({ id: '7', isRebuild: 'true', invisibleInRebuild: 'true' }));
 		const data = prismaMock.partGroup.update.mock.calls[0][0].data;
 		expect(data.invisibleInRebuild).toBe(true);
 		expect(data.cannotBeMainReason).toBe(true);

@@ -15,7 +15,10 @@ vi.mock('$lib/i18n/scrapCodeDescriptions.json', () => ({
 	}
 }));
 
-import { loadScrapCodeTranslations, withScrapCodeTranslations } from '$lib/server/scrapCodeTranslations';
+import {
+	loadScrapCodeTranslations,
+	withScrapCodeTranslations
+} from '$lib/server/scrapCodeTranslations';
 
 type Row = {
 	Reason_Code: string;
@@ -62,7 +65,12 @@ describe('loadScrapCodeTranslations', () => {
 			{ Reason_Code: 'D4', Reason_Description_SK: null, Reason_Description_EN: '' }
 		]);
 		const result = await loadScrapCodeTranslations(['A1', 'B2', 'C3', 'D4']);
-		expect(result.get('A1')).toEqual({ sk: 'Škrabanec', en: 'Scratch', ne: 'खरोच', uk: 'Подряпини' });
+		expect(result.get('A1')).toEqual({
+			sk: 'Škrabanec',
+			en: 'Scratch',
+			ne: 'खरोच',
+			uk: 'Подряпини'
+		});
 		expect(result.get('B2')).toEqual({ sk: 'Prasklina' });
 		expect(result.get('B2')).not.toHaveProperty('en');
 		expect(result.get('C3')).toEqual({ en: 'Dent' });
@@ -107,7 +115,14 @@ describe('withScrapCodeTranslations', () => {
 			id: 1,
 			name: 'Label 1',
 			groups: [
-				{ id: 10, title: 'G10', scrapCodes: [{ code: 'A1', description: 'a' }, { code: 'B2', description: 'b' }] },
+				{
+					id: 10,
+					title: 'G10',
+					scrapCodes: [
+						{ code: 'A1', description: 'a' },
+						{ code: 'B2', description: 'b' }
+					]
+				},
 				{ id: 11, title: 'G11', scrapCodes: [{ code: 'X9', description: 'x' }] }
 			]
 		},

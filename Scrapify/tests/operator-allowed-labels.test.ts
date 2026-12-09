@@ -9,7 +9,10 @@ const label = (id: number, code: string, vProject: string | null) => ({ id, code
 describe('summarizeAllowedLabels', () => {
 	it('shows all masks when the operator is not restricted, whatever is selected', () => {
 		expect(
-			summarizeAllowedLabels({ hasLabelRestriction: false, allowedLabels: [label(1, 'X4', 'X540')] })
+			summarizeAllowedLabels({
+				hasLabelRestriction: false,
+				allowedLabels: [label(1, 'X4', 'X540')]
+			})
 		).toEqual(['Všetky masky']);
 	});
 

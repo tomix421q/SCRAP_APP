@@ -4,8 +4,6 @@
 	import Pagination from '../molecules/Pagination.svelte';
 	import { Prisma } from '@prisma/client';
 
-
-
 	export type ActivityLogsWithRelations = Prisma.ActivityLogsGetPayload<{
 		include: { user: true };
 	}>;

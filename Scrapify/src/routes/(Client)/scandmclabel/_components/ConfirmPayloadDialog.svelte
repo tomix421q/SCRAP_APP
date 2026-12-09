@@ -75,9 +75,7 @@
 		scrapManager.renderedPayload.filter((row) => row.isOtherComponent)
 	);
 	let totalQuantity = $derived(
-		mode === 'qntScrap'
-			? mainRows.reduce((sum, row) => sum + (row.quantity ?? 0), 0)
-			: 0
+		mode === 'qntScrap' ? mainRows.reduce((sum, row) => sum + (row.quantity ?? 0), 0) : 0
 	);
 
 	function isMainReason(row: ScrapRowState) {
@@ -133,7 +131,9 @@
 					>
 					<span>{i18n.t('confirm.title')}</span>
 				</AlertDialog.Title>
-				<AlertDialog.Description class="flex flex-wrap gap-x-8 gap-y-1 rounded-lg bg-muted/40 px-4 py-3">
+				<AlertDialog.Description
+					class="flex flex-wrap gap-x-8 gap-y-1 rounded-lg bg-muted/40 px-4 py-3"
+				>
 					{@render metaItem('Label', scrapManager.barcode, true)}
 					{#if scrapManager.scanData?.vProject}
 						{@render metaItem(i18n.t('confirm.project'), scrapManager.scanData.vProject)}
@@ -158,7 +158,9 @@
 									>
 								{/if}
 								{#if mode === 'qntScrap' && row.quantity}
-									<Badge variant="chart-2" class="tabular-nums">{row.quantity} {i18n.t('unit.pieces')}</Badge>
+									<Badge variant="chart-2" class="tabular-nums"
+										>{row.quantity} {i18n.t('unit.pieces')}</Badge
+									>
 								{/if}
 							</p>
 							{#if row.selectedScrapCode}

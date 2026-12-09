@@ -15,7 +15,9 @@
 		periodLabel: string;
 	} = $props();
 
-	const scrapShare = $derived(totals.quantity > 0 ? (totals.scrapQuantity / totals.quantity) * 100 : 0);
+	const scrapShare = $derived(
+		totals.quantity > 0 ? (totals.scrapQuantity / totals.quantity) * 100 : 0
+	);
 	// The change is shown neutrally: more parts is not judged as good or bad here.
 	const ChangeIcon = $derived(
 		totals.changePercent === null || totals.changePercent === 0
@@ -28,12 +30,16 @@
 
 <Card.Root class="cardNormalize gap-3 py-4">
 	<Card.Header class="px-4">
-		<Card.Title class="text-sm uppercase tracking-wider text-muted-foreground">Total parts</Card.Title>
+		<Card.Title class="text-sm uppercase tracking-wider text-muted-foreground"
+			>Total parts</Card.Title
+		>
 		<Card.Description>{periodLabel}</Card.Description>
 	</Card.Header>
 	<Card.Content class="flex flex-col gap-3 px-4">
 		<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-			<span class="text-4xl font-bold tabular-nums text-primary">{formatNumber(totals.quantity)}</span>
+			<span class="text-4xl font-bold tabular-nums text-primary"
+				>{formatNumber(totals.quantity)}</span
+			>
 			<span class="text-sm uppercase text-muted-foreground">parts</span>
 			{#if totals.changePercent !== null}
 				<span
@@ -49,7 +55,9 @@
 		<div
 			class="flex h-2 overflow-hidden rounded-full bg-muted"
 			role="img"
-			aria-label="Scrap {formatNumber(totals.scrapQuantity)}, rebuild {formatNumber(totals.rebuildQuantity)}"
+			aria-label="Scrap {formatNumber(totals.scrapQuantity)}, rebuild {formatNumber(
+				totals.rebuildQuantity
+			)}"
 		>
 			{#if totals.quantity > 0}
 				<div class="bg-chart-1" style:width="{scrapShare}%"></div>

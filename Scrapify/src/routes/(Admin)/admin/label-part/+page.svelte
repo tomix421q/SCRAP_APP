@@ -158,11 +158,10 @@
 						<div class="space-y-3 [&_code]:text-warning">
 							<div>
 								<p class="font-semibold text-info">Maska DMC</p>
-								<p>
-									Naskenovaný DMC sa musí zhodovať s maskou celý. Na veľkosti písmen nezáleží.
-								</p>
+								<p>Naskenovaný DMC sa musí zhodovať s maskou celý. Na veľkosti písmen nezáleží.</p>
 								<p class="mt-1">
-									<code>*</code> = 1 a viac písmen alebo číslic. Pomlčku ani medzeru nezastúpi. Na počte
+									<code>*</code> = 1 a viac písmen alebo číslic. Pomlčku ani medzeru nezastúpi. Na
+									počte
 									<code>*</code> nezáleží.
 								</p>
 								<p class="mt-1">Príklad: <code>ABC-*</code> → <code>ABC-12345</code> ✓</p>
@@ -181,9 +180,9 @@
 							<div>
 								<p class="font-semibold text-info">Quantity scrap</p>
 								<p>
-									<code>QNT-SCRAP-</code> + linka alebo projekt (napr. <code>QNT-SCRAP-540</code>) nie je
-									maska DMC. Operátor ho vyberie tlačidlom Quantity scrap a zadá množstvá pre priradené
-									skupiny dielov.
+									<code>QNT-SCRAP-</code> + linka alebo projekt (napr. <code>QNT-SCRAP-540</code>)
+									nie je maska DMC. Operátor ho vyberie tlačidlom Quantity scrap a zadá množstvá pre
+									priradené skupiny dielov.
 								</p>
 							</div>
 						</div>

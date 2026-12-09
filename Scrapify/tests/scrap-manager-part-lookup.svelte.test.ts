@@ -27,7 +27,15 @@ function groupFixture(id: number) {
 			material,
 			description: null
 		})),
-		scrapCodes: [{ id: id * 10, partGroupId: id, code: `R${id}`, description: 'Reason', isOtherComponent: false }]
+		scrapCodes: [
+			{
+				id: id * 10,
+				partGroupId: id,
+				code: `R${id}`,
+				description: 'Reason',
+				isOtherComponent: false
+			}
+		]
 	};
 }
 
@@ -36,7 +44,11 @@ function qntManager() {
 	manager.init(
 		{
 			label: 'QNT-SCRAP-X',
-			match: { id: 1, code: 'QNT-SCRAP-X', groups: [MIDDFIELD, BELTLINE, ARMREST].map(groupFixture) }
+			match: {
+				id: 1,
+				code: 'QNT-SCRAP-X',
+				groups: [MIDDFIELD, BELTLINE, ARMREST].map(groupFixture)
+			}
 		} as unknown as ScanInitPayload,
 		'QNT-SCRAP-X'
 	);

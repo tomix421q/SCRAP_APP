@@ -261,12 +261,18 @@ export const saveQuantityScrapSchema = z.object({
 			try {
 				const parsed: unknown = JSON.parse(str);
 				if (!Array.isArray(parsed)) {
-					ctx.addIssue({ code: 'custom', message: msg('validation.quantityScrapPayloadMustBeArray') });
+					ctx.addIssue({
+						code: 'custom',
+						message: msg('validation.quantityScrapPayloadMustBeArray')
+					});
 					return z.NEVER;
 				}
 				return parsed;
 			} catch {
-				ctx.addIssue({ code: 'custom', message: msg('validation.quantityScrapPayloadInvalidJson') });
+				ctx.addIssue({
+					code: 'custom',
+					message: msg('validation.quantityScrapPayloadInvalidJson')
+				});
 				return z.NEVER;
 			}
 		})

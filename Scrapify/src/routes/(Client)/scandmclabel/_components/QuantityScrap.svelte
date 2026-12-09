@@ -95,7 +95,11 @@
 			{/if}
 		</form>
 
-		<div class="grid grid-cols-1 gap-4 mx-auto w-full {GRID_COLS_CLASS[viewStore.grid.qntScrap]} {GRID_MAX_W_CLASS[viewStore.grid.qntScrap]}">
+		<div
+			class="grid grid-cols-1 gap-4 mx-auto w-full {GRID_COLS_CLASS[
+				viewStore.grid.qntScrap
+			]} {GRID_MAX_W_CLASS[viewStore.grid.qntScrap]}"
+		>
 			{#each scrapManager.displayedQntRows as row (row.groupId)}
 				{@const groupDef = scrapManager.scanData?.groups.find((g) => g.id === row.groupId)}
 				{@const isRowComplete = scrapManager.isQntRowComplete(row)}

@@ -33,7 +33,7 @@
 			aria-pressed={isActive}
 			aria-label={code.toUpperCase()}
 			class="group flex size-10 items-center justify-center rounded-lg transition-colors
-				{isActive ? 'bg-primary/15 ring-1 ring-primary/40' :'hover:bg-muted/40'}"
+				{isActive ? 'bg-primary/15 ring-1 ring-primary/40' : 'hover:bg-muted/40'}"
 		>
 			<img
 				src={flags[code].src}

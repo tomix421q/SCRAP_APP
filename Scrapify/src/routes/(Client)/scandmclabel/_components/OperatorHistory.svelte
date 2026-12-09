@@ -140,7 +140,8 @@
 		<div class="min-h-24 overflow-y-auto -mx-2 px-2">
 			{#if isLoading}
 				<p class="flex items-center justify-center gap-2 py-8 text-muted-foreground">
-					<RefreshCw class="size-5 animate-spin text-primary" /> {i18n.t('history.loading')}
+					<RefreshCw class="size-5 animate-spin text-primary" />
+					{i18n.t('history.loading')}
 				</p>
 			{:else if loadError}
 				<ResultInfo data={loadError} />

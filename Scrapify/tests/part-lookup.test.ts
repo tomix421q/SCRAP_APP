@@ -27,7 +27,10 @@ describe('extractPartNumber', () => {
 });
 
 describe('findGroupsByPartNumber', () => {
-	const middfield = { id: 1, materials: [{ material: 'MY0649539-9K21' }, { material: 'MY0649540-9K21' }] };
+	const middfield = {
+		id: 1,
+		materials: [{ material: 'MY0649539-9K21' }, { material: 'MY0649540-9K21' }]
+	};
 	const beltline = { id: 2, materials: [{ material: 'MY0700001-AA' }] };
 	const armrest = { id: 3, materials: [{ material: 'my0700001-aa' }] };
 	const groups = [middfield, beltline, armrest];

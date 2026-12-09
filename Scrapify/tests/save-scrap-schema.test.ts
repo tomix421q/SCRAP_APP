@@ -40,13 +40,21 @@ describe('saveScrapSchema other component cause', () => {
 	});
 
 	it('accepts a cause with a scrap code in both modes', () => {
-		const scrapCodeCause = { ...otherVariantCause, selectedScrapCode: 'R10', isOtherVariant: false };
+		const scrapCodeCause = {
+			...otherVariantCause,
+			selectedScrapCode: 'R10',
+			isOtherVariant: false
+		};
 		expect(parse(true, [scrapCodeCause, otherComponentRow]).success).toBe(true);
 		expect(parse(false, [scrapCodeCause, otherComponentRow]).success).toBe(true);
 	});
 
 	it('rejects a rebuild cause without a scrap code or another variant', () => {
-		const emptyCause = { ...otherVariantCause, isOtherVariant: false, replacementPartMaterial: null };
+		const emptyCause = {
+			...otherVariantCause,
+			isOtherVariant: false,
+			replacementPartMaterial: null
+		};
 		const secondRow = { ...otherVariantCause, groupId: 12, groupName: 'Beltline' };
 		expect(parse(true, [emptyCause, otherComponentRow, secondRow]).success).toBe(false);
 	});

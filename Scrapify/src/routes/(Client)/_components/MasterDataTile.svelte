@@ -15,7 +15,9 @@
 
 <Card.Root class="cardNormalize gap-3 py-4">
 	<Card.Header class="px-4">
-		<Card.Title class="text-sm uppercase tracking-wider text-muted-foreground">Master data</Card.Title>
+		<Card.Title class="text-sm uppercase tracking-wider text-muted-foreground"
+			>Master data</Card.Title
+		>
 		<Card.Description>In the system</Card.Description>
 	</Card.Header>
 	<Card.Content class="px-4">

@@ -27,7 +27,9 @@ describe('findMissingScrapCodeTranslations', () => {
 	});
 
 	it('ignores view rows that no part group uses', () => {
-		expect(findMissingScrapCodeTranslations([], [row('A1', { Reason_Description_EN: null })])).toEqual([]);
+		expect(
+			findMissingScrapCodeTranslations([], [row('A1', { Reason_Description_EN: null })])
+		).toEqual([]);
 	});
 
 	it('detects each kind of problem, treating blank strings as missing', () => {
@@ -101,11 +103,15 @@ describe('NE/UK descriptions from the repo JSON', () => {
 	});
 
 	it('reports only the language that is still missing', () => {
-		const [item] = findMissingScrapCodeTranslations(usages, [row('A1')], { A1: { ne: 'x', uk: ' ' } });
+		const [item] = findMissingScrapCodeTranslations(usages, [row('A1')], {
+			A1: { ne: 'x', uk: ' ' }
+		});
 		expect(item.missingRepoLanguages).toEqual(['uk']);
 	});
 
 	it('reports nothing when SK, EN, NE and UK are all present', () => {
-		expect(findMissingScrapCodeTranslations(usages, [row('A1')], { A1: { ne: 'x', uk: 'y' } })).toEqual([]);
+		expect(
+			findMissingScrapCodeTranslations(usages, [row('A1')], { A1: { ne: 'x', uk: 'y' } })
+		).toEqual([]);
 	});
 });

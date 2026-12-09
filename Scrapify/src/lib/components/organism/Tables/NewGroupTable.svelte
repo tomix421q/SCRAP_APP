@@ -32,7 +32,6 @@
 		const sides = PART_SIDES.filter((side) => item[`hiddenInRebuild${side}`]);
 		return sides.length > 0 ? sides.join(', ') : '–';
 	}
-
 </script>
 
 <main>
@@ -191,7 +190,11 @@
 												Also deletes {impact.scrapRecordCount} scrap
 												{impact.scrapRecordCount === 1 ? 'record' : 'records'}.
 											</p>
-											<p class={impact.unexportedCount > 0 ? 'text-destructive' : 'text-muted-foreground'}>
+											<p
+												class={impact.unexportedCount > 0
+													? 'text-destructive'
+													: 'text-muted-foreground'}
+											>
 												{impact.unexportedCount} of them not exported to QAD.
 											</p>
 										{/if}

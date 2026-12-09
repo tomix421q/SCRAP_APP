@@ -161,7 +161,9 @@
 				{:else if scrapManager.mode === 'qntScrap'}
 					{i18n.t('action.save.qntScrap')}
 				{:else}
-					{i18n.t(scrapManager.mode === 'rebuild' ? 'action.create.rebuild' : 'action.create.scrap')}
+					{i18n.t(
+						scrapManager.mode === 'rebuild' ? 'action.create.rebuild' : 'action.create.scrap'
+					)}
 				{/if}
 			</Button>
 		</aside>

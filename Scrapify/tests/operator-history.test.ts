@@ -227,8 +227,16 @@ describe('scandmclabel history action: query', () => {
 				scrapCodeTranslations
 			}))
 		).toEqual([
-			{ id: 4, scrapCodeDescription: 'Skrabanec', scrapCodeTranslations: { sk: 'Škrabanec', en: 'Scratch' } },
-			{ id: 3, scrapCodeDescription: 'Skrabanec', scrapCodeTranslations: { sk: 'Škrabanec', en: 'Scratch' } },
+			{
+				id: 4,
+				scrapCodeDescription: 'Skrabanec',
+				scrapCodeTranslations: { sk: 'Škrabanec', en: 'Scratch' }
+			},
+			{
+				id: 3,
+				scrapCodeDescription: 'Skrabanec',
+				scrapCodeTranslations: { sk: 'Škrabanec', en: 'Scratch' }
+			},
 			{ id: 2, scrapCodeDescription: 'Stored only', scrapCodeTranslations: {} },
 			{ id: 1, scrapCodeDescription: null, scrapCodeTranslations: {} }
 		]);
