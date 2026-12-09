@@ -407,14 +407,18 @@
 
 									{#if crossPart}
 										<!-- Read-only: to use another part, remove this one and add a new one. -->
-										<div
-											class="flex items-center justify-between gap-2 w-[660px] max-sm:w-full min-h-9 py-1.5 px-4 rounded-md bg-secondary text-secondary-foreground text-md"
+										<Combobox
+											dataBox={[]}
+											readonlyText={formatPartName(crossPart)}
+											id={`part-slot-${index}`}
+											width={'xl'}
 										>
-											<span class="min-w-0 flex-1">{formatPartName(crossPart)}</span>
-											<Badge variant="chart-warning" title="Project of this part number">
-												{crossPart.Project?.trim() || 'No project'}
-											</Badge>
-										</div>
+											{#snippet trailing()}
+												<Badge variant="chart-warning" title="Project of this part number">
+													{crossPart.Project?.trim() || 'No project'}
+												</Badge>
+											{/snippet}
+										</Combobox>
 									{:else}
 										<Combobox
 											dataBox={availableParts}
