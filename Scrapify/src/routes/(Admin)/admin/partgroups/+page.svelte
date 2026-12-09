@@ -1,7 +1,7 @@
 <script lang="ts">
 	import ToNavigateBtn from '@/components/atoms/ToNavigateBtn.svelte';
 	import type { PageProps } from './$types';
-	import { enhance } from '$app/forms';
+	import { deserialize, enhance } from '$app/forms';
 	import ResultInfo from '@/components/molecules/ResultInfo.svelte';
 	import Label from '@/components/ui/label/label.svelte';
 	import Combobox from '@/components/atoms/Combobox.svelte';
@@ -21,7 +21,7 @@
 	import { resizeImageToJpeg } from '@/utils/frontHelp';
 	import { PART_SIDES, type PartSide } from '@/utils/partGroupVisibility';
 	import { Badge } from '@/components/ui/badge';
-	import type { CrossProjectPart } from '@/utils/types';
+	import type { CrossProjectPart, SearchedPart } from '@/utils/types';
 	import { findCrossProjectParts } from '@/utils/crossProjectParts';
 	import { formatPartName } from '@/utils/partName';
 
@@ -58,7 +58,7 @@
 	let hiddenInRebuild = $state<Record<PartSide, boolean>>(emptyHiddenSides());
 	let qadSelectedItemType = $state('');
 
-	// Part numbers of another project (or of none), known from the edited group.
+	// Part numbers of another project (or of none), known from the edited group or picked in the search.
 	// Their slots show a read-only row instead of the project part combobox.
 	let knownCrossParts = $state<CrossProjectPart[]>([]);
 	// Re-checked against the selected project: a legacy group without a project may get one in edit.
@@ -70,6 +70,36 @@
 	let hasCrossProjectPart = $derived(selectedPartIds.some((id) => crossPartByMaterial.has(id)));
 	// A group with a cross-project part number cannot have a QAD identity (the server refuses it).
 	let qadIdentityToSave = $derived(hasCrossProjectPart ? '' : qadSelectedItemType);
+
+	// Search of part numbers in other projects
+	const SEARCH_MIN_LENGTH = 3;
+	let searchQuery = $state('');
+	let searchResults = $state<SearchedPart[]>([]);
+	let searchPick = $state('');
+	let isSearching = $state(false);
+	let hasSearched = $state(false);
+	let searchError = $state('');
+	let isSearchBlocked = $derived(qadIdentityToSave.length > 0 || !selectedVproject);
+	let canSearch = $derived(
+		!isSearchBlocked && !isSearching && searchQuery.trim().length >= SEARCH_MIN_LENGTH
+	);
+	// Part numbers the group already has are not offered again.
+	let offeredSearchResults = $derived(
+		findCrossProjectParts(searchResults, selectedVproject).filter(
+			(part) => !selectedPartIds.includes(part.Material)
+		)
+	);
+	let searchPickText = $derived(
+		isSearching
+			? 'Searching...'
+			: searchError
+				? searchError
+				: !hasSearched
+					? 'Search first'
+					: offeredSearchResults.length > 0
+						? `${offeredSearchResults.length} results, select part`
+						: 'No part numbers found'
+	);
 
 	// photo
 	// `Input` has a `null` fallback for `ref`, so the bound variable must start as null (not undefined).
@@ -119,6 +149,57 @@
 
 	function addPartSlot() {
 		partSlots.push('');
+	}
+
+	async function searchOtherProjectParts() {
+		if (!canSearch) return;
+		isSearching = true;
+		searchError = '';
+		try {
+			const body = new FormData();
+			body.set('query', searchQuery);
+			body.set('vProject', selectedVproject);
+			const response = await fetch('?/searchParts', {
+				method: 'POST',
+				body,
+				headers: { 'x-sveltekit-action': 'true' }
+			});
+			const result = deserialize(await response.text());
+			if (result.type === 'success') {
+				searchResults = (result.data as { parts?: SearchedPart[] } | undefined)?.parts ?? [];
+			} else {
+				searchResults = [];
+				searchError = 'Search failed, try again';
+			}
+		} catch {
+			searchResults = [];
+			searchError = 'Search failed, try again';
+		} finally {
+			hasSearched = true;
+			isSearching = false;
+		}
+	}
+
+	/** Adds a searched part number as a new cross-project row (fills an empty slot first). */
+	function addSearchedPart(id: string) {
+		const part = searchResults.find((result) => result.id === id);
+		searchPick = '';
+		if (!part || selectedPartIds.includes(part.Material)) return;
+		const { Material, Description, Side, Project } = part;
+		if (!knownCrossParts.some((known) => known.Material === Material)) {
+			knownCrossParts.push({ Material, Description, Side, Project });
+		}
+		const emptySlot = partSlots.findIndex((slot) => !slot.trim());
+		if (emptySlot >= 0) partSlots[emptySlot] = Material;
+		else partSlots.push(Material);
+	}
+
+	function resetPartSearch() {
+		searchQuery = '';
+		searchResults = [];
+		searchPick = '';
+		hasSearched = false;
+		searchError = '';
 	}
 
 	function removePartSlot(index: number) {
@@ -182,6 +263,7 @@
 		hiddenInRebuild = emptyHiddenSides();
 		qadSelectedItemType = '';
 		knownCrossParts = [];
+		resetPartSearch();
 		partSlots = [''];
 		scrapSlots = [''];
 		otherComponentSlotIndex = null;
@@ -231,6 +313,7 @@
 
 				// Parts / Materials
 				knownCrossParts = groups.find((group) => group.id === editData.id)?.crossProjectParts ?? [];
+				resetPartSearch();
 				partSlots =
 					editData.materials && editData.materials.length > 0
 						? editData.materials.map((p) => p.material)
@@ -452,6 +535,52 @@
 						onclick={addPartSlot}
 						class="w-full mx-auto text-chart-1 bg-chart-1/10"><Plus /> Add more parts</Button
 					>
+
+					<!-- Part numbers of other projects (e.g. universal clips filed under one project only) -->
+					<section class="flex flex-col gap-2 mt-4">
+						<Label for="part-search" class="text-sm md:text-lg"
+							>Part number of another project</Label
+						>
+						<div class="flex gap-2 items-center">
+							<Input
+								type="text"
+								id="part-search"
+								bind:value={searchQuery}
+								placeholder="Part number or description, at least 3 characters"
+								class="inputNormalize"
+								autocomplete={'off'}
+								disabled={isSearchBlocked}
+								onkeydown={(event) => {
+									// Enter would submit the whole part group form.
+									if (event.key !== 'Enter') return;
+									event.preventDefault();
+									searchOtherProjectParts();
+								}}
+							/>
+							<Button
+								type="button"
+								variant="outline"
+								disabled={!canSearch}
+								onclick={searchOtherProjectParts}>Search</Button
+							>
+						</div>
+						<Combobox
+							dataBox={offeredSearchResults}
+							bind:value={searchPick}
+							id="part-search-results"
+							width={'xl'}
+							nameLabel={'name'}
+							firstText={searchPickText}
+							emptyText="No part numbers found"
+							disabled={isSearchBlocked || offeredSearchResults.length === 0}
+							onchange={(id) => id && addSearchedPart(id)}
+						/>
+						{#if qadIdentityToSave}
+							<p class="text-sm text-chart-warning">
+								Clear the QAD identity to add part numbers of another project.
+							</p>
+						{/if}
+					</section>
 				</article>
 
 				<!-- scrap -->

@@ -86,6 +86,9 @@ export type CrossProjectPart = {
 	Project: string | null;
 };
 
+/** Row of the part search in the part group form; `name` reads `part number - description - side [project]`. */
+export type SearchedPart = CrossProjectPart & { id: string; name: string };
+
 export type LabelGroupsWithRelations = Prisma.LabelGroupGetPayload<{
 	include: {
 		groups: { include: { materials: true } };

@@ -3,7 +3,7 @@ import type { PageServerLoad } from './$types';
 import prismaClient from '@/server/prisma';
 import { partGroupSchema, type PartGroupInput, type PartGroupScrapCodeInput } from '@/utils/zod';
 import type { Prisma } from '@prisma/client';
-import type { CrossProjectPart, PartGroupDeleteImpact } from '@/utils/types';
+import type { CrossProjectPart, PartGroupDeleteImpact, SearchedPart } from '@/utils/types';
 import { hasRoleServer, toFuzzyPattern, writeToLogger } from '@/utils/serverHelp';
 import {
 	removePartGroupPhoto,
@@ -218,6 +218,8 @@ async function checkQadIdentityParts(
 }
 
 const MANAGE_ROLES = ['ADMIN', 'MODERATOR'] as const;
+const SEARCH_MIN_LENGTH = 3;
+const SEARCH_LIMIT = 50;
 const forbidden = () =>
 	fail(403, { success: false, message: 'Forbidden', error: 'You do not have permission.' });
 
@@ -473,6 +475,38 @@ export const actions = {
 				error: err.message
 			});
 		}
+	},
+	/** Finds part numbers of other projects (or of none) to add to a part group as cross-project part numbers. */
+	searchParts: async (event) => {
+		if (!(await hasRoleServer(event, MANAGE_ROLES))) return forbidden();
+		const formData = await event.request.formData();
+		const query = String(formData.get('query') ?? '').trim();
+		const vProject = String(formData.get('vProject') ?? '').trim();
+		const noParts: SearchedPart[] = [];
+		if (query.length < SEARCH_MIN_LENGTH || !vProject) {
+			return { success: true, message: '', parts: noParts };
+		}
+
+		const pattern = toFuzzyPattern(query);
+		const found = await prismaClient.vParts.findMany({
+			where: {
+				AND: [
+					{ OR: [{ Material: { contains: pattern } }, { Description: { contains: pattern } }] },
+					// SQL `<>` skips NULL, so parts without a project need their own condition.
+					{ OR: [{ Project: { not: vProject } }, { Project: null }] }
+				]
+			},
+			select: { Material: true, Description: true, Side: true, Project: true },
+			orderBy: { Material: 'asc' },
+			take: SEARCH_LIMIT
+		});
+		const parts: SearchedPart[] = found.map((part) => ({
+			id: part.Material,
+			...part,
+			name: `${formatPartName(part)} [${part.Project?.trim() || 'No project'}]`
+		}));
+		// `message` only satisfies the shared form result type; the form reads `parts` directly.
+		return { success: true, message: '', parts };
 	},
 	deleteGroup: async (event) => {
 		if (!(await hasRoleServer(event, MANAGE_ROLES))) return forbidden();
