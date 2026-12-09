@@ -396,12 +396,19 @@
 				formData.set('groupName', partGroupName);
 				formData.set('interfaceName', interfaceName);
 				formData.set('qadIdentity', qadIdentityToSave);
-				formData.set('isRebuild', JSON.stringify(isRebuild));
-				formData.set('cannotBeMainReason', JSON.stringify(isRebuild && cannotBeMainReason));
-				formData.set('hiddenInScrap', JSON.stringify(hiddenInScrap));
-				formData.set('invisibleInRebuild', JSON.stringify(isRebuild && invisibleInRebuild));
+				// Mode options are off (sent as false) while a cross-project part number is in the list;
+				// the form keeps them, so removing that part number brings them back.
+				const modeOptionsApply = !hasCrossProjectPart;
+				const rebuild = modeOptionsApply && isRebuild;
+				formData.set('isRebuild', JSON.stringify(rebuild));
+				formData.set('cannotBeMainReason', JSON.stringify(rebuild && cannotBeMainReason));
+				formData.set('hiddenInScrap', JSON.stringify(modeOptionsApply && hiddenInScrap));
+				formData.set('invisibleInRebuild', JSON.stringify(rebuild && invisibleInRebuild));
 				for (const side of PART_SIDES) {
-					formData.set(`hiddenInRebuild${side}`, JSON.stringify(hiddenInRebuild[side]));
+					formData.set(
+						`hiddenInRebuild${side}`,
+						JSON.stringify(modeOptionsApply && hiddenInRebuild[side])
+					);
 				}
 				if (photoFile) formData.set('photo', photoFile);
 				formData.set('removePhoto', JSON.stringify(removePhoto));
@@ -723,122 +730,139 @@
 			</div>
 
 			<!-- Mode options: two bordered boxes, independent of each other -->
-			<div class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
-				<fieldset class="rounded-md border-2 border-chart-warning px-3 pb-3">
-					<legend class="px-2 text-sm text-chart-warning">Re-build mode options</legend>
-					<!-- Is rebuild??? -->
-					<article
-						class="flex flex-col mt-3 justify-between w-fit lg:items-center gap-2 lg:flex-row"
-					>
-						<Label for="isrebuild" class="text-sm md:text-lg lg:w-[200px]">Rebuild group</Label>
-
-						<Checkbox
-							id="isrebuild"
-							class="size-5! ring-2 ring-primary **:size-5"
-							checked={isRebuild}
-							onCheckedChange={(val: any) => {
-								if (val) {
-									isRebuild = true;
-								} else {
-									isRebuild = false;
-									cannotBeMainReason = false;
-									invisibleInRebuild = false;
-								}
-							}}
-						/>
-					</article>
-
-					<!-- Rebuild group that can never be the main reason; only available for rebuild groups -->
-					<article
-						class="flex flex-col mt-3 justify-between w-fit lg:items-center gap-2 lg:flex-row"
-					>
-						<Label
-							for="cannotBeMainReason"
-							class="text-sm md:text-lg whitespace-nowrap lg:min-w-[200px] {isRebuild
-								? ''
-								: 'text-muted-foreground'}">Cannot be reason</Label
+			<div class="relative mt-3">
+				<div class="grid grid-cols-1 gap-3 md:grid-cols-2" inert={hasCrossProjectPart}>
+					<fieldset class="rounded-md border-2 border-chart-warning px-3 pb-3">
+						<legend class="px-2 text-sm text-chart-warning">Re-build mode options</legend>
+						<!-- Is rebuild??? -->
+						<article
+							class="flex flex-col mt-3 justify-between w-fit lg:items-center gap-2 lg:flex-row"
 						>
+							<Label for="isrebuild" class="text-sm md:text-lg lg:w-[200px]">Rebuild group</Label>
 
-						<Checkbox
-							id="cannotBeMainReason"
-							class="size-5! ring-2 ring-primary **:size-5"
-							disabled={!isRebuild || invisibleInRebuild}
-							checked={isRebuild && cannotBeMainReason}
-							onCheckedChange={(val: any) => {
-								cannotBeMainReason = Boolean(val);
-							}}
-						/>
-					</article>
+							<Checkbox
+								id="isrebuild"
+								class="size-5! ring-2 ring-primary **:size-5"
+								checked={isRebuild}
+								onCheckedChange={(val: any) => {
+									if (val) {
+										isRebuild = true;
+									} else {
+										isRebuild = false;
+										cannotBeMainReason = false;
+										invisibleInRebuild = false;
+									}
+								}}
+							/>
+						</article>
 
-					<!-- Invisible: written as other component in every rebuild with a main reason, never shown to the operator -->
-					<article
-						class="flex flex-col mt-3 justify-between w-fit lg:items-center gap-2 lg:flex-row"
-					>
-						<Label
-							for="invisibleInRebuild"
-							class="text-sm md:text-lg whitespace-nowrap lg:min-w-[200px] {isRebuild
-								? ''
-								: 'text-muted-foreground'}">Invisible</Label
+						<!-- Rebuild group that can never be the main reason; only available for rebuild groups -->
+						<article
+							class="flex flex-col mt-3 justify-between w-fit lg:items-center gap-2 lg:flex-row"
 						>
+							<Label
+								for="cannotBeMainReason"
+								class="text-sm md:text-lg whitespace-nowrap lg:min-w-[200px] {isRebuild
+									? ''
+									: 'text-muted-foreground'}">Cannot be reason</Label
+							>
 
-						<Checkbox
-							id="invisibleInRebuild"
-							class="size-5! ring-2 ring-primary **:size-5"
-							disabled={!isRebuild}
-							checked={isRebuild && invisibleInRebuild}
-							onCheckedChange={(val: any) => {
-								invisibleInRebuild = Boolean(val);
-								// Locked on while invisible; turning invisible off leaves both checked.
-								if (invisibleInRebuild) {
-									cannotBeMainReason = true;
-									hiddenInScrap = true;
-								}
-							}}
-						/>
-					</article>
+							<Checkbox
+								id="cannotBeMainReason"
+								class="size-5! ring-2 ring-primary **:size-5"
+								disabled={!isRebuild || invisibleInRebuild}
+								checked={isRebuild && cannotBeMainReason}
+								onCheckedChange={(val: any) => {
+									cannotBeMainReason = Boolean(val);
+								}}
+							/>
+						</article>
 
-					<!-- Sides (from the DMC) for which this group is hidden in rebuild mode -->
-					<article class="flex flex-col mt-3 w-fit gap-2">
-						<Label class="text-sm md:text-lg whitespace-nowrap">Hide in rebuild for:</Label>
-						<div class="flex gap-4">
-							{#each PART_SIDES as side (side)}
-								<div class="flex items-center gap-1.5">
-									<Checkbox
-										id="hiddenInRebuild{side}"
-										class="size-5! ring-2 ring-primary **:size-5"
-										checked={hiddenInRebuild[side]}
-										onCheckedChange={(val: any) => {
-											hiddenInRebuild[side] = Boolean(val);
-										}}
-									/>
-									<Label for="hiddenInRebuild{side}" class="text-sm md:text-lg">{side}</Label>
-								</div>
-							{/each}
-						</div>
-					</article>
-				</fieldset>
-
-				<fieldset class="rounded-md border-2 border-destructive px-3 pb-3">
-					<legend class="px-2 text-sm text-destructive">Scrap mode options</legend>
-					<!-- Hidden in scrap: operator does not see this group in scrap mode -->
-					<article
-						class="flex flex-col mt-3 justify-between w-fit lg:items-center gap-2 lg:flex-row"
-					>
-						<Label for="hiddenInScrap" class="text-sm md:text-lg whitespace-nowrap lg:min-w-[200px]"
-							>Hide in scrap mode</Label
+						<!-- Invisible: written as other component in every rebuild with a main reason, never shown to the operator -->
+						<article
+							class="flex flex-col mt-3 justify-between w-fit lg:items-center gap-2 lg:flex-row"
 						>
+							<Label
+								for="invisibleInRebuild"
+								class="text-sm md:text-lg whitespace-nowrap lg:min-w-[200px] {isRebuild
+									? ''
+									: 'text-muted-foreground'}">Invisible</Label
+							>
 
-						<Checkbox
-							id="hiddenInScrap"
-							class="size-5! ring-2 ring-primary **:size-5"
-							disabled={isRebuild && invisibleInRebuild}
-							checked={hiddenInScrap}
-							onCheckedChange={(val: any) => {
-								hiddenInScrap = Boolean(val);
-							}}
-						/>
-					</article>
-				</fieldset>
+							<Checkbox
+								id="invisibleInRebuild"
+								class="size-5! ring-2 ring-primary **:size-5"
+								disabled={!isRebuild}
+								checked={isRebuild && invisibleInRebuild}
+								onCheckedChange={(val: any) => {
+									invisibleInRebuild = Boolean(val);
+									// Locked on while invisible; turning invisible off leaves both checked.
+									if (invisibleInRebuild) {
+										cannotBeMainReason = true;
+										hiddenInScrap = true;
+									}
+								}}
+							/>
+						</article>
+
+						<!-- Sides (from the DMC) for which this group is hidden in rebuild mode -->
+						<article class="flex flex-col mt-3 w-fit gap-2">
+							<Label class="text-sm md:text-lg whitespace-nowrap">Hide in rebuild for:</Label>
+							<div class="flex gap-4">
+								{#each PART_SIDES as side (side)}
+									<div class="flex items-center gap-1.5">
+										<Checkbox
+											id="hiddenInRebuild{side}"
+											class="size-5! ring-2 ring-primary **:size-5"
+											checked={hiddenInRebuild[side]}
+											onCheckedChange={(val: any) => {
+												hiddenInRebuild[side] = Boolean(val);
+											}}
+										/>
+										<Label for="hiddenInRebuild{side}" class="text-sm md:text-lg">{side}</Label>
+									</div>
+								{/each}
+							</div>
+						</article>
+					</fieldset>
+
+					<fieldset class="rounded-md border-2 border-destructive px-3 pb-3">
+						<legend class="px-2 text-sm text-destructive">Scrap mode options</legend>
+						<!-- Hidden in scrap: operator does not see this group in scrap mode -->
+						<article
+							class="flex flex-col mt-3 justify-between w-fit lg:items-center gap-2 lg:flex-row"
+						>
+							<Label
+								for="hiddenInScrap"
+								class="text-sm md:text-lg whitespace-nowrap lg:min-w-[200px]"
+								>Hide in scrap mode</Label
+							>
+
+							<Checkbox
+								id="hiddenInScrap"
+								class="size-5! ring-2 ring-primary **:size-5"
+								disabled={isRebuild && invisibleInRebuild}
+								checked={hiddenInScrap}
+								onCheckedChange={(val: any) => {
+									hiddenInScrap = Boolean(val);
+								}}
+							/>
+						</article>
+					</fieldset>
+				</div>
+				{#if hasCrossProjectPart}
+					<!-- A group with a cross-project part number is shown only in quantity scrap. -->
+					<div
+						class="absolute inset-0 flex items-center justify-center rounded-md bg-background/70 p-4"
+					>
+						<p
+							class="max-w-md rounded-md border border-border bg-card px-4 py-2 text-center text-sm text-foreground shadow-sm"
+						>
+							Re-build and scrap mode options do not apply: the group has part numbers of another
+							project and is shown only in quantity scrap.
+						</p>
+					</div>
+				{/if}
 			</div>
 
 			<!--  -->
