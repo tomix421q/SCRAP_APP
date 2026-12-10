@@ -7,6 +7,7 @@ import { describeError, errorCode } from '@/utils/describeError';
 import { describeWithProject, getUserServer, requireRole, writeToLogger } from '@/utils/serverHelp';
 import { adminActionRoles, canEditItem } from '@/utils/adminAccess';
 import { createItemOwnership, isStaleWrite, loadOwnerCandidates } from '@/server/itemOwnership';
+import { listLabelProjects } from '@/server/usedProjects';
 
 export const load = (async (event) => {
 	const requestedPage = Number(event.url.searchParams.get('page') ?? '1');
@@ -29,21 +30,23 @@ export const load = (async (event) => {
 	};
 
 	try {
-		const [groups, labelGroups, labelGroupsCount, ownerCandidates] = await Promise.all([
-			prismaClient.partGroup.findMany({ where: whereGroup }),
-			prismaClient.labelGroup.findMany({
-				skip,
-				where: whereLabel,
-				take: limit,
-				orderBy: { id: 'desc' },
-				include: {
-					groups: { include: { materials: true } },
-					owner: { select: { name: true } }
-				}
-			}),
-			prismaClient.labelGroup.count({ where: whereLabel }),
-			loadOwnerCandidates(userId)
-		]);
+		const [groups, labelGroups, labelGroupsCount, ownerCandidates, usedProjects] =
+			await Promise.all([
+				prismaClient.partGroup.findMany({ where: whereGroup }),
+				prismaClient.labelGroup.findMany({
+					skip,
+					where: whereLabel,
+					take: limit,
+					orderBy: { id: 'desc' },
+					include: {
+						groups: { include: { materials: true } },
+						owner: { select: { name: true } }
+					}
+				}),
+				prismaClient.labelGroup.count({ where: whereLabel }),
+				loadOwnerCandidates(userId),
+				listLabelProjects()
+			]);
 		const totalPages = Math.ceil(labelGroupsCount / limit);
 
 		const data = {
@@ -52,6 +55,7 @@ export const load = (async (event) => {
 			labelGroupsCount,
 			userId,
 			ownerCandidates,
+			usedProjects,
 			totalPages
 		};
 		return { data };

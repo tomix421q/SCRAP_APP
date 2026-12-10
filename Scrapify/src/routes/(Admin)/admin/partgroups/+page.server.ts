@@ -13,6 +13,7 @@ import {
 } from '@/utils/serverHelp';
 import { adminActionRoles, canEditItem } from '@/utils/adminAccess';
 import { createItemOwnership, isStaleWrite, loadOwnerCandidates } from '@/server/itemOwnership';
+import { listPartGroupProjects } from '@/server/usedProjects';
 import {
 	removePartGroupPhoto,
 	stagePartGroupPhoto,
@@ -87,10 +88,11 @@ export const load = (async (event) => {
 			groupIdentity: p.P_L
 		}));
 
-		const [deleteImpacts, crossProjectParts, ownerCandidates] = await Promise.all([
+		const [deleteImpacts, crossProjectParts, ownerCandidates, usedProjects] = await Promise.all([
 			loadDeleteImpacts(groups.map((group) => group.id)),
 			loadCrossProjectParts(groups),
-			loadOwnerCandidates(userId)
+			loadOwnerCandidates(userId),
+			listPartGroupProjects()
 		]);
 		const totalPages = Math.ceil(groupsCount / limit);
 		const data = {
@@ -102,6 +104,7 @@ export const load = (async (event) => {
 			groupsCount: groupsCount,
 			userId,
 			ownerCandidates,
+			usedProjects,
 			parts: formattedParts,
 			scrapCodes,
 			totalPages

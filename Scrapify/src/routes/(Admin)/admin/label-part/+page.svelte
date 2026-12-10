@@ -20,11 +20,11 @@
 	import OwnerBadge from '@/components/molecules/OwnerBadge.svelte';
 	import { canChangeOwners } from '@/utils/adminAccess';
 	import { ROLES } from '@/utils/types';
+	import { usedValueItems } from '@/utils/usedValueItems';
 
 	let { data, form }: PageProps = $props();
-	let { groups, labelGroups, labelGroupsCount, totalPages, userId, ownerCandidates } = $derived(
-		data.data
-	);
+	let { groups, labelGroups, labelGroupsCount, totalPages, userId, ownerCandidates, usedProjects } =
+		$derived(data.data);
 	let { vProjects, role } = $derived(data);
 	// Who is looking at the list; the table decides from it which owner / lock buttons to show.
 	let actor = $derived.by(() => {
@@ -83,6 +83,8 @@
 			name: p
 		}))
 	);
+	// The form offers every project (a new one has no labels yet); the list filter only the used ones.
+	let usedProjectItems = $derived(usedValueItems(usedProjects, selectedVproject));
 
 	//
 	// efect
@@ -360,8 +362,29 @@
 	<section class="z-50">
 		<LabelGroupsTable {labelGroups} {labelGroupsCount} {actor} headerText="Label groups">
 			{#snippet filters()}
+				<!-- List filter: project (shared with the form, so locked while editing) -->
 				<div class="flex items-center gap-1">
 					<MineFilter />
+					<Combobox
+						dataBox={usedProjectItems}
+						bind:value={selectedVproject}
+						disabled={idEditLabel !== undefined}
+						width="xs"
+						firstText="All projects"
+						triggerClass="w-40! min-h-8! h-8! py-0! text-xs! bg-transparent border border-border/40! hover:bg-foreground/5 shadow-none"
+					/>
+					{#if selectedVproject && idEditLabel === undefined}
+						<Button
+							type="button"
+							title="Clear project"
+							size="icon"
+							variant="ghost"
+							class="size-8 text-destructive bg-destructive/10 hover:bg-destructive/50"
+							onclick={() => (selectedVproject = '')}
+						>
+							<X />
+						</Button>
+					{/if}
 					<Button type="button" size="sm" class="h-8 text-xs" onclick={openCreateForm}>
 						<Plus class="size-4" /> New label
 					</Button>

@@ -28,15 +28,23 @@
 	import { ROLES, type CrossProjectPart, type SearchedPart } from '@/utils/types';
 	import { findCrossProjectParts } from '@/utils/crossProjectParts';
 	import { formatPartName } from '@/utils/partName';
+	import { usedValueItems } from '@/utils/usedValueItems';
 
 	function emptyHiddenSides(): Record<PartSide, boolean> {
 		return { FR: false, FL: false, RR: false, RL: false };
 	}
 
 	let { data, form }: PageProps = $props();
-	let { groups, groupsCount, parts, scrapCodes, totalPages, userId, ownerCandidates } = $derived(
-		data.data
-	);
+	let {
+		groups,
+		groupsCount,
+		parts,
+		scrapCodes,
+		totalPages,
+		userId,
+		ownerCandidates,
+		usedProjects
+	} = $derived(data.data);
 	let { vProjects, role } = $derived(data);
 	// Who is looking at the list; the table decides from it which owner / lock buttons to show.
 	let actor = $derived.by(() => {
@@ -163,6 +171,8 @@
 			name: p
 		}))
 	);
+	// The form offers every project (a new one has no groups yet); the list filter only the used ones.
+	let usedProjectItems = $derived(usedValueItems(usedProjects, selectedVproject));
 	let filteredQadItems = $derived.by(() => {
 		return QAD_COMPONENTS_TYPES.map((item) => ({
 			id: `${item.itemType}__${item.project}-${item.description}`,
@@ -1076,7 +1086,7 @@
 				<div class="flex items-center gap-1">
 					<MineFilter />
 					<Combobox
-						dataBox={projectItems}
+						dataBox={usedProjectItems}
 						bind:value={selectedVproject}
 						disabled={isProjectLocked}
 						width="xs"
