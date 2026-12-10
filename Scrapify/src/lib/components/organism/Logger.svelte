@@ -32,10 +32,17 @@
 							<span class="text-primary">{log.entityId}</span>
 						</div>
 					{/if}
+					{#if log.description}
+						<span class="text-muted-foreground text-sm truncate min-w-0" title={log.description}>
+							{log.description}
+						</span>
+					{/if}
 					<span class="tracking-tight text-sm text-chart-warning font-semibold"
 						>{dateTimmeUTCformatter(log.timestamp)}</span
 					>
 				</div>
+			{:else}
+				<p class="py-6 text-center text-muted-foreground">No logs found</p>
 			{/each}
 		</div>
 	</section>

@@ -1,20 +1,31 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import * as Table from '@/components/ui/table';
 	import type { LabelGroupsWithRelations } from '@/utils/types';
 	import * as HoverCard from '$lib/components/ui/hover-card/index.js';
 	import { Info, SquarePenIcon } from '@lucide/svelte';
 	import EditDeleteBtns from '../../molecules/DeleteBtn.svelte';
+	import ItemOwnershipActions from '../../molecules/ItemOwnershipActions.svelte';
+	import LockedItemName from '../../molecules/LockedItemName.svelte';
 	import Button from '@/components/ui/button/button.svelte';
 	import { editLabelGroupsData } from '@/stores/stores';
+	import type { ItemActor } from '@/utils/adminAccess';
+	import { ownedItemTitle } from '@/utils/ownershipLabels';
 
 	let {
 		labelGroups,
 		headerText,
-		labelGroupsCount
+		labelGroupsCount,
+		actor,
+		filters
 	}: {
-		labelGroups: LabelGroupsWithRelations[];
+		labelGroups: (LabelGroupsWithRelations & { owner: { name: string } | null })[];
 		headerText?: string;
 		labelGroupsCount?: number;
+		/** The signed-in user; owner and lock buttons depend on it. */
+		actor: ItemActor | null;
+		/** Optional compact filter controls rendered in the header row. */
+		filters?: Snippet;
 	} = $props();
 
 	function handleEditLabelGroup(item: LabelGroupsWithRelations) {
@@ -26,12 +37,13 @@
 
 <main>
 	<div class="text-sm my-10 listNormalize">
-		<div class="mb-2 space-y-2 md:flex w-full justify-between">
+		<div class="mb-2 space-y-2 md:flex w-full items-center justify-between gap-4">
 			<p class=" tracking-widest space-x-1">
 				<span>Total: </span><span class="font-bold text-chart-3 text-xl"
 					>{labelGroupsCount ? labelGroupsCount : '0'}</span
 				>
 			</p>
+			{@render filters?.()}
 			<h2 class="lg:text-lg tracking-widest font-bold">{headerText}</h2>
 		</div>
 		<Table.Root class="lg:table-fixed w-full">
@@ -41,14 +53,16 @@
 					<Table.Head class="min-w-20 max-w-30">DMC</Table.Head>
 					<Table.Head class="min-w-20 max-w-30">Groups</Table.Head>
 					<Table.Head class="min-w-20 max-w-30">Project</Table.Head>
-					<Table.Head class="text-end">Actions</Table.Head>
+					<Table.Head class="w-32 text-end">Actions</Table.Head>
 				</Table.Row>
 			</Table.Header>
 			<Table.Body>
 				{#each labelGroups as item (item.id)}
 					<Table.Row class="*:border *:truncate">
 						<Table.Cell class="">{item.id}</Table.Cell>
-						<Table.Cell class="" title={item.code}>{item.code}</Table.Cell>
+						<Table.Cell class="" title={ownedItemTitle(item, item.code)}>
+							<LockedItemName {item} name={item.code} />
+						</Table.Cell>
 
 						<!--  -->
 						<!-- Groups -->
@@ -92,17 +106,25 @@
 						<Table.Cell class="">{item.vProject}</Table.Cell>
 
 						<Table.Cell class="">
-							<div class="flex justify-end gap-2">
-								<Button
-									onclick={() => handleEditLabelGroup(item)}
-									variant="ghost"
-									size="icon"
-									title="Edit"
-									class="text-chart-warning hover:text-chart-warning"
-									><SquarePenIcon class="size-5!" /></Button
-								>
-								<EditDeleteBtns id={item.id} actionRoute={'?/deleteLabel'} />
-							</div>
+							<ItemOwnershipActions {actor} {item} manageAction="manageLabels">
+								{#snippet manage()}
+									<Button
+										onclick={() => handleEditLabelGroup(item)}
+										variant="ghost"
+										size="icon"
+										title="Edit"
+										class="text-chart-warning hover:text-chart-warning"
+										><SquarePenIcon class="size-5!" /></Button
+									>
+									<EditDeleteBtns id={item.id} actionRoute={'?/deleteLabel'} />
+								{/snippet}
+							</ItemOwnershipActions>
+						</Table.Cell>
+					</Table.Row>
+				{:else}
+					<Table.Row>
+						<Table.Cell colspan={5} class="py-6 text-center text-muted-foreground">
+							No labels found
 						</Table.Cell>
 					</Table.Row>
 				{/each}

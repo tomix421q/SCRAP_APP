@@ -46,7 +46,10 @@ export type LoggerActionType =
 	| 'LOGOUT'
 	| 'VIEW'
 	| 'EXPORT'
-	| 'ASSIGN';
+	| 'ASSIGN'
+	| 'LOCK'
+	| 'UNLOCK'
+	| 'OWNER_CHANGE';
 
 export type LoggerEntityType =
 	| 'Hall'

@@ -8,8 +8,15 @@ import { derived, writable, type Readable } from 'svelte/store';
 
 export const currentConfirmDeleteId = writable<number | string | undefined>(undefined);
 
-export const editPartGroupData = writable<PartGroupWithRelations | undefined>(undefined);
-export const editLabelGroupsData = writable<LabelGroupsWithRelations | undefined>(undefined);
+/** Owner name as the table row had it when Edit was clicked; a fallback when the row leaves the page. */
+type WithOwner = { owner?: { name: string } | null };
+
+export const editPartGroupData = writable<(PartGroupWithRelations & WithOwner) | undefined>(
+	undefined
+);
+export const editLabelGroupsData = writable<(LabelGroupsWithRelations & WithOwner) | undefined>(
+	undefined
+);
 
 export const isEditing: Readable<boolean> = derived(
 	[editPartGroupData, editLabelGroupsData],

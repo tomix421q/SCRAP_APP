@@ -3,22 +3,17 @@ import type { PageServerLoad } from './$types';
 import type { ResultInfoData } from '@/components/molecules/ResultInfo.svelte';
 import prismaClient from '@/server/prisma';
 import { requireRole, writeToLogger } from '@/utils/serverHelp';
-import { OPERATOR_MANAGE_ROLES } from '@/utils/adminAccess';
+import { adminActionRoles } from '@/utils/adminAccess';
 import { describeError, errorCode } from '@/utils/describeError';
 import { createOperatorSchema, updateOperatorSchema } from '@/utils/zod';
 import type { ZodError } from 'zod';
 
 const labelSelect = { id: true, code: true, vProject: true } as const;
 
-export const load = (async (event) => {
-	const page = Number(event.url.searchParams.get('page') ?? '1');
-	const limit = 50;
-	const skip = (page - 1) * limit;
-
+// Loads every operator: the page filters the full list client-side, so a page limit would hide matches.
+export const load = (async () => {
 	try {
 		const allOperatorsPromise = prismaClient.operator.findMany({
-			skip: skip,
-			take: limit,
 			orderBy: { createdAt: 'desc' },
 			include: { allowedLabels: { select: labelSelect } }
 		});
@@ -27,7 +22,7 @@ export const load = (async (event) => {
 			orderBy: [{ vProject: 'asc' }, { code: 'asc' }]
 		});
 
-		return { allOperatorsPromise, labelGroupsPromise, currentPage: page };
+		return { allOperatorsPromise, labelGroupsPromise };
 	} catch (err: unknown) {
 		throw error(500, { message: describeError(err) });
 	}
@@ -66,7 +61,7 @@ const unexpectedFailure = (err: unknown) =>
 
 export const actions: Actions = {
 	createOperator: async (event): Promise<ResultInfoData | ActionFailure<ResultInfoData>> => {
-		const access = await requireRole(event, OPERATOR_MANAGE_ROLES);
+		const access = await requireRole(event, adminActionRoles('manageOperators'));
 		if (!access.ok) return access.failure;
 
 		const formData = await event.request.formData();
@@ -82,7 +77,8 @@ export const actions: Actions = {
 				request: event.request,
 				action: 'CREATE',
 				entityType: 'Operator',
-				entityId: created.id
+				entityId: created.id,
+				description: `${created.fullName} (${created.cardId})`
 			});
 			return {
 				success: true,
@@ -94,7 +90,7 @@ export const actions: Actions = {
 		}
 	},
 	updateOperator: async (event): Promise<ResultInfoData | ActionFailure<ResultInfoData>> => {
-		const access = await requireRole(event, OPERATOR_MANAGE_ROLES);
+		const access = await requireRole(event, adminActionRoles('manageOperators'));
 		if (!access.ok) return access.failure;
 
 		const formData = await event.request.formData();
@@ -129,7 +125,8 @@ export const actions: Actions = {
 				request: event.request,
 				action: 'EDIT',
 				entityType: 'Operator',
-				entityId: updated.id
+				entityId: updated.id,
+				description: `${updated.fullName} (${updated.cardId})`
 			});
 			return {
 				success: true,
@@ -150,7 +147,7 @@ export const actions: Actions = {
 		}
 	},
 	deleteOperator: async (event): Promise<ResultInfoData | ActionFailure<ResultInfoData>> => {
-		const access = await requireRole(event, OPERATOR_MANAGE_ROLES);
+		const access = await requireRole(event, adminActionRoles('manageOperators'));
 		if (!access.ok) return access.failure;
 
 		const formData = await event.request.formData();
@@ -175,7 +172,8 @@ export const actions: Actions = {
 					request: event.request,
 					action: 'DELETE',
 					entityType: 'Operator',
-					entityId: deleteOp.id
+					entityId: deleteOp.id,
+					description: `${findOperator.fullName} (${findOperator.cardId})`
 				});
 				return {
 					success: true,

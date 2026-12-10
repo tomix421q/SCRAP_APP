@@ -4,7 +4,15 @@ import prismaClient from '@/server/prisma';
 import { partGroupSchema, type PartGroupInput, type PartGroupScrapCodeInput } from '@/utils/zod';
 import type { Prisma } from '@prisma/client';
 import type { CrossProjectPart, PartGroupDeleteImpact, SearchedPart } from '@/utils/types';
-import { hasRoleServer, toFuzzyPattern, writeToLogger } from '@/utils/serverHelp';
+import {
+	describeWithProject,
+	getUserServer,
+	requireRole,
+	toFuzzyPattern,
+	writeToLogger
+} from '@/utils/serverHelp';
+import { adminActionRoles, canEditItem } from '@/utils/adminAccess';
+import { createItemOwnership, isStaleWrite, loadOwnerCandidates } from '@/server/itemOwnership';
 import {
 	removePartGroupPhoto,
 	stagePartGroupPhoto,
@@ -19,13 +27,18 @@ export const load = (async (event) => {
 	const page = Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
 	const skip = (page - 1) * limit;
 
+	const { user } = await getUserServer({ request: event.request });
+	const userId = user?.id ?? null;
 	const filters = {
 		vProject: event.url.searchParams.get('vProject'),
-		q: toFuzzyPattern(event.url.searchParams.get('q') ?? '')
+		q: toFuzzyPattern(event.url.searchParams.get('q') ?? ''),
+		mine: event.url.searchParams.get('mine') === '1'
 	};
 	// console.log(filters);
 	const whereGroup: Prisma.PartGroupWhereInput = {
 		...(filters.vProject ? { vProject: filters.vProject } : {}),
+		// No user id is empty, so a missing session matches nothing instead of everything.
+		...(filters.mine ? { ownerId: userId ?? '' } : {}),
 		...(filters.q
 			? {
 					OR: [{ name: { contains: filters.q } }, { interfaceName: { contains: filters.q } }]
@@ -45,7 +58,7 @@ export const load = (async (event) => {
 				skip,
 				take: limit,
 				orderBy: { updatedAt: 'desc' },
-				include: { scrapCodes: true, materials: true }
+				include: { scrapCodes: true, materials: true, owner: { select: { name: true } } }
 			}),
 			// vParts
 			filters.vProject
@@ -74,9 +87,10 @@ export const load = (async (event) => {
 			groupIdentity: p.P_L
 		}));
 
-		const [deleteImpacts, crossProjectParts] = await Promise.all([
+		const [deleteImpacts, crossProjectParts, ownerCandidates] = await Promise.all([
 			loadDeleteImpacts(groups.map((group) => group.id)),
-			loadCrossProjectParts(groups)
+			loadCrossProjectParts(groups),
+			loadOwnerCandidates(userId)
 		]);
 		const totalPages = Math.ceil(groupsCount / limit);
 		const data = {
@@ -86,6 +100,8 @@ export const load = (async (event) => {
 				crossProjectParts: crossProjectParts.get(group.id) ?? []
 			})),
 			groupsCount: groupsCount,
+			userId,
+			ownerCandidates,
 			parts: formattedParts,
 			scrapCodes,
 			totalPages
@@ -217,15 +233,28 @@ async function checkQadIdentityParts(
 	});
 }
 
-const MANAGE_ROLES = ['ADMIN', 'MODERATOR'] as const;
+const ownership = createItemOwnership({
+	entityType: 'PartGroup',
+	noun: 'part group',
+	manageAction: 'managePartGroups',
+	find: async (id) => {
+		const group = await prismaClient.partGroup.findUnique({
+			where: { id },
+			select: { id: true, name: true, vProject: true, ownerId: true, isLocked: true }
+		});
+		return group && { ...group, displayName: group.name };
+	},
+	update: (where, data) => prismaClient.partGroup.update({ where, data })
+});
+const { lockedFailure, staleFailure, failedWrite } = ownership;
+
 const SEARCH_MIN_LENGTH = 3;
 const SEARCH_LIMIT = 50;
-const forbidden = () =>
-	fail(403, { success: false, message: 'Forbidden', error: 'You do not have permission.' });
 
 export const actions = {
 	createPartGroup: async (event) => {
-		if (!(await hasRoleServer(event, MANAGE_ROLES))) return forbidden();
+		const access = await requireRole(event, adminActionRoles('managePartGroups'));
+		if (!access.ok) return access.failure;
 		const formData = await event.request.formData();
 		const data = Object.fromEntries(formData);
 		const photo = formData.get('photo');
@@ -270,6 +299,7 @@ export const actions = {
 				data: {
 					name: groupName,
 					vProject,
+					ownerId: access.user.id,
 					materials: {
 						create: partNumbers.map((mat) => ({
 							material: mat
@@ -291,7 +321,8 @@ export const actions = {
 				},
 				select: {
 					id: true,
-					name: true
+					name: true,
+					vProject: true
 				}
 			});
 
@@ -307,6 +338,13 @@ export const actions = {
 				await stagedPhoto.commit();
 			}
 
+			await writeToLogger({
+				request: event.request,
+				action: 'CREATE',
+				entityType: 'PartGroup',
+				entityId: newGroup.id,
+				description: describeWithProject(newGroup.name, newGroup.vProject)
+			});
 			return {
 				success: true,
 				message: `Group with name: "${newGroup.name}" was successfull created.`
@@ -334,7 +372,8 @@ export const actions = {
 		}
 	},
 	editGroup: async (event) => {
-		if (!(await hasRoleServer(event, MANAGE_ROLES))) return forbidden();
+		const access = await requireRole(event, adminActionRoles('managePartGroups'));
+		if (!access.ok) return access.failure;
 		const formData = await event.request.formData();
 		const data = Object.fromEntries(formData);
 		const photo = formData.get('photo');
@@ -383,7 +422,7 @@ export const actions = {
 			// Labels and past scrap records point at the group by id, so a new project would move them all.
 			const existing = await prismaClient.partGroup.findUnique({
 				where: { id },
-				select: { vProject: true }
+				select: { vProject: true, ownerId: true, isLocked: true }
 			});
 			if (!existing) {
 				return fail(404, {
@@ -392,6 +431,8 @@ export const actions = {
 					error: 'Id for this item does not exist'
 				});
 			}
+			const actor = { role: access.user.role, userId: access.user.id };
+			if (!canEditItem(actor, existing)) return lockedFailure();
 			if (existing.vProject && existing.vProject !== vProject) {
 				return fail(400, {
 					success: false,
@@ -419,9 +460,7 @@ export const actions = {
 					: {};
 			const scrapCodeRecords = await getScrapCodeRecords(vProject, scrapCodes ?? []);
 			const newGroup = await prismaClient.partGroup.update({
-				where: {
-					id
-				},
+				where: { id, ownerId: existing.ownerId, isLocked: existing.isLocked },
 				data: {
 					name: groupName,
 					vProject,
@@ -449,13 +488,21 @@ export const actions = {
 				},
 				select: {
 					id: true,
-					name: true
+					name: true,
+					vProject: true
 				}
 			});
 
 			if (stagedPhoto) await stagedPhoto.commit();
 			else if (removePhoto) await removePartGroupPhoto(id);
 
+			await writeToLogger({
+				request: event.request,
+				action: 'EDIT',
+				entityType: 'PartGroup',
+				entityId: newGroup.id,
+				description: describeWithProject(newGroup.name, newGroup.vProject)
+			});
 			return {
 				success: true,
 				message: `Group with name: "${newGroup.name}" was successfull edited.`
@@ -463,6 +510,7 @@ export const actions = {
 		} catch (err: any) {
 			await stagedPhoto?.discard();
 			console.error('Create part group error:', err);
+			if (isStaleWrite(err)) return staleFailure();
 			if (err.code === 'P2002') {
 				return fail(500, {
 					success: false,
@@ -478,7 +526,8 @@ export const actions = {
 	},
 	/** Finds part numbers of other projects (or of none) to add to a part group as cross-project part numbers. */
 	searchParts: async (event) => {
-		if (!(await hasRoleServer(event, MANAGE_ROLES))) return forbidden();
+		const access = await requireRole(event, adminActionRoles('managePartGroups'));
+		if (!access.ok) return access.failure;
 		const formData = await event.request.formData();
 		const query = String(formData.get('query') ?? '').trim();
 		const vProject = String(formData.get('vProject') ?? '').trim();
@@ -509,7 +558,8 @@ export const actions = {
 		return { success: true, message: '', parts };
 	},
 	deleteGroup: async (event) => {
-		if (!(await hasRoleServer(event, MANAGE_ROLES))) return forbidden();
+		const access = await requireRole(event, adminActionRoles('managePartGroups'));
+		if (!access.ok) return access.failure;
 		const formData = await event.request.formData();
 		const id = formData.get('deleteId');
 		const numId = Number(id);
@@ -518,7 +568,12 @@ export const actions = {
 		}
 		const isExist = await prismaClient.partGroup.findUnique({
 			where: { id: numId },
-			select: { id: true, labelGroups: { select: { code: true, vProject: true } } }
+			select: {
+				id: true,
+				ownerId: true,
+				isLocked: true,
+				labelGroups: { select: { code: true, vProject: true } }
+			}
 		});
 		if (!isExist) {
 			return fail(404, {
@@ -527,6 +582,8 @@ export const actions = {
 				error: 'Id for this item does not exist'
 			});
 		}
+		const actor = { role: access.user.role, userId: access.user.id };
+		if (!canEditItem(actor, isExist)) return lockedFailure();
 		// Operators scan these labels; the group must leave them on purpose, not as a side effect.
 		if (isExist.labelGroups.length > 0) {
 			return fail(409, {
@@ -541,29 +598,32 @@ export const actions = {
 		}
 		try {
 			// Its scrap records go too (cascade); the confirmation showed how many beforehand.
-			const deleteItem = await prismaClient.partGroup.delete({ where: { id: numId } });
+			const deleteItem = await prismaClient.partGroup.delete({
+				where: { id: numId, ownerId: isExist.ownerId, isLocked: isExist.isLocked }
+			});
 			await removePartGroupPhoto(deleteItem.id).catch((err) =>
 				console.error('Remove part group photo error:', err)
 			);
 
-			writeToLogger({
+			await writeToLogger({
 				request: event.request,
 				action: 'DELETE',
 				entityType: 'PartGroup',
-				entityId: deleteItem.id
+				entityId: deleteItem.id,
+				description: describeWithProject(deleteItem.name, deleteItem.vProject)
 			});
 			return {
 				success: true,
 				message: `Successful deleted group with name: ${deleteItem.name}`
 			};
-		} catch (error: any) {
-			return fail(500, {
-				success: false,
-				message: 'Something is wrong, Please try again later.',
-				error: error.message ?? 'Unknown error'
-			});
+		} catch (error: unknown) {
+			return failedWrite(error);
 		}
-	}
+	},
+	claim: (event) => ownership.changeOwnership(event, 'claim'),
+	lock: (event) => ownership.changeOwnership(event, 'lock'),
+	unlock: (event) => ownership.changeOwnership(event, 'unlock'),
+	changeOwner: (event) => ownership.changeOwner(event)
 } satisfies Actions;
 
 async function getScrapCodeRecords(vProject: string, scrapCodeInputs: PartGroupScrapCodeInput[]) {

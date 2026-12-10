@@ -3,32 +3,46 @@ import type { PageServerLoad } from './$types';
 import { error, fail, type Actions } from '@sveltejs/kit';
 import type { Prisma } from '@prisma/client';
 import { labelGroupsSchema } from '@/utils/zod';
-import { writeToLogger } from '@/utils/serverHelp';
+import { describeError, errorCode } from '@/utils/describeError';
+import { describeWithProject, getUserServer, requireRole, writeToLogger } from '@/utils/serverHelp';
+import { adminActionRoles, canEditItem } from '@/utils/adminAccess';
+import { createItemOwnership, isStaleWrite, loadOwnerCandidates } from '@/server/itemOwnership';
 
 export const load = (async (event) => {
-	const page = Number(event.url.searchParams.get('page') ?? 1);
+	const requestedPage = Number(event.url.searchParams.get('page') ?? '1');
+	const page = Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
 	const limit = 100;
 	const skip = (page - 1) * limit;
 
+	const { user } = await getUserServer({ request: event.request });
+	const userId = user?.id ?? null;
 	const filters = {
-		projectId: event.url.searchParams.get('vProject')
+		projectId: event.url.searchParams.get('vProject'),
+		mine: event.url.searchParams.get('mine') === '1'
 	};
 	const whereGroup: Prisma.PartGroupWhereInput = {};
 	if (filters.projectId) whereGroup.vProject = filters.projectId;
+	const whereLabel: Prisma.LabelGroupWhereInput = {
+		...(filters.projectId ? { vProject: filters.projectId } : {}),
+		// No user id is empty, so a missing session matches nothing instead of everything.
+		...(filters.mine ? { ownerId: userId ?? '' } : {})
+	};
 
 	try {
-		const [groups, labelGroups, labelGroupsCount] = await Promise.all([
+		const [groups, labelGroups, labelGroupsCount, ownerCandidates] = await Promise.all([
 			prismaClient.partGroup.findMany({ where: whereGroup }),
 			prismaClient.labelGroup.findMany({
 				skip,
-				where: { vProject: filters.projectId ? filters.projectId : {} },
+				where: whereLabel,
 				take: limit,
 				orderBy: { id: 'desc' },
 				include: {
-					groups: { include: { materials: true } }
+					groups: { include: { materials: true } },
+					owner: { select: { name: true } }
 				}
 			}),
-			prismaClient.labelGroup.count()
+			prismaClient.labelGroup.count({ where: whereLabel }),
+			loadOwnerCandidates(userId)
 		]);
 		const totalPages = Math.ceil(labelGroupsCount / limit);
 
@@ -36,12 +50,14 @@ export const load = (async (event) => {
 			groups: groups,
 			labelGroups,
 			labelGroupsCount,
+			userId,
+			ownerCandidates,
 			totalPages
 		};
 		return { data };
-	} catch (err: any) {
+	} catch (err: unknown) {
 		throw error(500, {
-			message: `${err}`
+			message: describeError(err)
 		});
 	}
 }) satisfies PageServerLoad;
@@ -79,8 +95,25 @@ async function rejectGroupsOutsideProject(
 	});
 }
 
+const ownership = createItemOwnership({
+	entityType: 'LabelGroup',
+	noun: 'label',
+	manageAction: 'manageLabels',
+	find: async (id) => {
+		const label = await prismaClient.labelGroup.findUnique({
+			where: { id },
+			select: { id: true, code: true, vProject: true, ownerId: true, isLocked: true }
+		});
+		return label && { ...label, displayName: label.code };
+	},
+	update: (where, data) => prismaClient.labelGroup.update({ where, data })
+});
+const { load: loadOwnership, lockedFailure, staleFailure, failedWrite } = ownership;
+
 export const actions = {
 	createLabel: async (event) => {
+		const access = await requireRole(event, adminActionRoles('manageLabels'));
+		if (!access.ok) return access.failure;
 		// console.log((await event.request.formData()).get('groups'));
 		const data = Object.fromEntries(await event.request.formData());
 		const result = labelGroupsSchema.safeParse(data);
@@ -103,17 +136,25 @@ export const actions = {
 				data: {
 					code: labelNumber,
 					vProject,
+					ownerId: access.user.id,
 					groups: {
 						connect: groups.map((id) => ({ id }))
 					}
 				}
 			});
+			await writeToLogger({
+				request: event.request,
+				action: 'CREATE',
+				entityType: 'LabelGroup',
+				entityId: newLabel.id,
+				description: describeWithProject(newLabel.code, newLabel.vProject)
+			});
 			return {
 				success: true,
 				message: `Label group with mas code: "${newLabel.code}" was successfull created.`
 			};
-		} catch (err: any) {
-			if (err.code === 'P2002') {
+		} catch (err: unknown) {
+			if (errorCode(err) === 'P2002') {
 				return fail(400, {
 					success: false,
 					message: `This label group with this project already exist`
@@ -122,11 +163,13 @@ export const actions = {
 			return fail(500, {
 				success: false,
 				message: 'Internal server error',
-				error: err.message
+				error: describeError(err)
 			});
 		}
 	},
 	editLabel: async (event) => {
+		const access = await requireRole(event, adminActionRoles('manageLabels'));
+		if (!access.ok) return access.failure;
 		const data = Object.fromEntries(await event.request.formData());
 		const result = labelGroupsSchema.safeParse(data);
 
@@ -139,14 +182,30 @@ export const actions = {
 			});
 		}
 		const { id, vProject, labelNumber, groups } = result.data;
+		if (id === undefined) {
+			return fail(400, {
+				success: false,
+				message: 'Validation failed',
+				error: 'Missing label id.'
+			});
+		}
 		try {
+			const existing = await loadOwnership(id);
+			if (!existing) {
+				return fail(404, {
+					success: false,
+					message: 'Not found',
+					error: 'Id for this item does not exist'
+				});
+			}
+			// The label's lock governs its links to part groups; a part group's own lock never matters here.
+			const actor = { role: access.user.role, userId: access.user.id };
+			if (!canEditItem(actor, existing)) return lockedFailure();
 			const groupsRejection = await rejectGroupsOutsideProject(vProject, groups, data);
 			if (groupsRejection) return groupsRejection;
 
 			const newLabel = await prismaClient.labelGroup.update({
-				where: {
-					id
-				},
+				where: { id, ownerId: existing.ownerId, isLocked: existing.isLocked },
 				data: {
 					code: labelNumber,
 					vProject,
@@ -155,13 +214,20 @@ export const actions = {
 					}
 				}
 			});
+			await writeToLogger({
+				request: event.request,
+				action: 'EDIT',
+				entityType: 'LabelGroup',
+				entityId: newLabel.id,
+				description: describeWithProject(newLabel.code, newLabel.vProject)
+			});
 			return {
 				success: true,
 				message: `Label group with mask code: "${newLabel.code}" was successfull updated.`
 			};
-		} catch (err: any) {
-			console.log(err);
-			if (err.code === 'P2002') {
+		} catch (err: unknown) {
+			if (isStaleWrite(err)) return staleFailure();
+			if (errorCode(err) === 'P2002') {
 				return fail(400, {
 					success: false,
 					message: `This label group with this project already exist`
@@ -170,18 +236,20 @@ export const actions = {
 			return fail(500, {
 				success: false,
 				message: 'Internal server error',
-				error: err.message
+				error: describeError(err)
 			});
 		}
 	},
 	deleteLabel: async (event) => {
+		const access = await requireRole(event, adminActionRoles('manageLabels'));
+		if (!access.ok) return access.failure;
 		const formData = await event.request.formData();
 		const id = formData.get('deleteId');
 		const numId = Number(id);
 		if (!id || Number.isNaN(numId)) {
 			return fail(400, { success: false, message: 'Validation', error: 'Id not found.' });
 		}
-		const isExist = await prismaClient.labelGroup.findUnique({ where: { id: Number(id) } });
+		const isExist = await loadOwnership(numId);
 		if (!isExist) {
 			return fail(404, {
 				success: false,
@@ -189,25 +257,30 @@ export const actions = {
 				error: 'Id for this item does not exist'
 			});
 		}
+		const actor = { role: access.user.role, userId: access.user.id };
+		if (!canEditItem(actor, isExist)) return lockedFailure();
 		try {
-			const deleteItem = await prismaClient.labelGroup.delete({ where: { id: Number(id) } });
+			const deleteItem = await prismaClient.labelGroup.delete({
+				where: { id: numId, ownerId: isExist.ownerId, isLocked: isExist.isLocked }
+			});
 
-			writeToLogger({
+			await writeToLogger({
 				request: event.request,
 				action: 'DELETE',
 				entityType: 'LabelGroup',
-				entityId: deleteItem.id
+				entityId: deleteItem.id,
+				description: describeWithProject(deleteItem.code, deleteItem.vProject)
 			});
 			return {
 				success: true,
 				message: `Successful deleted label with code: ${deleteItem.code}`
 			};
-		} catch (error: any) {
-			return fail(500, {
-				success: false,
-				message: 'Something is wrong, Please try again later.',
-				error: error.message ?? 'Unknown error'
-			});
+		} catch (error: unknown) {
+			return failedWrite(error);
 		}
-	}
+	},
+	claim: (event) => ownership.changeOwnership(event, 'claim'),
+	lock: (event) => ownership.changeOwnership(event, 'lock'),
+	unlock: (event) => ownership.changeOwnership(event, 'unlock'),
+	changeOwner: (event) => ownership.changeOwner(event)
 } satisfies Actions;

@@ -1,11 +1,12 @@
 import { error, fail, type Actions } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 import prismaClient from '@/server/prisma';
-import { getUserServer, writeToLogger } from '@/utils/serverHelp';
+import { getUserServer, requireRole, writeToLogger } from '@/utils/serverHelp';
+import { adminActionRoles } from '@/utils/adminAccess';
 import { parseScrapRecordFilters } from './filters.server';
 
 const pageSize = 100;
-const deleteRoles = ['ADMIN', 'MODERATOR', 'ENGINEER'];
+const deleteRoles: readonly string[] = adminActionRoles('deleteScrapRecords');
 
 export const load = (async (event) => {
 	const requestedPage = Number(event.url.searchParams.get('page') ?? '1');
@@ -166,6 +167,9 @@ export const load = (async (event) => {
 
 export const actions: Actions = {
 	deleteScrapRecord: async (event) => {
+		const access = await requireRole(event, adminActionRoles('deleteScrapRecords'));
+		if (!access.ok) return access.failure;
+
 		const formData = await event.request.formData();
 		const rawId = formData.get('deleteId');
 		const id = typeof rawId === 'string' ? Number(rawId) : Number.NaN;
@@ -178,26 +182,7 @@ export const actions: Actions = {
 			});
 		}
 
-		const { user } = await getUserServer({ request: event.request });
-		if (!user) {
-			return fail(403, {
-				success: false,
-				message: 'Nemáš oprávnenie na vymazanie záznamu.'
-			});
-		}
-
 		try {
-			const dbUser = await prismaClient.user.findUnique({
-				where: { id: user.id },
-				select: { role: true }
-			});
-			if (!dbUser || !deleteRoles.includes(dbUser.role)) {
-				return fail(403, {
-					success: false,
-					message: 'Mazanie scrap records je povolené len pre ADMIN, MODERATOR a ENGINEER.'
-				});
-			}
-
 			const deletedRecord = await prismaClient.scrapRecord.delete({ where: { id } });
 			const logResult = await writeToLogger({
 				request: event.request,

@@ -16,8 +16,10 @@ export const load: LayoutServerLoad = async (event) => {
 		select: { role: true }
 	});
 
-	const target = resolveAdminRedirect(dbUser?.role ?? null, event.url.pathname);
+	const role = dbUser?.role ?? null;
+	const target = resolveAdminRedirect(role, event.url.pathname);
 	if (target) {
 		throw redirect(302, target);
 	}
+	return { role };
 };

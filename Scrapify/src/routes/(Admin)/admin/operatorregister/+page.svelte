@@ -3,20 +3,20 @@
 	import Label from '@/components/ui/label/label.svelte';
 	import Input from '@/components/ui/input/input.svelte';
 	import { enhance } from '$app/forms';
+	import { replaceState } from '$app/navigation';
+	import { page } from '$app/state';
 	import Button from '@/components/ui/button/button.svelte';
 	import type { PageProps } from './$types';
-	import Card from '@/components/ui/card/card.svelte';
-	import CardHeader from '@/components/ui/card/card-header.svelte';
-	import CardTitle from '@/components/ui/card/card-title.svelte';
-	import CardDescription from '@/components/ui/card/card-description.svelte';
-	import CardContent from '@/components/ui/card/card-content.svelte';
 	import ToNavigateBtn from '@/components/atoms/ToNavigateBtn.svelte';
-	import Separator from '@/components/ui/separator/separator.svelte';
 	import { dateTimmeUTCformatter } from '@/utils/index';
 	import DeleteBtn from '@/components/molecules/DeleteBtn.svelte';
 	import EditOperatorDialog from './_components/EditOperatorDialog.svelte';
 	import { summarizeAllowedLabels } from './_components/allowedLabels';
+	import { filterOperators, filterOperatorsByLabel } from './_components/operatorSearch';
+	import type { AllowedLabel } from './_components/allowedLabels';
+	import Combobox from '@/components/atoms/Combobox.svelte';
 	import { Badge } from '@/components/ui/badge';
+	import * as Table from '@/components/ui/table';
 
 	type FormDataType = {
 		fullName: string;
@@ -32,110 +32,180 @@
 	});
 
 	const listPromise = $derived(Promise.all([data.allOperatorsPromise, data.labelGroupsPromise]));
+	let query = $state(page.url.searchParams.get('q') ?? '');
+	const ALL_MASKS = 'ALL';
+	let maskFilter = $state(page.url.searchParams.get('mask') ?? ALL_MASKS);
+	/** The selected mask id, or null for "All masks" and for a `?mask=` value that names no listed mask. */
+	function selectedMaskId(labels: readonly AllowedLabel[]): number | null {
+		const id = Number(maskFilter);
+		return labels.some((label) => label.id === id) ? id : null;
+	}
+
+	function maskFilterBox(labels: readonly AllowedLabel[]) {
+		return [
+			{ id: ALL_MASKS, name: 'All masks' },
+			...labels.map((label) => ({
+				id: String(label.id),
+				name: label.vProject ? `${label.code} (${label.vProject})` : label.code
+			}))
+		];
+	}
+
+	type ListedOperator = Awaited<PageProps['data']['allOperatorsPromise']>[number];
+
+	function visibleOperators(operators: ListedOperator[], labels: readonly AllowedLabel[]) {
+		return filterOperatorsByLabel(filterOperators(operators, query), selectedMaskId(labels));
+	}
+
+	// Shallow URL update: keeps the filters shareable without re-running load functions per keystroke.
+	function syncUrl() {
+		const url = new URL(page.url);
+		if (query.trim()) url.searchParams.set('q', query);
+		else url.searchParams.delete('q');
+		if (maskFilter !== ALL_MASKS) url.searchParams.set('mask', maskFilter);
+		else url.searchParams.delete('mask');
+		replaceState(url, page.state);
+	}
+
+	function onSearchInput(event: Event) {
+		query = (event.currentTarget as HTMLInputElement).value;
+		syncUrl();
+	}
 </script>
 
 <ToNavigateBtn href="/admin" text="Back To Admin Panel" />
-<main class="flex flex-col lg:flex-auto gap-10">
-	<section class="flex">
-		<div class="w-full sm:w-lg">
-			<!--  -->
-			<form
-				action="?/createOperator"
-				method="POST"
-				class="formNormalize"
-				use:enhance={() => {
-					isSubmitting = true;
-					return async ({ update }) => {
-						await update();
-						isSubmitting = false;
-						formData = { cardId: undefined, fullName: '' };
-					};
-				}}
-			>
-				<h1 class="mx-auto mb-6 text-3xl font-semibold">Register operator</h1>
-				<div>
-					<ResultInfo data={form} />
-				</div>
-
-				<!--  -->
-				<article class="flex justify-between items-center gap-2">
-					<Label for="fullName" class="lg:text-xl">Name</Label>
+<main class="flex flex-col gap-6">
+	<section class="cardNormalize w-full max-w-3xl p-4!">
+		<form
+			action="?/createOperator"
+			method="POST"
+			class="flex flex-col gap-3"
+			use:enhance={() => {
+				isSubmitting = true;
+				return async ({ update }) => {
+					await update();
+					isSubmitting = false;
+					formData = { cardId: undefined, fullName: '' };
+				};
+			}}
+		>
+			<h1 class="text-xl font-semibold">Register operator</h1>
+			<ResultInfo data={form} />
+			<div class="flex flex-col gap-3 sm:flex-row sm:items-end">
+				<div class="flex flex-1 flex-col gap-1.5">
+					<Label for="fullName">Name</Label>
 					<Input
 						type="text"
 						name="fullName"
 						bind:value={formData.fullName}
 						placeholder="Full name"
-						class="inputNormalize max-w-[350px]"
+						class="inputNormalize"
 						id="fullName"
 						required
 					/>
-				</article>
-				<article class="flex justify-between items-center gap-2">
-					<Label for="cardId" class="lg:text-xl">Card ID</Label>
+				</div>
+				<div class="flex flex-col gap-1.5 sm:w-48">
+					<Label for="cardId">Card ID</Label>
 					<Input
 						type="number"
 						name="cardId"
 						bind:value={formData.cardId}
 						placeholder="Card number"
-						class="inputNormalize lg:max-w-[240px]"
+						class="inputNormalize"
 						id="cardId"
 						required
 					/>
-				</article>
-				<Button type="submit" class="mt-10 ">
+				</div>
+				<Button type="submit" disabled={isSubmitting}>
 					{#if isSubmitting}
 						<span>Submitting...</span>
 					{:else}
 						<span>Create new operator</span>
 					{/if}
 				</Button>
-			</form>
-		</div>
+			</div>
+		</form>
 	</section>
 
-	<!-- Operators list -->
-	<section>
+	<section class="cardNormalize flex flex-col gap-3 p-4!">
 		{#await listPromise}
-			<span>Loading...</span>
+			<span class="text-muted-foreground">Loading...</span>
 		{:then [operatorList, labelGroups]}
-			<div class="flex items-center justify-between mb-6 sm:text-3xl font-semibold">
-				<h1>Operator list</h1>
-				<div>Total : <span class="text-primary">{operatorList.length}</span></div>
+			{@const visible = visibleOperators(operatorList, labelGroups)}
+			<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+				<h2 class="flex items-baseline gap-2 text-xl font-semibold">
+					Operators
+					<span class="text-sm font-normal text-muted-foreground tabular-nums">
+						{visible.length === operatorList.length
+							? operatorList.length
+							: `${visible.length} / ${operatorList.length}`}
+					</span>
+				</h2>
+				<div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+					<Input
+						type="search"
+						value={query}
+						oninput={onSearchInput}
+						placeholder="Search name, card ID or creator"
+						aria-label="Search operators"
+						class="inputNormalize sm:w-80"
+					/>
+					<div class="sm:w-64 [&_[role=combobox]]:w-full!">
+						<Combobox
+							dataBox={maskFilterBox(labelGroups)}
+							bind:value={maskFilter}
+							id="maskFilter"
+							width="xs"
+							searchPlaceholder="Search mask ..."
+							onchange={syncUrl}
+						/>
+					</div>
+				</div>
 			</div>
 
-			<div
-				class="grid grid-cols-1 sm:grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-6 justify-center items-center"
-			>
-				{#each operatorList as operator (operator.id)}
-					<Card class="cardNormalize bg-secondary/30 w-full! sm:w-xs mx-auto">
-						<CardHeader>
-							<CardTitle
-								class="text-3xl font-bold bg-gradient-to-r from-chart-1 to-chart-3 bg-clip-text text-transparent"
-								>{operator.cardId}
-							</CardTitle>
-							<CardDescription>
-								{operator.fullName}
-							</CardDescription>
-						</CardHeader>
-						<CardContent>
-							<article class="mb-4 flex flex-wrap gap-1" aria-label="Allowed labels">
-								{#each summarizeAllowedLabels(operator) as summary (summary)}
-									<Badge variant="outline">{summary}</Badge>
-								{/each}
-							</article>
-							<Separator class="mb-4" />
-							<div class="flex flex-col text-xs text-muted-foreground">
-								<span class="text-primary!">Created by</span>
-								<span class="break-all">{operator.createdBy}</span>
-								<span>{dateTimmeUTCformatter(operator.createdAt)}</span>
-							</div>
-							<div class="mt-3 flex items-center justify-end gap-1">
-								<EditOperatorDialog {operator} labels={labelGroups} />
-								<DeleteBtn id={operator.id} actionRoute={'?/deleteOperator'} />
-							</div>
-						</CardContent>
-					</Card>
-				{/each}
+			<div>
+				<Table.Root>
+					<Table.Header>
+						<Table.Row>
+							<Table.Head class="w-1/4">Name</Table.Head>
+							<Table.Head class="w-32">Card ID</Table.Head>
+							<Table.Head>Allowed labels</Table.Head>
+							<Table.Head class="w-64">Created</Table.Head>
+							<Table.Head class="w-24"><span class="sr-only">Actions</span></Table.Head>
+						</Table.Row>
+					</Table.Header>
+					<Table.Body>
+						{#each visible as operator (operator.id)}
+							<Table.Row>
+								<Table.Cell class="font-medium">{operator.fullName}</Table.Cell>
+								<Table.Cell class="tabular-nums">{operator.cardId}</Table.Cell>
+								<Table.Cell>
+									<div class="flex flex-wrap gap-1" aria-label="Allowed labels">
+										{#each summarizeAllowedLabels(operator) as summary (summary)}
+											<Badge variant="outline">{summary}</Badge>
+										{/each}
+									</div>
+								</Table.Cell>
+								<Table.Cell class="text-xs text-muted-foreground">
+									<div class="break-all">{operator.createdBy}</div>
+									<div>{dateTimmeUTCformatter(operator.createdAt)}</div>
+								</Table.Cell>
+								<Table.Cell>
+									<div class="flex items-center justify-end gap-1">
+										<EditOperatorDialog {operator} labels={labelGroups} />
+										<DeleteBtn id={operator.id} actionRoute={'?/deleteOperator'} />
+									</div>
+								</Table.Cell>
+							</Table.Row>
+						{:else}
+							<Table.Row>
+								<Table.Cell colspan={5} class="py-6 text-center text-muted-foreground">
+									No operators found
+								</Table.Cell>
+							</Table.Row>
+						{/each}
+					</Table.Body>
+				</Table.Root>
 			</div>
 		{/await}
 	</section>

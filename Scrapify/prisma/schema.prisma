@@ -20,6 +20,8 @@ model User {
   accounts      Account[]
   userLogs      ActivityLogs[]
   sessions      Session[]
+  ownedPartGroups  PartGroup[]  @relation("PartGroupOwner")
+  ownedLabelGroups LabelGroup[] @relation("LabelGroupOwner")
 
   @@map("user")
 }
@@ -87,9 +89,13 @@ model ActivityLogs {
   action     String
   entityType String
   entityId   Int?
+  /// Human-readable item at the time of the action, e.g. "middfield (X540)"; survives deletion of the item.
+  description String?  @db.NVarChar(200)
   timestamp  DateTime  @default(dbgenerated("GETDATE()"))
-  operator   Operator? @relation(fields: [operatorId], references: [id], onDelete: Cascade)
-  user       User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  operator   Operator? @relation(fields: [operatorId], references: [id], onDelete: SetNull)
+  user       User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([timestamp])
 }
 
 model PartGroup {
@@ -110,6 +116,10 @@ model PartGroup {
   qadIdentity        String?
   vProject           String?               @db.VarChar(20)
   photoFile          String?               @db.VarChar(64)
+  /// NoAction: SetNull would give SQL Server multiple cascade paths; the app clears ownerId when deleting a user.
+  ownerId            String?
+  owner              User?                 @relation("PartGroupOwner", fields: [ownerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  isLocked           Boolean               @default(false)
   materials          PartGroupMaterial[]
   scrapCodes         PartGroupScrapCodes[]
   scrapRecords       ScrapRecord[]
@@ -118,6 +128,7 @@ model PartGroup {
   @@unique([name, vProject])
   @@index([vProject])
   @@index([name])
+  @@index([ownerId])
 }
 
 model PartGroupMaterial {
@@ -148,11 +159,16 @@ model LabelGroup {
   createdAt        DateTime    @default(dbgenerated("GETDATE()"))
   updatedAt        DateTime    @updatedAt
   vProject         String?     @db.VarChar(20)
+  /// NoAction: SetNull would give SQL Server multiple cascade paths; the app clears ownerId when deleting a user.
+  ownerId          String?
+  owner            User?       @relation("LabelGroupOwner", fields: [ownerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  isLocked         Boolean     @default(false)
   groups           PartGroup[] @relation("LabelGroupToPartGroup")
   allowedOperators Operator[]  @relation("OperatorAllowedLabels")
 
   @@unique([code, vProject])
   @@index([vProject])
+  @@index([ownerId])
 }
 
 model ScrapRecord {

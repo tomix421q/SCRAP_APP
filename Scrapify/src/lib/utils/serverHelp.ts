@@ -23,20 +23,6 @@ export async function getUserServer({ request }: { request: Request }) {
 	return { user: session?.user ?? null, session: session?.session ?? null };
 }
 
-/**
- * True when the current session belongs to a user whose DB role is one of `roles`.
- * Form actions are plain POST endpoints, so they cannot rely on a layout `load` guard.
- */
-export async function hasRoleServer({ request }: { request: Request }, roles: readonly Role[]) {
-	const { user } = await getUserServer({ request });
-	if (!user) return false;
-	const dbUser = await prismaClient.user.findUnique({
-		where: { id: user.id },
-		select: { role: true }
-	});
-	return dbUser !== null && roles.includes(dbUser.role as Role);
-}
-
 export type RoleGuardResult<R extends Role> =
 	| { ok: true; user: { id: string; email: string; name: string; role: R } }
 	| { ok: false; failure: ActionFailure<ResultInfoData> };
@@ -85,39 +71,47 @@ export async function requireRole<const R extends Role>(
 	return { ok: true, user: { ...dbUser, role: dbUser.role } };
 }
 
+const LOG_DESCRIPTION_MAX = 200;
+
+/** Cuts to the column length without splitting a surrogate pair. */
+function truncateDescription(text: string): string {
+	if (text.length <= LOG_DESCRIPTION_MAX) return text;
+	const lastCode = text.charCodeAt(LOG_DESCRIPTION_MAX - 1);
+	const isHighSurrogate = lastCode >= 0xd800 && lastCode <= 0xdbff;
+	return text.slice(0, isHighSurrogate ? LOG_DESCRIPTION_MAX - 1 : LOG_DESCRIPTION_MAX);
+}
+
+/** "name (project)", or just the name when the project is missing. */
+export function describeWithProject(name: string, vProject: string | null | undefined): string {
+	return vProject ? `${name} (${vProject})` : name;
+}
+
 export async function writeToLogger({
 	request,
 	action,
 	entityType,
-	entityId
+	entityId,
+	description
 }: {
 	request: Request;
 	action: LoggerActionType;
 	entityType: LoggerEntityType;
 	entityId?: number | undefined;
+	/** Readable item at the time of the action; truncated to the column length. */
+	description?: string | undefined;
 }) {
-	const { user } = await getUserServer({ request });
-
+	// Never throws: a logging failure (including the session lookup) must not fail the logged action.
 	try {
-		if (user) {
-			await prismaClient.activityLogs.create({
-				data: {
-					userId: user.id,
-					action: action as LoggerActionType,
-					entityType: entityType as LoggerEntityType,
-					entityId: entityId
-				}
-			});
-		} else {
-			await prismaClient.activityLogs.create({
-				data: {
-					userId: 'Operator',
-					action: action as LoggerActionType,
-					entityType: entityType as LoggerEntityType,
-					entityId: entityId
-				}
-			});
-		}
+		const { user } = await getUserServer({ request });
+		await prismaClient.activityLogs.create({
+			data: {
+				userId: user ? user.id : 'Operator',
+				action,
+				entityType,
+				entityId,
+				...(description ? { description: truncateDescription(description) } : {})
+			}
+		});
 	} catch (err: unknown) {
 		return {
 			success: false,

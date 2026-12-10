@@ -15,15 +15,29 @@
 	import Pagination from '@/components/molecules/Pagination.svelte';
 	import { currentConfirmDeleteId, editLabelGroupsData } from '@/stores/stores';
 	import HelpTooltip from '@/components/atoms/HelpTooltip.svelte';
+	import MineFilter from '@/components/molecules/MineFilter.svelte';
+	import OwnerChangeRow from '@/components/molecules/OwnerChangeRow.svelte';
+	import OwnerBadge from '@/components/molecules/OwnerBadge.svelte';
+	import { canChangeOwners } from '@/utils/adminAccess';
+	import { ROLES } from '@/utils/types';
 
 	let { data, form }: PageProps = $props();
-	let { groups, labelGroups, labelGroupsCount, totalPages } = $derived(data.data);
-	let { vProjects } = $derived(data);
+	let { groups, labelGroups, labelGroupsCount, totalPages, userId, ownerCandidates } = $derived(
+		data.data
+	);
+	let { vProjects, role } = $derived(data);
+	// Who is looking at the list; the table decides from it which owner / lock buttons to show.
+	let actor = $derived.by(() => {
+		const knownRole = ROLES.find((known) => known === role);
+		return knownRole && userId ? { role: knownRole, userId } : null;
+	});
 
 	// vars
 	let idEditLabel = $state<number>();
 	let isSettingEdit = $state(false);
 	let isSubmitting = $state(false);
+	let isFormOpen = $state(false);
+	let showForm = $derived(isFormOpen || idEditLabel !== undefined);
 
 	let resetGroupCombo = $state(false);
 	let groupSlots = $state<string[]>(['']);
@@ -43,6 +57,16 @@
 		} else {
 			groupSlots.splice(index, 1);
 		}
+	}
+	/** Opens an empty create form, also when an edit was open. */
+	function openCreateForm() {
+		if (idEditLabel) clearEditForm();
+		isFormOpen = true;
+		window.scrollTo({ top: 0, behavior: 'smooth' });
+	}
+	function closeCreateForm() {
+		clearEditForm();
+		isFormOpen = false;
 	}
 	async function clearEditForm() {
 		label = '';
@@ -112,14 +136,18 @@
 		clearEditForm();
 		$currentConfirmDeleteId = undefined;
 	});
-
-	$inspect(selectedGroupsIds);
 </script>
 
 <ToNavigateBtn text="Back to admin panel" href="/admin" />
 <main class="flex flex-col lg:flex-wrap gap-10">
+	<!-- Outside the collapsible form, so save and delete results stay visible when it is closed. -->
+	<ResultInfo data={form} />
 	<!-- Form create/edit -->
-	<section class="w-full flex max-md:flex-col gap-5 justify-between lg:justify-center">
+	<section
+		class="w-full {showForm
+			? 'flex'
+			: 'hidden'} max-md:flex-col gap-5 justify-between lg:justify-center"
+	>
 		<form
 			method="POST"
 			action={idEditLabel ? '?/editLabel' : '?/createLabel'}
@@ -133,20 +161,48 @@
 						window.scrollTo({ top: 0, behavior: 'smooth' });
 						resetGroupCombo = true;
 						clearEditForm();
+						isFormOpen = false;
 					}
 
 					await update({ reset: false });
 					isSubmitting = false;
 				};
 			}}
-			class="formNormalize md:w-[840px]"
+			class="formNormalize relative md:w-[840px]"
 		>
+			<!-- Owner (edit only): read-only for most roles; MODERATOR and ADMIN change it here, apart from Save. -->
+			{#if idEditLabel && $editLabelGroupsData}
+				{@const edited = labelGroups.find((item) => item.id === idEditLabel)}
+				{@const ownerName = edited
+					? (edited.owner?.name ?? null)
+					: ($editLabelGroupsData.owner?.name ?? null)}
+				<div class="absolute top-3 right-3 lg:top-5 lg:right-5">
+					<OwnerBadge
+						{ownerName}
+						isLocked={edited?.isLocked ?? $editLabelGroupsData.isLocked}
+						editor={actor && canChangeOwners(actor.role) ? ownerEditor : undefined}
+					/>
+				</div>
+				{#snippet ownerEditor()}
+					{#if idEditLabel && $editLabelGroupsData}
+						{#key idEditLabel}
+							<OwnerChangeRow
+								itemId={idEditLabel}
+								itemName={$editLabelGroupsData.code}
+								ownerId={edited?.ownerId ?? $editLabelGroupsData.ownerId}
+								{ownerName}
+								isLocked={edited?.isLocked ?? $editLabelGroupsData.isLocked}
+								candidates={ownerCandidates}
+							/>
+						{/key}
+					{/if}
+				{/snippet}
+			{/if}
 			<h1 class="mx-auto lg:mb-5 font-semibold text-2xl flex items-center gap-2">
-				<QrCode class="size-8 stroke-info" />{idEditLabel ? 'Edit group' : 'Create new label group'}
+				<QrCode class="size-8 stroke-info" />{idEditLabel
+					? `Edit group #${idEditLabel}`
+					: 'Create new label group'}
 			</h1>
-			<div>
-				<ResultInfo data={form} />
-			</div>
 			<!-- if edit  -->
 			<input type="text" hidden name="id" bind:value={idEditLabel} />
 
@@ -283,8 +339,11 @@
 						variant="destructive"
 						onclick={() => {
 							clearEditForm();
+							isFormOpen = false;
 						}}>Close Edit</Button
 					>
+				{:else}
+					<Button type="button" variant="secondary" onclick={closeCreateForm}>Cancel</Button>
 				{/if}
 				<Button type="submit" disabled={isSubmitting}>
 					{#if isSubmitting}
@@ -299,7 +358,16 @@
 
 	<!-- List label groups -->
 	<section class="z-50">
-		<LabelGroupsTable {labelGroups} {labelGroupsCount} headerText="Label groups" />
+		<LabelGroupsTable {labelGroups} {labelGroupsCount} {actor} headerText="Label groups">
+			{#snippet filters()}
+				<div class="flex items-center gap-1">
+					<MineFilter />
+					<Button type="button" size="sm" class="h-8 text-xs" onclick={openCreateForm}>
+						<Plus class="size-4" /> New label
+					</Button>
+				</div>
+			{/snippet}
+		</LabelGroupsTable>
 	</section>
 
 	<section class="z-50">

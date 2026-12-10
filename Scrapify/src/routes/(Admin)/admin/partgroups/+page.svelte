@@ -14,6 +14,10 @@
 	import HelpTooltip from '@/components/atoms/HelpTooltip.svelte';
 	import NewGroupTable from '@/components/organism/Tables/NewGroupTable.svelte';
 	import Pagination from '@/components/molecules/Pagination.svelte';
+	import MineFilter from '@/components/molecules/MineFilter.svelte';
+	import OwnerChangeRow from '@/components/molecules/OwnerChangeRow.svelte';
+	import OwnerBadge from '@/components/molecules/OwnerBadge.svelte';
+	import { canChangeOwners } from '@/utils/adminAccess';
 	import Checkbox from '@/components/ui/checkbox/checkbox.svelte';
 	import { QAD_COMPONENTS_TYPES } from '@/utils/qadComponentsTypes';
 	import { currentConfirmDeleteId, editPartGroupData } from '@/stores/stores';
@@ -21,7 +25,7 @@
 	import { resizeImageToJpeg } from '@/utils/frontHelp';
 	import { PART_SIDES, type PartSide } from '@/utils/partGroupVisibility';
 	import { Badge } from '@/components/ui/badge';
-	import type { CrossProjectPart, SearchedPart } from '@/utils/types';
+	import { ROLES, type CrossProjectPart, type SearchedPart } from '@/utils/types';
 	import { findCrossProjectParts } from '@/utils/crossProjectParts';
 	import { formatPartName } from '@/utils/partName';
 
@@ -30,12 +34,22 @@
 	}
 
 	let { data, form }: PageProps = $props();
-	let { groups, groupsCount, parts, scrapCodes, totalPages } = $derived(data.data);
-	let { vProjects } = $derived(data);
+	let { groups, groupsCount, parts, scrapCodes, totalPages, userId, ownerCandidates } = $derived(
+		data.data
+	);
+	let { vProjects, role } = $derived(data);
+	// Who is looking at the list; the table decides from it which owner / lock buttons to show.
+	let actor = $derived.by(() => {
+		const knownRole = ROLES.find((known) => known === role);
+		return knownRole && userId ? { role: knownRole, userId } : null;
+	});
 
 	// vars
 	let idEditGroup = $state<number>();
 	let isSettingEdit = $state(false);
+	// The form stays collapsed until "New part group" or a row's edit opens it; hidden, not unmounted.
+	let isFormOpen = $state(false);
+	let showForm = $derived(isFormOpen || idEditGroup !== undefined);
 	let isSubmitting = $state(false);
 
 	let resetProjectCombo = $state(false);
@@ -287,6 +301,18 @@
 		$editPartGroupData = undefined;
 	}
 
+	/** Opens an empty create form, also when an edit was open. */
+	function openCreateForm() {
+		if (idEditGroup) clearEditForm();
+		isFormOpen = true;
+		window.scrollTo({ top: 0, behavior: 'smooth' });
+	}
+
+	function closeCreateForm() {
+		clearEditForm();
+		isFormOpen = false;
+	}
+
 	// efect
 	$effect(() => {
 		if (isSettingEdit) return;
@@ -373,8 +399,14 @@
 
 <ToNavigateBtn text="Back to admin panel" href="/admin" />
 <main class="flex flex-col lg:flex-wrap gap-10">
+	<!-- Outside the collapsible form, so save and delete results stay visible when it is closed. -->
+	<ResultInfo data={form} />
 	<!-- Form create/edit -->
-	<section class="w-full flex max-md:flex-col gap-5 justify-between lg:justify-center">
+	<section
+		class="w-full {showForm
+			? 'flex'
+			: 'hidden'} max-md:flex-col gap-5 justify-between lg:justify-center"
+	>
 		<form
 			method="POST"
 			action={idEditGroup ? '?/editGroup' : '?/createPartGroup'}
@@ -416,6 +448,7 @@
 				return async ({ update, result }) => {
 					if (result?.type === 'success') {
 						clearEditForm();
+						isFormOpen = false;
 						window.scrollTo({ top: 0, behavior: 'smooth' });
 					}
 
@@ -423,16 +456,41 @@
 					isSubmitting = false;
 				};
 			}}
-			class="formNormalize"
+			class="formNormalize relative"
 		>
+			<!-- Owner (edit only): read-only for most roles; MODERATOR and ADMIN change it here, apart from Save. -->
+			{#if idEditGroup && $editPartGroupData}
+				{@const edited = groups.find((item) => item.id === idEditGroup)}
+				{@const ownerName = edited
+					? (edited.owner?.name ?? null)
+					: ($editPartGroupData.owner?.name ?? null)}
+				<div class="absolute top-3 right-3 lg:top-5 lg:right-5">
+					<OwnerBadge
+						{ownerName}
+						isLocked={edited?.isLocked ?? $editPartGroupData.isLocked}
+						editor={actor && canChangeOwners(actor.role) ? ownerEditor : undefined}
+					/>
+				</div>
+				{#snippet ownerEditor()}
+					{#if idEditGroup && $editPartGroupData}
+						{#key idEditGroup}
+							<OwnerChangeRow
+								itemId={idEditGroup}
+								itemName={$editPartGroupData.name}
+								ownerId={edited?.ownerId ?? $editPartGroupData.ownerId}
+								{ownerName}
+								isLocked={edited?.isLocked ?? $editPartGroupData.isLocked}
+								candidates={ownerCandidates}
+							/>
+						{/key}
+					{/if}
+				{/snippet}
+			{/if}
 			<h1 class="mx-auto md:mb-6 text-2xl font-semibold tracking-wider flex items-center gap-2">
 				<Group class="size-8 stroke-info" />{idEditGroup
-					? 'Edit component group'
+					? `Edit component group #${idEditGroup}`
 					: 'Create new component group'}
 			</h1>
-			<div>
-				<ResultInfo data={form} />
-			</div>
 			<!--  -->
 			<!-- if edit  -->
 			<input type="text" hidden name="id" bind:value={idEditGroup} />
@@ -992,10 +1050,12 @@
 						variant="destructive"
 						onclick={() => {
 							clearEditForm();
+							isFormOpen = false;
 							selectedVproject = '';
-							// console.log(selectedVproject);
 						}}>Close Edit</Button
 					>
+				{:else}
+					<Button type="button" variant="secondary" onclick={closeCreateForm}>Cancel</Button>
 				{/if}
 				<Button type="submit" disabled={isSubmitting}>
 					{#if isSubmitting}
@@ -1010,17 +1070,18 @@
 
 	<!-- List groups -->
 	<section class="z-50">
-		<NewGroupTable {groups} {groupsCount} headerText="Part groups">
+		<NewGroupTable {groups} {groupsCount} {actor} headerText="Part groups">
 			{#snippet filters()}
 				<!-- List filter: project (shared with the form, so locked while editing) + name search -->
 				<div class="flex items-center gap-1">
+					<MineFilter />
 					<Combobox
 						dataBox={projectItems}
 						bind:value={selectedVproject}
 						disabled={isProjectLocked}
 						width="xs"
 						firstText="All projects"
-						triggerClass="w-48! min-h-8! text-sm bg-foreground/5 backdrop-blur-sm border border-border/40! hover:bg-foreground/10 shadow-none"
+						triggerClass="w-40! min-h-8! h-8! py-0! text-xs! bg-transparent border border-border/40! hover:bg-foreground/5 shadow-none"
 					/>
 					{#if selectedVproject && !isProjectLocked}
 						<Button
@@ -1037,10 +1098,13 @@
 					<Input
 						type="search"
 						placeholder="Search name ..."
-						class="inputNormalize h-8 w-40"
+						class="inputNormalize h-8 w-40 text-xs!"
 						value={nameSearch}
 						oninput={(e) => onNameSearch(e.currentTarget.value)}
 					/>
+					<Button type="button" size="sm" class="h-8 text-xs" onclick={openCreateForm}>
+						<Plus class="size-4" /> New part group
+					</Button>
 				</div>
 			{/snippet}
 		</NewGroupTable>
