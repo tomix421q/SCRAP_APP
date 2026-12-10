@@ -141,25 +141,24 @@
 							: `${visible.length} / ${operatorList.length}`}
 					</span>
 				</h2>
-				<div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+				<div class="flex items-center gap-1">
 					<Input
 						type="search"
 						value={query}
 						oninput={onSearchInput}
-						placeholder="Search name, card ID or creator"
+						placeholder="Name, card ID or creator"
 						aria-label="Search operators"
-						class="inputNormalize sm:w-80"
+						class="inputNormalize h-8 w-60 text-xs!"
 					/>
-					<div class="sm:w-64 [&_[role=combobox]]:w-full!">
-						<Combobox
-							dataBox={maskFilterBox(labelGroups)}
-							bind:value={maskFilter}
-							id="maskFilter"
-							width="xs"
-							searchPlaceholder="Search mask ..."
-							onchange={syncUrl}
-						/>
-					</div>
+					<Combobox
+						dataBox={maskFilterBox(labelGroups)}
+						bind:value={maskFilter}
+						id="maskFilter"
+						width="xs"
+						searchPlaceholder="Search mask ..."
+						onchange={syncUrl}
+						triggerClass="w-64! min-h-8! h-8! py-0! text-xs! bg-transparent border border-border/40! hover:bg-foreground/5 shadow-none"
+					/>
 				</div>
 			</div>
 
