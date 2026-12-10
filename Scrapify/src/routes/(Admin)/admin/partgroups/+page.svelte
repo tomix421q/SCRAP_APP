@@ -15,9 +15,10 @@
 	import NewGroupTable from '@/components/organism/Tables/NewGroupTable.svelte';
 	import Pagination from '@/components/molecules/Pagination.svelte';
 	import MineFilter from '@/components/molecules/MineFilter.svelte';
-	import OwnerChangeRow from '@/components/molecules/OwnerChangeRow.svelte';
+	import OwnersEditor from '@/components/molecules/OwnersEditor.svelte';
 	import OwnerBadge from '@/components/molecules/OwnerBadge.svelte';
-	import { canChangeOwners } from '@/utils/adminAccess';
+	import { canManageOwners } from '@/utils/adminAccess';
+	import type { OwnedListItem, OwnerWithName } from '@/utils/ownershipLabels';
 	import Checkbox from '@/components/ui/checkbox/checkbox.svelte';
 	import { QAD_COMPONENTS_TYPES } from '@/utils/qadComponentsTypes';
 	import { currentConfirmDeleteId, editPartGroupData } from '@/stores/stores';
@@ -51,6 +52,23 @@
 		const knownRole = ROLES.find((known) => known === role);
 		return knownRole && userId ? { role: knownRole, userId } : null;
 	});
+
+	/** Owners and lock of the edited group: fresh from the list, or as stored when Edit was clicked. */
+	function ownedEditItem(listed: OwnedListItem | undefined): OwnedListItem {
+		return (
+			listed ?? {
+				owners: $editPartGroupData?.owners ?? [],
+				isLocked: $editPartGroupData?.isLocked ?? false
+			}
+		);
+	}
+
+	/** Keeps the stored copy current, for when the group drops out of the reloaded list (e.g. "Mine"). */
+	function saveEditOwners(owners: OwnerWithName[]) {
+		if (!$editPartGroupData) return;
+		const isLocked = owners.length > 0 && $editPartGroupData.isLocked;
+		$editPartGroupData = { ...$editPartGroupData, owners, isLocked };
+	}
 
 	// vars
 	let idEditGroup = $state<number>();
@@ -468,29 +486,26 @@
 			}}
 			class="formNormalize relative"
 		>
-			<!-- Owner (edit only): read-only for most roles; MODERATOR and ADMIN change it here, apart from Save. -->
+			<!-- Owners (edit only): owners, MODERATOR and ADMIN add and remove them here, apart from Save. -->
 			{#if idEditGroup && $editPartGroupData}
-				{@const edited = groups.find((item) => item.id === idEditGroup)}
-				{@const ownerName = edited
-					? (edited.owner?.name ?? null)
-					: ($editPartGroupData.owner?.name ?? null)}
+				{@const owned = ownedEditItem(groups.find((item) => item.id === idEditGroup))}
+				{@const canManage = actor !== null && canManageOwners(actor, owned)}
 				<div class="absolute top-3 right-3 lg:top-5 lg:right-5">
 					<OwnerBadge
-						{ownerName}
-						isLocked={edited?.isLocked ?? $editPartGroupData.isLocked}
-						editor={actor && canChangeOwners(actor.role) ? ownerEditor : undefined}
+						item={owned}
+						editor={canManage || owned.owners.length > 1 ? ownerEditor : undefined}
 					/>
 				</div>
 				{#snippet ownerEditor()}
 					{#if idEditGroup && $editPartGroupData}
 						{#key idEditGroup}
-							<OwnerChangeRow
+							<OwnersEditor
 								itemId={idEditGroup}
 								itemName={$editPartGroupData.name}
-								ownerId={edited?.ownerId ?? $editPartGroupData.ownerId}
-								{ownerName}
-								isLocked={edited?.isLocked ?? $editPartGroupData.isLocked}
+								item={owned}
+								{canManage}
 								candidates={ownerCandidates}
+								onsaved={saveEditOwners}
 							/>
 						{/key}
 					{/if}

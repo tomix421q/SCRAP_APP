@@ -11,7 +11,7 @@
 	import { editPartGroupData } from '@/stores/stores';
 	import { PART_SIDES } from '@/utils/partGroupVisibility';
 	import type { ItemActor } from '@/utils/adminAccess';
-	import { ownedItemTitle } from '@/utils/ownershipLabels';
+	import { ownedItemTitle, type OwnerWithName } from '@/utils/ownershipLabels';
 
 	let {
 		groups,
@@ -22,7 +22,7 @@
 	}: {
 		groups: (PartGroupWithRelations & {
 			deleteImpact: PartGroupDeleteImpact;
-			owner: { name: string } | null;
+			owners: OwnerWithName[];
 		})[];
 		headerText?: string;
 		groupsCount?: number;

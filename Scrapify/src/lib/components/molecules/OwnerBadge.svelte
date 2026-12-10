@@ -2,24 +2,27 @@
 	import type { Snippet } from 'svelte';
 	import { ChevronDown, Lock } from '@lucide/svelte';
 	import * as Popover from '$lib/components/ui/popover/index.js';
+	import { isEffectivelyLocked } from '@/utils/adminAccess';
+	import { ownerNames, ownerSummary, type OwnedListItem } from '@/utils/ownershipLabels';
 
 	/**
-	 * Compact owner info for the corner of an edit card: "Owner: name" with a lock icon when locked.
-	 * With `editor` (MODERATOR / ADMIN) it opens a popover holding the owner change controls.
+	 * Compact owner info for the corner of an edit card: "Owner: name" or "Owners: name +N", with a
+	 * lock icon when locked. With `editor` it opens a popover holding the list of owners.
 	 */
 	let {
-		ownerName,
-		isLocked,
+		item,
 		editor
 	}: {
-		ownerName: string | null;
-		/** Stored lock flag; an item without an owner never shows as locked. */
-		isLocked: boolean;
+		item: OwnedListItem;
 		editor?: Snippet;
 	} = $props();
 
-	let locked = $derived(isLocked && ownerName !== null);
-	let text = $derived(ownerName ? `Owner: ${ownerName}` : 'No owner');
+	let locked = $derived(isEffectivelyLocked(item));
+	let summary = $derived(ownerSummary(item));
+	let text = $derived(
+		summary ? `${item.owners.length > 1 ? 'Owners' : 'Owner'}: ${summary}` : 'No owner'
+	);
+	let title = $derived(locked ? `Locked by ${ownerNames(item)}` : ownerNames(item));
 </script>
 
 {#snippet content()}
@@ -33,8 +36,8 @@
 	<Popover.Root>
 		<Popover.Trigger
 			type="button"
-			class="flex max-w-56 items-center gap-1.5 rounded-md border border-border/40 px-2 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
-			title="Change owner"
+			class="flex max-w-64 items-center gap-1.5 rounded-md border border-border/40 px-2 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
+			{title}
 		>
 			{@render content()}
 			<ChevronDown class="size-3.5 shrink-0" />
@@ -44,10 +47,7 @@
 		</Popover.Content>
 	</Popover.Root>
 {:else}
-	<p
-		class="flex max-w-56 items-center gap-1.5 px-2 py-1 text-xs text-muted-foreground"
-		title={locked ? `Locked by ${ownerName}` : undefined}
-	>
+	<p class="flex max-w-64 items-center gap-1.5 px-2 py-1 text-xs text-muted-foreground" {title}>
 		{@render content()}
 	</p>
 {/if}

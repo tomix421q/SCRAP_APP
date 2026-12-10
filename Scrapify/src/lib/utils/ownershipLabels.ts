@@ -1,15 +1,29 @@
 import { isEffectivelyLocked, type ItemOwnership } from './adminAccess';
 
-/** Owned item with the owner's name, as the lists load it. */
-export interface OwnedListItem extends ItemOwnership {
-	owner: { name: string } | null;
+/** One owner with the user's name, as the lists load it (oldest owner first). */
+export interface OwnerWithName {
+	userId: string;
+	user: { name: string };
 }
 
-/** Name of the item's owner; falls back when the owner row is missing. */
-export const ownerName = (item: OwnedListItem): string => item.owner?.name ?? 'unknown user';
+/** Owned item with its owners' names, as the lists load it. */
+export interface OwnedListItem extends ItemOwnership {
+	owners: readonly OwnerWithName[];
+}
 
-/** Tooltip tied to the owner: who locked the item, or who owns it while it is unlocked. */
+/** All owners' names, e.g. "Anna, Gabriel"; falls back when the item has none. */
+export const ownerNames = (item: OwnedListItem): string =>
+	item.owners.map((owner) => owner.user.name).join(', ') || 'no owner';
+
+/** Short form for tight spots: the first owner and how many more, e.g. "Anna +1". */
+export function ownerSummary(item: OwnedListItem): string | null {
+	const [first, ...rest] = item.owners;
+	if (!first) return null;
+	return rest.length > 0 ? `${first.user.name} +${rest.length}` : first.user.name;
+}
+
+/** Tooltip tied to the owners: who locked the item, or who owns it while it is unlocked. */
 export function ownedItemTitle(item: OwnedListItem, name: string): string {
-	if (isEffectivelyLocked(item)) return `Locked by ${ownerName(item)}`;
-	return item.owner ? `${name} (owner: ${item.owner.name})` : name;
+	if (isEffectivelyLocked(item)) return `Locked by ${ownerNames(item)}`;
+	return item.owners.length > 0 ? `${name} (owners: ${ownerNames(item)})` : name;
 }

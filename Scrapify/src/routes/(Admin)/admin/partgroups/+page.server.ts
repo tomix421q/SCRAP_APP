@@ -12,7 +12,14 @@ import {
 	writeToLogger
 } from '@/utils/serverHelp';
 import { adminActionRoles, canEditItem } from '@/utils/adminAccess';
-import { createItemOwnership, isStaleWrite, loadOwnerCandidates } from '@/server/itemOwnership';
+import {
+	OWNER_IDS,
+	OWNERS_WITH_NAMES,
+	createItemOwnership,
+	isStaleWrite,
+	loadOwnerCandidates,
+	ownershipGuard
+} from '@/server/itemOwnership';
 import { listPartGroupProjects } from '@/server/usedProjects';
 import {
 	removePartGroupPhoto,
@@ -39,7 +46,7 @@ export const load = (async (event) => {
 	const whereGroup: Prisma.PartGroupWhereInput = {
 		...(filters.vProject ? { vProject: filters.vProject } : {}),
 		// No user id is empty, so a missing session matches nothing instead of everything.
-		...(filters.mine ? { ownerId: userId ?? '' } : {}),
+		...(filters.mine ? { owners: { some: { userId: userId ?? '' } } } : {}),
 		...(filters.q
 			? {
 					OR: [{ name: { contains: filters.q } }, { interfaceName: { contains: filters.q } }]
@@ -59,7 +66,7 @@ export const load = (async (event) => {
 				skip,
 				take: limit,
 				orderBy: { updatedAt: 'desc' },
-				include: { scrapCodes: true, materials: true, owner: { select: { name: true } } }
+				include: { scrapCodes: true, materials: true, owners: OWNERS_WITH_NAMES }
 			}),
 			// vParts
 			filters.vProject
@@ -243,12 +250,33 @@ const ownership = createItemOwnership({
 	find: async (id) => {
 		const group = await prismaClient.partGroup.findUnique({
 			where: { id },
-			select: { id: true, name: true, vProject: true, ownerId: true, isLocked: true }
+			select: { id: true, name: true, vProject: true, owners: OWNER_IDS, isLocked: true }
 		});
 		return group && { ...group, displayName: group.name };
 	},
-	update: (where, data) => prismaClient.partGroup.update({ where, data })
+	update: (where, data) => prismaClient.partGroup.update({ where, data }),
+	// An item without owners behaves as unlocked; clearing its flag keeps the DB in line, so the
+	// first new owner does not inherit a stale lock and the last removed owner leaves none behind.
+	addOwner: (partGroupId, userId) =>
+		prismaClient.$transaction([
+			unlockOwnerlessPartGroup(partGroupId),
+			prismaClient.partGroupOwner.create({ data: { partGroupId, userId } })
+		]),
+	removeOwner: async (partGroupId, userId) => {
+		const [removed] = await prismaClient.$transaction([
+			prismaClient.partGroupOwner.deleteMany({ where: { partGroupId, userId } }),
+			unlockOwnerlessPartGroup(partGroupId)
+		]);
+		return removed.count;
+	}
 });
+
+function unlockOwnerlessPartGroup(id: number) {
+	return prismaClient.partGroup.updateMany({
+		where: { id, owners: { none: {} } },
+		data: { isLocked: false }
+	});
+}
 const { lockedFailure, staleFailure, failedWrite } = ownership;
 
 const SEARCH_MIN_LENGTH = 3;
@@ -302,7 +330,7 @@ export const actions = {
 				data: {
 					name: groupName,
 					vProject,
-					ownerId: access.user.id,
+					owners: { create: { userId: access.user.id } },
 					materials: {
 						create: partNumbers.map((mat) => ({
 							material: mat
@@ -425,7 +453,7 @@ export const actions = {
 			// Labels and past scrap records point at the group by id, so a new project would move them all.
 			const existing = await prismaClient.partGroup.findUnique({
 				where: { id },
-				select: { vProject: true, ownerId: true, isLocked: true }
+				select: { vProject: true, owners: OWNER_IDS, isLocked: true }
 			});
 			if (!existing) {
 				return fail(404, {
@@ -463,7 +491,7 @@ export const actions = {
 					: {};
 			const scrapCodeRecords = await getScrapCodeRecords(vProject, scrapCodes ?? []);
 			const newGroup = await prismaClient.partGroup.update({
-				where: { id, ownerId: existing.ownerId, isLocked: existing.isLocked },
+				where: { id, ...ownershipGuard(existing) },
 				data: {
 					name: groupName,
 					vProject,
@@ -573,7 +601,7 @@ export const actions = {
 			where: { id: numId },
 			select: {
 				id: true,
-				ownerId: true,
+				owners: OWNER_IDS,
 				isLocked: true,
 				labelGroups: { select: { code: true, vProject: true } }
 			}
@@ -602,7 +630,7 @@ export const actions = {
 		try {
 			// Its scrap records go too (cascade); the confirmation showed how many beforehand.
 			const deleteItem = await prismaClient.partGroup.delete({
-				where: { id: numId, ownerId: isExist.ownerId, isLocked: isExist.isLocked }
+				where: { id: numId, ...ownershipGuard(isExist) }
 			});
 			await removePartGroupPhoto(deleteItem.id).catch((err) =>
 				console.error('Remove part group photo error:', err)
@@ -626,7 +654,8 @@ export const actions = {
 	claim: (event) => ownership.changeOwnership(event, 'claim'),
 	lock: (event) => ownership.changeOwnership(event, 'lock'),
 	unlock: (event) => ownership.changeOwnership(event, 'unlock'),
-	changeOwner: (event) => ownership.changeOwner(event)
+	addOwner: (event) => ownership.addOwner(event),
+	removeOwner: (event) => ownership.removeOwner(event)
 } satisfies Actions;
 
 async function getScrapCodeRecords(vProject: string, scrapCodeInputs: PartGroupScrapCodeInput[]) {

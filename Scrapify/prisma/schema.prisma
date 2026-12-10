@@ -8,20 +8,20 @@ datasource db {
 }
 
 model User {
-  id            String         @id
-  name          String
-  email         String         @unique
-  cardId        Int            @unique
-  emailVerified Boolean
-  image         String?
-  createdAt     DateTime
-  updatedAt     DateTime
-  role          String         @default("USER")
-  accounts      Account[]
-  userLogs      ActivityLogs[]
-  sessions      Session[]
-  ownedPartGroups  PartGroup[]  @relation("PartGroupOwner")
-  ownedLabelGroups LabelGroup[] @relation("LabelGroupOwner")
+  id               String            @id
+  name             String
+  email            String            @unique
+  cardId           Int               @unique
+  emailVerified    Boolean
+  image            String?
+  createdAt        DateTime
+  updatedAt        DateTime
+  role             String            @default("USER")
+  accounts         Account[]
+  userLogs         ActivityLogs[]
+  sessions         Session[]
+  ownedPartGroups  PartGroupOwner[]
+  ownedLabelGroups LabelGroupOwner[]
 
   @@map("user")
 }
@@ -83,17 +83,17 @@ model Operator {
 }
 
 model ActivityLogs {
-  id         Int       @id @default(autoincrement())
-  userId     String?
-  operatorId Int?
-  action     String
-  entityType String
-  entityId   Int?
+  id          Int       @id @default(autoincrement())
+  userId      String?
+  operatorId  Int?
+  action      String
+  entityType  String
+  entityId    Int?
   /// Human-readable item at the time of the action, e.g. "middfield (X540)"; survives deletion of the item.
-  description String?  @db.NVarChar(200)
-  timestamp  DateTime  @default(dbgenerated("GETDATE()"))
-  operator   Operator? @relation(fields: [operatorId], references: [id], onDelete: SetNull)
-  user       User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  description String?   @db.NVarChar(200)
+  timestamp   DateTime  @default(dbgenerated("GETDATE()"))
+  operator    Operator? @relation(fields: [operatorId], references: [id], onDelete: SetNull)
+  user        User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@index([timestamp])
 }
@@ -116,9 +116,7 @@ model PartGroup {
   qadIdentity        String?
   vProject           String?               @db.VarChar(20)
   photoFile          String?               @db.VarChar(64)
-  /// NoAction: SetNull would give SQL Server multiple cascade paths; the app clears ownerId when deleting a user.
-  ownerId            String?
-  owner              User?                 @relation("PartGroupOwner", fields: [ownerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  owners             PartGroupOwner[]
   isLocked           Boolean               @default(false)
   materials          PartGroupMaterial[]
   scrapCodes         PartGroupScrapCodes[]
@@ -128,7 +126,18 @@ model PartGroup {
   @@unique([name, vProject])
   @@index([vProject])
   @@index([name])
-  @@index([ownerId])
+}
+
+/// One of the (equal) owners of a part group. Deleting either side removes the row.
+model PartGroupOwner {
+  partGroupId Int
+  userId      String
+  createdAt   DateTime  @default(dbgenerated("GETDATE()"))
+  partGroup   PartGroup @relation(fields: [partGroupId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([partGroupId, userId])
+  @@index([userId])
 }
 
 model PartGroupMaterial {
@@ -154,21 +163,30 @@ model PartGroupScrapCodes {
 }
 
 model LabelGroup {
-  id               Int         @id @default(autoincrement())
-  code             String      @db.NVarChar(64)
-  createdAt        DateTime    @default(dbgenerated("GETDATE()"))
-  updatedAt        DateTime    @updatedAt
-  vProject         String?     @db.VarChar(20)
-  /// NoAction: SetNull would give SQL Server multiple cascade paths; the app clears ownerId when deleting a user.
-  ownerId          String?
-  owner            User?       @relation("LabelGroupOwner", fields: [ownerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  isLocked         Boolean     @default(false)
-  groups           PartGroup[] @relation("LabelGroupToPartGroup")
-  allowedOperators Operator[]  @relation("OperatorAllowedLabels")
+  id               Int               @id @default(autoincrement())
+  code             String            @db.NVarChar(64)
+  createdAt        DateTime          @default(dbgenerated("GETDATE()"))
+  updatedAt        DateTime          @updatedAt
+  vProject         String?           @db.VarChar(20)
+  owners           LabelGroupOwner[]
+  isLocked         Boolean           @default(false)
+  groups           PartGroup[]       @relation("LabelGroupToPartGroup")
+  allowedOperators Operator[]        @relation("OperatorAllowedLabels")
 
   @@unique([code, vProject])
   @@index([vProject])
-  @@index([ownerId])
+}
+
+/// One of the (equal) owners of a label. Deleting either side removes the row.
+model LabelGroupOwner {
+  labelGroupId Int
+  userId       String
+  createdAt    DateTime   @default(dbgenerated("GETDATE()"))
+  labelGroup   LabelGroup @relation(fields: [labelGroupId], references: [id], onDelete: Cascade)
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([labelGroupId, userId])
+  @@index([userId])
 }
 
 model ScrapRecord {

@@ -16,9 +16,10 @@
 	import { currentConfirmDeleteId, editLabelGroupsData } from '@/stores/stores';
 	import HelpTooltip from '@/components/atoms/HelpTooltip.svelte';
 	import MineFilter from '@/components/molecules/MineFilter.svelte';
-	import OwnerChangeRow from '@/components/molecules/OwnerChangeRow.svelte';
+	import OwnersEditor from '@/components/molecules/OwnersEditor.svelte';
 	import OwnerBadge from '@/components/molecules/OwnerBadge.svelte';
-	import { canChangeOwners } from '@/utils/adminAccess';
+	import { canManageOwners } from '@/utils/adminAccess';
+	import type { OwnedListItem, OwnerWithName } from '@/utils/ownershipLabels';
 	import { ROLES } from '@/utils/types';
 	import { usedValueItems } from '@/utils/usedValueItems';
 
@@ -31,6 +32,23 @@
 		const knownRole = ROLES.find((known) => known === role);
 		return knownRole && userId ? { role: knownRole, userId } : null;
 	});
+
+	/** Owners and lock of the edited label: fresh from the list, or as stored when Edit was clicked. */
+	function ownedEditItem(listed: OwnedListItem | undefined): OwnedListItem {
+		return (
+			listed ?? {
+				owners: $editLabelGroupsData?.owners ?? [],
+				isLocked: $editLabelGroupsData?.isLocked ?? false
+			}
+		);
+	}
+
+	/** Keeps the stored copy current, for when the label drops out of the reloaded list (e.g. "Mine"). */
+	function saveEditOwners(owners: OwnerWithName[]) {
+		if (!$editLabelGroupsData) return;
+		const isLocked = owners.length > 0 && $editLabelGroupsData.isLocked;
+		$editLabelGroupsData = { ...$editLabelGroupsData, owners, isLocked };
+	}
 
 	// vars
 	let idEditLabel = $state<number>();
@@ -172,29 +190,26 @@
 			}}
 			class="formNormalize relative md:w-[840px]"
 		>
-			<!-- Owner (edit only): read-only for most roles; MODERATOR and ADMIN change it here, apart from Save. -->
+			<!-- Owners (edit only): owners, MODERATOR and ADMIN add and remove them here, apart from Save. -->
 			{#if idEditLabel && $editLabelGroupsData}
-				{@const edited = labelGroups.find((item) => item.id === idEditLabel)}
-				{@const ownerName = edited
-					? (edited.owner?.name ?? null)
-					: ($editLabelGroupsData.owner?.name ?? null)}
+				{@const owned = ownedEditItem(labelGroups.find((item) => item.id === idEditLabel))}
+				{@const canManage = actor !== null && canManageOwners(actor, owned)}
 				<div class="absolute top-3 right-3 lg:top-5 lg:right-5">
 					<OwnerBadge
-						{ownerName}
-						isLocked={edited?.isLocked ?? $editLabelGroupsData.isLocked}
-						editor={actor && canChangeOwners(actor.role) ? ownerEditor : undefined}
+						item={owned}
+						editor={canManage || owned.owners.length > 1 ? ownerEditor : undefined}
 					/>
 				</div>
 				{#snippet ownerEditor()}
 					{#if idEditLabel && $editLabelGroupsData}
 						{#key idEditLabel}
-							<OwnerChangeRow
+							<OwnersEditor
 								itemId={idEditLabel}
 								itemName={$editLabelGroupsData.code}
-								ownerId={edited?.ownerId ?? $editLabelGroupsData.ownerId}
-								{ownerName}
-								isLocked={edited?.isLocked ?? $editLabelGroupsData.isLocked}
+								item={owned}
+								{canManage}
 								candidates={ownerCandidates}
+								onsaved={saveEditOwners}
 							/>
 						{/key}
 					{/if}

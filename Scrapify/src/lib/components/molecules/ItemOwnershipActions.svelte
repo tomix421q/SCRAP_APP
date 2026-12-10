@@ -14,7 +14,7 @@
 		type AdminAction,
 		type ItemActor
 	} from '@/utils/adminAccess';
-	import { ownerName, type OwnedListItem } from '@/utils/ownershipLabels';
+	import { ownerNames, type OwnedListItem } from '@/utils/ownershipLabels';
 
 	let {
 		actor,
@@ -78,7 +78,7 @@
 	{:else if !canEditItem(actor, item)}
 		<!-- Foreign locked item: visible but inert (no onclick, type=button); pointer events
 		     stay on so the tooltip explains why. -->
-		{@const lockedTitle = `Locked by ${ownerName(item)}`}
+		{@const lockedTitle = `Locked by ${ownerNames(item)}`}
 		<Button
 			variant="ghost"
 			size="icon"

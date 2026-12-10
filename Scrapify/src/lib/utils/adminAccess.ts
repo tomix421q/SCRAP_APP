@@ -85,9 +85,9 @@ export interface ItemActor {
 	userId: string;
 }
 
-/** Owner and lock of an owned item, as stored in the database. */
+/** Owners (all equal) and lock of an owned item, as stored in the database. */
 export interface ItemOwnership {
-	ownerId: string | null;
+	owners: readonly { userId: string }[];
 	isLocked: boolean;
 }
 
@@ -95,12 +95,15 @@ const CLAIM_ROLES: readonly Role[] = atLeast('ENGINEER');
 /** Roles that override a lock set by someone else. */
 const LOCK_OVERRIDE_ROLES: readonly Role[] = atLeast('MODERATOR');
 
-const isOwner = (actor: ItemActor, item: ItemOwnership) =>
-	Boolean(item.ownerId) && item.ownerId === actor.userId;
+/** Whether `userId` is one of the item's owners. */
+export const isOwnedBy = (item: ItemOwnership, userId: string): boolean =>
+	item.owners.some((owner) => owner.userId === userId);
+
+const isOwner = (actor: ItemActor, item: ItemOwnership) => isOwnedBy(item, actor.userId);
 
 /** An item without an owner behaves as unlocked, even if its lock flag is set. */
 export const isEffectivelyLocked = (item: ItemOwnership): boolean =>
-	item.isLocked && Boolean(item.ownerId);
+	item.isLocked && item.owners.length > 0;
 
 /** Whether `actor` may edit or delete the item. Role access to the editing area is checked separately. */
 export function canEditItem(actor: ItemActor, item: ItemOwnership): boolean {
@@ -111,29 +114,36 @@ export function canEditItem(actor: ItemActor, item: ItemOwnership): boolean {
 
 /** Only an item without an owner can be claimed. */
 export function canClaim(actor: ItemActor, item: ItemOwnership): boolean {
-	return !item.ownerId && CLAIM_ROLES.includes(actor.role);
+	return item.owners.length === 0 && CLAIM_ROLES.includes(actor.role);
 }
 
-/** Only the owner locks, and only an item that is not locked yet. */
+/** Any of the owners locks, and only an item that is not locked yet. */
 export function canLock(actor: ItemActor, item: ItemOwnership): boolean {
 	return CLAIM_ROLES.includes(actor.role) && isOwner(actor, item) && !item.isLocked;
 }
 
-/** The owner, MODERATOR and ADMIN unlock a locked item (always ENGINEER or higher). */
+/** Any owner, MODERATOR and ADMIN unlock a locked item (always ENGINEER or higher). */
 export function canUnlock(actor: ItemActor, item: ItemOwnership): boolean {
 	return CLAIM_ROLES.includes(actor.role) && isEffectivelyLocked(item) && canEditItem(actor, item);
 }
 
-/** Roles that may own a part group or label (and so be picked as new owner). */
+/** Roles that may own a part group or label (and so be added as an owner). */
 export const OWNER_ROLES: readonly Role[] = atLeast('ENGINEER');
 
-/** Whether `actor` may hand items over to other owners at all. */
-export const canChangeOwners = (actorRole: Role): boolean =>
-	LOCK_OVERRIDE_ROLES.includes(actorRole);
+/**
+ * Whether `actor` may add and remove owners of the item (themselves included). Any owner may,
+ * MODERATOR and ADMIN may on any item (joining it themselves too). An ENGINEER never joins
+ * someone else's item on their own.
+ */
+export function canManageOwners(actor: ItemActor, item: ItemOwnership): boolean {
+	return (
+		CLAIM_ROLES.includes(actor.role) &&
+		(isOwner(actor, item) || LOCK_OVERRIDE_ROLES.includes(actor.role))
+	);
+}
 
-/** Whether `actor` may make a user with role `newOwnerRole` the owner of an item. */
-export const canChangeOwner = (actorRole: Role, newOwnerRole: Role): boolean =>
-	canChangeOwners(actorRole) && OWNER_ROLES.includes(newOwnerRole);
+/** Whether a user with `role` may become an owner. */
+export const canBeOwner = (role: Role): boolean => OWNER_ROLES.includes(role);
 
 export interface PermissionRow {
 	description: string;
@@ -152,10 +162,13 @@ export function permissionsOverview(): PermissionRow[] {
 		},
 		...Object.values(dataActions).map(({ description, roles }) => ({ description, roles })),
 		{ description: 'Claim part groups and labels without an owner', roles: CLAIM_ROLES },
-		{ description: 'Lock and unlock own part groups and labels', roles: CLAIM_ROLES },
+		{
+			description: 'Lock, unlock and add or remove owners of own part groups and labels',
+			roles: CLAIM_ROLES
+		},
 		{
 			description:
-				'Edit, delete and unlock part groups and labels locked by someone else, and change the owner of any',
+				'Edit, delete and unlock part groups and labels locked by someone else, and add or remove owners of any',
 			roles: LOCK_OVERRIDE_ROLES
 		},
 		{ description: 'Open the Users page', roles: USERS_PAGE_ROLES },

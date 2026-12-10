@@ -10,7 +10,7 @@
 	import Button from '@/components/ui/button/button.svelte';
 	import { editLabelGroupsData } from '@/stores/stores';
 	import type { ItemActor } from '@/utils/adminAccess';
-	import { ownedItemTitle } from '@/utils/ownershipLabels';
+	import { ownedItemTitle, type OwnerWithName } from '@/utils/ownershipLabels';
 
 	let {
 		labelGroups,
@@ -19,7 +19,7 @@
 		actor,
 		filters
 	}: {
-		labelGroups: (LabelGroupsWithRelations & { owner: { name: string } | null })[];
+		labelGroups: (LabelGroupsWithRelations & { owners: OwnerWithName[] })[];
 		headerText?: string;
 		labelGroupsCount?: number;
 		/** The signed-in user; owner and lock buttons depend on it. */

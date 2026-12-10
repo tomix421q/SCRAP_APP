@@ -6,7 +6,14 @@ import { labelGroupsSchema } from '@/utils/zod';
 import { describeError, errorCode } from '@/utils/describeError';
 import { describeWithProject, getUserServer, requireRole, writeToLogger } from '@/utils/serverHelp';
 import { adminActionRoles, canEditItem } from '@/utils/adminAccess';
-import { createItemOwnership, isStaleWrite, loadOwnerCandidates } from '@/server/itemOwnership';
+import {
+	OWNER_IDS,
+	OWNERS_WITH_NAMES,
+	createItemOwnership,
+	isStaleWrite,
+	loadOwnerCandidates,
+	ownershipGuard
+} from '@/server/itemOwnership';
 import { listLabelProjects } from '@/server/usedProjects';
 
 export const load = (async (event) => {
@@ -26,7 +33,7 @@ export const load = (async (event) => {
 	const whereLabel: Prisma.LabelGroupWhereInput = {
 		...(filters.projectId ? { vProject: filters.projectId } : {}),
 		// No user id is empty, so a missing session matches nothing instead of everything.
-		...(filters.mine ? { ownerId: userId ?? '' } : {})
+		...(filters.mine ? { owners: { some: { userId: userId ?? '' } } } : {})
 	};
 
 	try {
@@ -40,7 +47,7 @@ export const load = (async (event) => {
 					orderBy: { id: 'desc' },
 					include: {
 						groups: { include: { materials: true } },
-						owner: { select: { name: true } }
+						owners: OWNERS_WITH_NAMES
 					}
 				}),
 				prismaClient.labelGroup.count({ where: whereLabel }),
@@ -106,12 +113,33 @@ const ownership = createItemOwnership({
 	find: async (id) => {
 		const label = await prismaClient.labelGroup.findUnique({
 			where: { id },
-			select: { id: true, code: true, vProject: true, ownerId: true, isLocked: true }
+			select: { id: true, code: true, vProject: true, owners: OWNER_IDS, isLocked: true }
 		});
 		return label && { ...label, displayName: label.code };
 	},
-	update: (where, data) => prismaClient.labelGroup.update({ where, data })
+	update: (where, data) => prismaClient.labelGroup.update({ where, data }),
+	// An item without owners behaves as unlocked; clearing its flag keeps the DB in line, so the
+	// first new owner does not inherit a stale lock and the last removed owner leaves none behind.
+	addOwner: (labelGroupId, userId) =>
+		prismaClient.$transaction([
+			unlockOwnerlessLabel(labelGroupId),
+			prismaClient.labelGroupOwner.create({ data: { labelGroupId, userId } })
+		]),
+	removeOwner: async (labelGroupId, userId) => {
+		const [removed] = await prismaClient.$transaction([
+			prismaClient.labelGroupOwner.deleteMany({ where: { labelGroupId, userId } }),
+			unlockOwnerlessLabel(labelGroupId)
+		]);
+		return removed.count;
+	}
 });
+
+function unlockOwnerlessLabel(id: number) {
+	return prismaClient.labelGroup.updateMany({
+		where: { id, owners: { none: {} } },
+		data: { isLocked: false }
+	});
+}
 const { load: loadOwnership, lockedFailure, staleFailure, failedWrite } = ownership;
 
 export const actions = {
@@ -140,7 +168,7 @@ export const actions = {
 				data: {
 					code: labelNumber,
 					vProject,
-					ownerId: access.user.id,
+					owners: { create: { userId: access.user.id } },
 					groups: {
 						connect: groups.map((id) => ({ id }))
 					}
@@ -209,7 +237,7 @@ export const actions = {
 			if (groupsRejection) return groupsRejection;
 
 			const newLabel = await prismaClient.labelGroup.update({
-				where: { id, ownerId: existing.ownerId, isLocked: existing.isLocked },
+				where: { id, ...ownershipGuard(existing) },
 				data: {
 					code: labelNumber,
 					vProject,
@@ -265,7 +293,7 @@ export const actions = {
 		if (!canEditItem(actor, isExist)) return lockedFailure();
 		try {
 			const deleteItem = await prismaClient.labelGroup.delete({
-				where: { id: numId, ownerId: isExist.ownerId, isLocked: isExist.isLocked }
+				where: { id: numId, ...ownershipGuard(isExist) }
 			});
 
 			await writeToLogger({
@@ -286,5 +314,6 @@ export const actions = {
 	claim: (event) => ownership.changeOwnership(event, 'claim'),
 	lock: (event) => ownership.changeOwnership(event, 'lock'),
 	unlock: (event) => ownership.changeOwnership(event, 'unlock'),
-	changeOwner: (event) => ownership.changeOwner(event)
+	addOwner: (event) => ownership.addOwner(event),
+	removeOwner: (event) => ownership.removeOwner(event)
 } satisfies Actions;

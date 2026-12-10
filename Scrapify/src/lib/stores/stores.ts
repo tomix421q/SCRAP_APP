@@ -3,13 +3,14 @@ import {
 	type LabelGroupsWithRelations,
 	type PartGroupWithRelations
 } from '@/utils/types';
+import type { OwnerWithName } from '@/utils/ownershipLabels';
 
 import { derived, writable, type Readable } from 'svelte/store';
 
 export const currentConfirmDeleteId = writable<number | string | undefined>(undefined);
 
-/** Owner name as the table row had it when Edit was clicked; a fallback when the row leaves the page. */
-type WithOwner = { owner?: { name: string } | null };
+/** Owners as the table row had them when Edit was clicked; a fallback when the row leaves the page. */
+type WithOwner = { owners?: OwnerWithName[] };
 
 export const editPartGroupData = writable<(PartGroupWithRelations & WithOwner) | undefined>(
 	undefined

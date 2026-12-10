@@ -186,19 +186,16 @@ export const actions: Actions = {
 			}
 			if (!isRole(target.role) || !canDeleteUser(access.user.role, target.role)) return forbidden();
 
-			// Owned items are released first (the owner FK is NoAction), so none stays locked forever.
-			// The role in `where` makes the delete fail (P2025) if the role changed since the check above;
-			// the transaction then rolls the release back.
-			const released = { ownerId: null, isLocked: false };
+			// Deleting the user removes them from all owners (cascade). Items where they are the only
+			// owner are unlocked first, so none is left locked without an owner; with other owners left
+			// the lock stays. The role in `where` makes the delete fail (P2025) if the role changed since
+			// the check above; the transaction then rolls the unlock back.
+			const onlyOwner = {
+				owners: { some: { userId: userIdToDelete }, every: { userId: userIdToDelete } }
+			};
 			const [, , deleteUser] = await prismaClient.$transaction([
-				prismaClient.partGroup.updateMany({
-					where: { ownerId: userIdToDelete },
-					data: released
-				}),
-				prismaClient.labelGroup.updateMany({
-					where: { ownerId: userIdToDelete },
-					data: released
-				}),
+				prismaClient.partGroup.updateMany({ where: onlyOwner, data: { isLocked: false } }),
+				prismaClient.labelGroup.updateMany({ where: onlyOwner, data: { isLocked: false } }),
 				prismaClient.user.delete({ where: { id: userIdToDelete, role: target.role } })
 			]);
 			await writeToLogger({
