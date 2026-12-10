@@ -9,7 +9,8 @@ const prismaMock = vi.hoisted(() => ({
 		findUnique: vi.fn(),
 		findMany: vi.fn(),
 		delete: vi.fn(),
-		count: vi.fn()
+		count: vi.fn(),
+		groupBy: vi.fn(async () => [])
 	},
 	scrapRecord: { groupBy: vi.fn() },
 	vParts: { findMany: vi.fn() },

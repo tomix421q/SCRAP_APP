@@ -3,7 +3,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 // Prisma and auth are fully mocked: these tests must never touch a real database.
 const prismaMock = vi.hoisted(() => ({
 	$transaction: vi.fn(),
-	partGroup: { findMany: vi.fn(), findUnique: vi.fn(), delete: vi.fn(), count: vi.fn() },
+	partGroup: {
+		findMany: vi.fn(),
+		findUnique: vi.fn(),
+		delete: vi.fn(),
+		count: vi.fn(),
+		groupBy: vi.fn(async () => [])
+	},
 	scrapRecord: { groupBy: vi.fn() },
 	vParts: { findMany: vi.fn() },
 	vScrapCodes: { findMany: vi.fn() },
