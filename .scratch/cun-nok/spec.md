@@ -49,8 +49,10 @@ Očakávaná životnosť 2–3 mesiace (kým sa CUN odladí). Preto:
 2. **Sekcia:** foto dielu (`cun-dielec-foto.png`) s tromi klikateľnými plochami L / M / R podľa `cun-sekcie-l-m-r.png` (farby červená, modrá, žltá). Hranice približne podľa šírky dielu: L 0–17 %, M 17–84 %, R 84–100 %.
 3. **Group:** 10 tlačidiel.
 4. **Detail:** iba ak group má detaily. Group bez detailu pridá chybu hneď po ťuknutí.
-- Po pridaní chyby: zoznam pridaných chýb (sekcia + group + detail, s „×“ na odobratie) a tlačidlá **Ďalšia chyba** a **Uložiť**.
-- **Ďalšia chyba** vráti na krok Sekcia, cavita ostáva (Rasto: operátor znova vyberie zónu, group a defekt).
+- Po pridaní chyby: zoznam pridaných chýb (sekcia + group + detail, s „×“ na odobratie), otázka **Má tento diel ešte ďalšiu chybu?** a tlačidlá **Áno, pridať chybu** a **Nie, uložiť diel**. Pri výbere chyby (sekcia, druh, detail) je zoznam na širokej obrazovke vpravo vedľa kroku, aby sa stránka nepredlžovala; pri otázke je pod tlačidlami na celú šírku.
+- Otázka namiesto pôvodného „Ďalšia chyba“ (2026-12-10): Rasto pri tlačidle nevedel, či pridá chybu k tomuto dielu alebo začne nový diel.
+- **Áno, pridať chybu** vráti na krok Sekcia, cavita ostáva (Rasto: operátor znova vyberie zónu, group a defekt).
+- Na Full HD (aj okno prehliadača s lištou, ~937 px) sa každý krok zmestí bez scrollovania; fotka dielu v kroku Sekcia zaberá len zvyšnú výšku okna.
 - **Späť** na každom kroku vráti o krok späť. Po uložení sa záznam neupravuje.
 - Tá istá chyba (sekcia + detail) sa na jednom diele nedá pridať dvakrát.
 - Po uložení: toast „Uložené“ a stránka čaká na ďalší sken.
