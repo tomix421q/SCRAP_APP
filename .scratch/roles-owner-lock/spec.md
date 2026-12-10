@@ -1,6 +1,6 @@
 # Roly, vlastník, zámok a logy
 
-Status: done (2026-12-10; tikety 01–09 hotové, necommitnuté)
+Status: done (2026-12-10; tikety 01–09 hotové, commity od 7c5fb63; tiket 10 je nápad na neskôr)
 
 ## Problém
 

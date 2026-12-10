@@ -4,11 +4,12 @@
 
 **Blocked by:** 04
 
-**Status:** done (2026-12-10, review OK po opravách; necommitnuté)
+**Status:** done (2026-12-10, review OK po opravách; commit 7c5fb63)
 
-- [ ] `writeToLogger` prijíma voliteľný `description`. Typy akcií obsahujú aj `LOCK`, `UNLOCK` a `OWNER_CHANGE` (zatiaľ sa nepoužívajú, použijú ich 06 až 08).
-- [ ] `CREATE`, `EDIT` a `DELETE` pre `PartGroup` a `LabelGroup` sa logujú s popisom `názov (project)`. Pre `Operator` s popisom `meno (card ID)`.
-- [ ] Riadok logu v Activity zobrazí popis, ak existuje. Staré logy bez popisu sa zobrazia ako dnes.
-- [ ] Parameter vyhľadávania je v URL a filtruje cez `OR` na meno a `cardId` usera, meno a `cardId` operátora a na `description`. Porovnanie `cardId` sa použije iba pre číselný výraz. Počet strán aj „Total Logs“ sa počítajú z filtrovaného výsledku.
-- [ ] Testy s mockovaným Prisma: zápis logu s popisom pri vytvorení a úprave part group, vyhľadávanie (text, číslo, prázdny výraz) a stránkovanie.
-- [ ] `npm run check` a `npm run test` prejdú, vizuálna kontrola v prehliadači.
+- [x] `writeToLogger` prijíma voliteľný `description`. Typy akcií obsahujú aj `LOCK`, `UNLOCK` a `OWNER_CHANGE` (zatiaľ sa nepoužívajú, použijú ich 06 až 08).
+- [x] `CREATE`, `EDIT` a `DELETE` pre `PartGroup` a `LabelGroup` sa logujú s popisom `názov (project)`. Pre `Operator` s popisom `meno (card ID)`.
+- [x] Riadok logu v Activity zobrazí popis, ak existuje. Staré logy bez popisu sa zobrazia ako dnes.
+- [x] Parameter vyhľadávania je v URL a filtruje cez `OR` na meno a `cardId` usera, meno a `cardId` operátora a na `description`. Porovnanie `cardId` sa použije iba pre číselný výraz. Počet strán aj „Total Logs“ sa počítajú z filtrovaného výsledku.
+- [x] Testy s mockovaným Prisma: zápis logu s popisom pri vytvorení a úprave part group, vyhľadávanie (text, číslo, prázdny výraz) a stránkovanie.
+- [x] `npm run check` a `npm run test` prejdú.
+- [ ] Vizuálna kontrola v prehliadači po nasadení.

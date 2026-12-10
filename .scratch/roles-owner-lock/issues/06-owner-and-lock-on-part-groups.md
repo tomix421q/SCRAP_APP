@@ -4,20 +4,21 @@
 
 **Blocked by:** 01, 04, 05
 
-**Status:** done (2026-12-10, review OK po opravách; necommitnuté; zámok v prehliadači neoverený — ručný test na produkcii)
+**Status:** done (2026-12-10, review OK po opravách; commit 7c5fb63; zámok v prehliadači neoverený — ručný test na produkcii)
 
-- [ ] Modul práv rozhoduje o úprave a zmazaní položky z roly, ID usera, `ownerId` a `isLocked`. Položka bez vlastníka sa správa ako nezamknutá.
-- [ ] `createPartGroup` nastaví `ownerId` na prihláseného usera.
-- [ ] Nové akcie:
+- [x] Modul práv rozhoduje o úprave a zmazaní položky z roly, ID usera, `ownerId` a `isLocked`. Položka bez vlastníka sa správa ako nezamknutá.
+- [x] `createPartGroup` nastaví `ownerId` na prihláseného usera.
+- [x] Nové akcie:
   - **claim**: iba bez vlastníka, ENGINEER a vyššie,
   - **lock**: iba vlastník,
   - **unlock**: vlastník, MODERATOR a ADMIN.
   - Každá zapíše log `OWNER_CHANGE`, `LOCK` alebo `UNLOCK` s popisom.
-- [ ] Úprava (všetky polia vrátane fotky, materials, scrap codes a príznakov) a zmazanie zamknutej part group vrátia 403 cudziemu ENGINEER-ovi. Vlastník a zámok sa čítajú z DB, nie z formulára.
-- [ ] Zoznam načíta meno vlastníka a zámok. **Moje** filtruje na serveri podľa `ownerId`, stav je v URL.
-- [ ] UI: ikona zámku s menom vlastníka, tlačidlá Prevziať, Zamknúť a Odomknúť podľa modulu práv, úprava a mazanie skryté alebo neaktívne, kde nie sú povolené.
-- [ ] Testy s mockovaným Prisma: vlastník pri vytvorení, claim, lock a unlock (povolené aj zamietnuté prípady), 403 pri úprave a zmazaní cudzej zamknutej, povolené pre vlastníka a MODERATOR-a, filter **Moje**. Prior art `partgroup-*.test.ts`.
-- [ ] `npm run check` a `npm run test` prejdú, vizuálna kontrola v prehliadači.
+- [x] Úprava (všetky polia vrátane fotky, materials, scrap codes a príznakov) a zmazanie zamknutej part group vrátia 403 cudziemu ENGINEER-ovi. Vlastník a zámok sa čítajú z DB, nie z formulára.
+- [x] Zoznam načíta meno vlastníka a zámok. **Moje** filtruje na serveri podľa `ownerId`, stav je v URL.
+- [x] UI: ikona zámku s menom vlastníka, tlačidlá Prevziať, Zamknúť a Odomknúť podľa modulu práv, úprava a mazanie skryté alebo neaktívne, kde nie sú povolené.
+- [x] Testy s mockovaným Prisma: vlastník pri vytvorení, claim, lock a unlock (povolené aj zamietnuté prípady), 403 pri úprave a zmazaní cudzej zamknutej, povolené pre vlastníka a MODERATOR-a, filter **Moje**. Prior art `partgroup-*.test.ts`.
+- [x] `npm run check` a `npm run test` prejdú.
+- [ ] Vizuálna kontrola v prehliadači po nasadení (zamknúť a odomknúť s dvoma účtami).
 
 ## Comments
 
