@@ -16,7 +16,7 @@ const { version } = JSON.parse(
 // Mirrors the global ChangelogEntry in src/app.d.ts (vite config is outside the app's type scope).
 type ChangelogEntry = { hash: string; date: string; subject: string };
 
-const CHANGELOG_LIMIT = 40;
+const CHANGELOG_LIMIT = 200;
 // Only commits touching app code count as user-visible changes (skips spec/glossary/docs commits).
 const CHANGELOG_PATHS = ['src', 'prisma'];
 // Technical commits (formatting, refactors, tooling) start with `chore:` and stay out of the changelog.
