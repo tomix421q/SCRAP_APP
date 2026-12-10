@@ -138,10 +138,18 @@
 						href={url.url}
 						size="sm"
 						variant="link"
-						class="flex font-normal tracking-wide text-white {isActive ? ' bg-primary' : ''}"
+						class="relative flex font-normal tracking-wide text-white {isActive
+							? ' bg-primary'
+							: ''}"
 					>
 						<!-- <url.icon class="size-6" /> -->
 						<p class="lg:text-lg">{url.title}</p>
+						{#if url.badge}
+							<span
+								class="pointer-events-none absolute -top-2 -right-2 rounded-sm bg-chart-warning px-1.5 text-[9px] leading-3.5 font-semibold uppercase text-background"
+								>{url.badge}</span
+							>
+						{/if}
 					</Button>
 				{/each}
 			</section>

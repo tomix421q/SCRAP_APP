@@ -41,6 +41,12 @@
 			>
 				<!-- <url.icon class="size-6" /> -->
 				<p class="lg:text-lg">{url.title}</p>
+				{#if url.badge}
+					<span
+						class="rounded-sm bg-chart-warning px-1.5 text-[10px] leading-4 font-semibold uppercase text-background"
+						>{url.badge}</span
+					>
+				{/if}
 			</Button>
 		{/each}
 	</nav>

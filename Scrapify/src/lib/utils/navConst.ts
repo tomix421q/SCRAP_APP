@@ -1,6 +1,15 @@
-import { ClipboardList, House, Layers, ScanBarcode } from '@lucide/svelte';
+import { ClipboardList, House, Layers, ScanBarcode, type Icon } from '@lucide/svelte';
 
-export const navUrls = [
+type NavUrl = {
+	icon: typeof Icon;
+	title: string;
+	shortname: string;
+	url: string;
+	/** Small status label next to the title, e.g. while a page is in trial. */
+	badge?: string;
+};
+
+export const navUrls: NavUrl[] = [
 	{
 		icon: House,
 		title: 'Home',
@@ -23,7 +32,9 @@ export const navUrls = [
 		icon: Layers,
 		title: 'CUN NOK',
 		shortname: 'CUN',
-		url: '/cun'
+		url: '/cun',
+		// Shown while CUN NOK is in trial; delete it when signed off.
+		badge: 'trial'
 	}
 	// {
 	// 	icon: NewspaperIcon,
