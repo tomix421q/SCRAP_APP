@@ -1,7 +1,7 @@
 <script lang="ts">
 	import ToNavigateBtn from '@/components/atoms/ToNavigateBtn.svelte';
 	import Combobox from '@/components/atoms/Combobox.svelte';
-	import ResultInfo from '@/components/molecules/ResultInfo.svelte';
+	import { toast } from 'svelte-sonner';
 	import DeleteBtn from '@/components/molecules/DeleteBtn.svelte';
 	import Input from '@/components/ui/input/input.svelte';
 	import { Badge, type BadgeVariant } from '@/components/ui/badge';
@@ -35,8 +35,6 @@
 
 	let query = $state(page.url.searchParams.get('q') ?? '');
 	let roleFilter = $state(page.url.searchParams.get('role') ?? ALL_ROLES);
-	// Writable derived: follows each new action result, and closing the dialog clears it.
-	let dialogForm = $derived(form);
 
 	const visible = $derived(
 		filterUsers(allUsers, query, roleFilter === ALL_ROLES ? '' : roleFilter)
@@ -70,15 +68,21 @@
 		syncUrl();
 	}
 
+	// Dialogs show their own errors and success toasts; a page-level result here is a failed delete.
+	$effect(() => {
+		if (form && !form.success) {
+			toast.error(form.message, {
+				description: typeof form.error === 'string' ? form.error : undefined
+			});
+		}
+	});
+
 	const rolesFor = (targetRole: string) => assignableRoles(actorRole, targetRole as Role);
 	const mayEdit = (targetRole: string) => canEditUser(actorRole, targetRole as Role);
 	const mayDelete = (targetRole: string) => canDeleteUser(actorRole, targetRole as Role);
 </script>
 
 <ToNavigateBtn text="Back to admin panel" href="/admin" />
-<div class="max-w-xl">
-	<ResultInfo data={form} />
-</div>
 <main class="flex flex-col gap-6">
 	<section class="cardNormalize p-4!">
 		<details class="group">
@@ -181,8 +185,6 @@
 										userName={user.name}
 										cardId={user.cardId}
 										role={user.role}
-										form={dialogForm}
-										onclose={() => (dialogForm = null)}
 									/>
 								{/if}
 								{#if changeRoles.length > 0}
@@ -191,12 +193,10 @@
 										userName={user.name}
 										currentRole={user.role}
 										roles={changeRoles}
-										form={dialogForm}
-										onclose={() => (dialogForm = null)}
 									/>
 								{/if}
 								{#if mayDelete(user.role)}
-									<DeleteBtn id={user.id} actionRoute={'?/deleteUser'} />
+									<DeleteBtn id={user.id} actionRoute="?/deleteUser" scrollOnError={false} />
 								{/if}
 							</div>
 						</Table.Cell>

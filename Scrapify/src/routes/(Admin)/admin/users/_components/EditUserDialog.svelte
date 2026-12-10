@@ -5,7 +5,8 @@
 	import Label from '@/components/ui/label/label.svelte';
 	import { enhance } from '$app/forms';
 	import { buttonVariants } from '@/components/ui/button/button.svelte';
-	import { Pencil } from '@lucide/svelte';
+	import { LoaderCircle, Pencil } from '@lucide/svelte';
+	import { dialogSubmit } from './dialogSubmit';
 
 	/** Largest value of a SQL Server Int column (`User.cardId`). */
 	const MAX_SQL_INT = 2147483647;
@@ -14,20 +15,30 @@
 		userId,
 		userName,
 		cardId,
-		role,
-		form,
-		onclose
+		role
 	}: {
 		userId: string;
 		userName: string;
 		cardId: number;
 		role: string;
-		form: ResultInfoData | null | undefined;
-		onclose?: () => void;
 	} = $props();
+
+	let open = $state(false);
+	let isSubmitting = $state(false);
+	let failure = $state<ResultInfoData | null>(null);
+
+	function onOpenChange(next: boolean) {
+		if (next) failure = null;
+	}
+
+	const submit = dialogSubmit({
+		pending: (isPending) => (isSubmitting = isPending),
+		failed: (result) => (failure = result),
+		succeeded: () => (open = false)
+	});
 </script>
 
-<AlertDialog.Root onOpenChange={(open) => !open && onclose?.()}>
+<AlertDialog.Root bind:open {onOpenChange}>
 	<AlertDialog.Trigger
 		class={buttonVariants({ variant: 'ghost', size: 'icon' })}
 		title="Edit user"
@@ -36,14 +47,18 @@
 		<Pencil class="size-5! text-primary" />
 	</AlertDialog.Trigger>
 
-	<AlertDialog.Content class="bg-transparent border-none">
-		<form action="?/editUser" method="POST" class="formNormalize" use:enhance>
+	<!-- Escape must not close the dialog mid-save, or an error would land in a closed dialog. -->
+	<AlertDialog.Content
+		class="bg-transparent border-none"
+		escapeKeydownBehavior={isSubmitting ? 'ignore' : 'close'}
+	>
+		<form action="?/editUser" method="POST" class="formNormalize" use:enhance={submit}>
 			<AlertDialog.Header>
 				<AlertDialog.Title>Edit user</AlertDialog.Title>
 				<AlertDialog.Description>{userName} · {role}</AlertDialog.Description>
 			</AlertDialog.Header>
 
-			<ResultInfo data={form} />
+			<ResultInfo data={failure} />
 			<div class="flex flex-col gap-3 text-left">
 				<div class="flex flex-col gap-1.5">
 					<Label for="editUserName-{userId}">Name</Label>
@@ -78,8 +93,14 @@
 			<input type="hidden" name="userId" required value={userId} />
 
 			<AlertDialog.Footer>
-				<AlertDialog.Cancel type="button">Cancel</AlertDialog.Cancel>
-				<AlertDialog.Action type="submit">Save</AlertDialog.Action>
+				<AlertDialog.Cancel type="button" disabled={isSubmitting}>Cancel</AlertDialog.Cancel>
+				<AlertDialog.Action type="submit" disabled={isSubmitting}>
+					{#if isSubmitting}
+						<LoaderCircle class="size-4 animate-spin" />Saving…
+					{:else}
+						Save
+					{/if}
+				</AlertDialog.Action>
 			</AlertDialog.Footer>
 		</form>
 	</AlertDialog.Content>

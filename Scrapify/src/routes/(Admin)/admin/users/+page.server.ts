@@ -83,12 +83,12 @@ export const actions: Actions = {
 				success: true,
 				message: `Role for ${updateUser.name} with id: ${updateUser.id} has been changed.`
 			};
-		} catch (error: any) {
-			if (error?.code === 'P2025') return roleChangedMeanwhile();
+		} catch (err: unknown) {
+			if (errorCode(err) === 'P2025') return roleChangedMeanwhile();
 			return fail(500, {
 				success: false,
 				message: `Something is wrong :( Please try again later.`,
-				error: error.message + ' ' + error.code || 'Unknown error'
+				error: describeError(err)
 			});
 		}
 	},

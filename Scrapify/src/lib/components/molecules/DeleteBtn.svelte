@@ -11,7 +11,8 @@
 		id,
 		actionRoute,
 		warning,
-		blocked = false
+		blocked = false,
+		scrollOnError = true
 	}: {
 		id: number | string;
 		actionRoute: string;
@@ -19,6 +20,8 @@
 		warning?: Snippet;
 		/** Keeps the confirm button disabled; `warning` should say why. */
 		blocked?: boolean;
+		/** Scrolls up to the page's result message on a failed delete; off where errors are toasts. */
+		scrollOnError?: boolean;
 	} = $props();
 
 	let isSubmitting = $state(false);
@@ -51,7 +54,7 @@
 				currentConfirmDeleteId.set(undefined);
 				if (result.type === 'success') {
 					toast.success(`Successful deleted id: ${id}`);
-				} else {
+				} else if (scrollOnError) {
 					window.scrollTo({ top: 0, behavior: 'smooth' });
 				}
 				isSubmitting = false;
