@@ -78,7 +78,11 @@ describe('part group log description', () => {
 	});
 
 	it('writes the description on edit', async () => {
-		prismaMock.partGroup.findUnique.mockResolvedValue({ vProject: 'X540' });
+		prismaMock.partGroup.findUnique.mockResolvedValue({
+			vProject: 'X540',
+			owners: [],
+			isLocked: false
+		});
 		prismaMock.partGroup.update.mockResolvedValue({ id: 7, name: 'middfield', vProject: 'X540' });
 		const result = await partGroupActions.editGroup(postEvent({ ...partGroupFields, id: '7' }));
 
@@ -92,7 +96,12 @@ describe('part group log description', () => {
 	});
 
 	it('omits the project when it is null on delete', async () => {
-		prismaMock.partGroup.findUnique.mockResolvedValue({ id: 7, labelGroups: [] });
+		prismaMock.partGroup.findUnique.mockResolvedValue({
+			id: 7,
+			labelGroups: [],
+			owners: [],
+			isLocked: false
+		});
 		prismaMock.partGroup.delete.mockResolvedValue({ id: 7, name: 'old group', vProject: null });
 		await partGroupActions.deleteGroup(postEvent({ deleteId: '7' }));
 
@@ -120,7 +129,7 @@ describe('label log description', () => {
 	it('writes "code (project)" on create and edit', async () => {
 		prismaMock.labelGroup.create.mockResolvedValue({ id: 3, code: 'LBL-100', vProject: 'X540' });
 		prismaMock.labelGroup.update.mockResolvedValue({ id: 3, code: 'LBL-100', vProject: 'X540' });
-		prismaMock.labelGroup.findUnique.mockResolvedValue({ id: 3, ownerId: null, isLocked: false });
+		prismaMock.labelGroup.findUnique.mockResolvedValue({ id: 3, owners: [], isLocked: false });
 
 		await labelActions.createLabel(postEvent(labelFields));
 		await labelActions.editLabel(postEvent({ ...labelFields, id: '3' }));
@@ -142,7 +151,7 @@ describe('label log description', () => {
 	});
 
 	it('writes the description on delete', async () => {
-		prismaMock.labelGroup.findUnique.mockResolvedValue({ id: 3, ownerId: null, isLocked: false });
+		prismaMock.labelGroup.findUnique.mockResolvedValue({ id: 3, owners: [], isLocked: false });
 		prismaMock.labelGroup.delete.mockResolvedValue({ id: 3, code: 'LBL-100', vProject: 'X540' });
 		await labelActions.deleteLabel(postEvent({ deleteId: '3' }));
 

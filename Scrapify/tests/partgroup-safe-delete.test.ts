@@ -55,12 +55,19 @@ describe('deleteGroup', () => {
 	});
 
 	it('deletes a part group outside any label, scrap records included', async () => {
-		prismaMock.partGroup.findUnique.mockResolvedValue({ id: 7, labelGroups: [] });
+		prismaMock.partGroup.findUnique.mockResolvedValue({
+			id: 7,
+			labelGroups: [],
+			owners: [],
+			isLocked: false
+		});
 
 		const result = await actions.deleteGroup(deleteEvent());
 
 		expect(result).toMatchObject({ success: true });
-		expect(prismaMock.partGroup.delete).toHaveBeenCalledWith({ where: { id: 7 } });
+		expect(prismaMock.partGroup.delete).toHaveBeenCalledWith({
+			where: expect.objectContaining({ id: 7 })
+		});
 	});
 });
 

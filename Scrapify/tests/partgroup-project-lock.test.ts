@@ -46,11 +46,15 @@ beforeEach(() => {
 	vi.clearAllMocks();
 	prismaMock.user.findUnique.mockResolvedValue({ role: 'MODERATOR' });
 	prismaMock.partGroup.update.mockResolvedValue({ id: 7, name: 'Armrest' });
-	prismaMock.partGroup.findUnique.mockResolvedValue({ vProject: 'X540' });
+	prismaMock.partGroup.findUnique.mockResolvedValue({
+		vProject: 'X540',
+		owners: [],
+		isLocked: false
+	});
 	prismaMock.vScrapCodes.findMany.mockResolvedValue([]);
 	prismaMock.labelGroup.create.mockResolvedValue({ id: 3, code: 'X540-{SIDE}-*' });
 	prismaMock.labelGroup.update.mockResolvedValue({ id: 3, code: 'X540-{SIDE}-*' });
-	prismaMock.labelGroup.findUnique.mockResolvedValue({ id: 3, ownerId: null, isLocked: false });
+	prismaMock.labelGroup.findUnique.mockResolvedValue({ id: 3, owners: [], isLocked: false });
 });
 
 describe('editGroup project lock', () => {
@@ -71,7 +75,11 @@ describe('editGroup project lock', () => {
 	});
 
 	it('lets a legacy group without a project get one', async () => {
-		prismaMock.partGroup.findUnique.mockResolvedValue({ vProject: null });
+		prismaMock.partGroup.findUnique.mockResolvedValue({
+			vProject: null,
+			owners: [],
+			isLocked: false
+		});
 
 		const result = await partGroupActions.editGroup(editGroupEvent('X520'));
 

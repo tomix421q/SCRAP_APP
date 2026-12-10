@@ -124,7 +124,7 @@ describe('deleteUser', () => {
 		expect(prismaMock.user.delete).toHaveBeenCalledWith({ where: { id: 'target', role: target } });
 	});
 
-	it('releases the owned part groups and labels (no owner, unlocked) in the same transaction, before deleting', async () => {
+	it('unlocks the items the user owns alone in the same transaction, before deleting', async () => {
 		const order: string[] = [];
 		prismaMock.partGroup.updateMany.mockImplementation(async () => order.push('partGroups'));
 		prismaMock.labelGroup.updateMany.mockImplementation(async () => order.push('labels'));
@@ -135,7 +135,11 @@ describe('deleteUser', () => {
 
 		expect(await deleteUser()).toMatchObject({ success: true });
 
-		const released = { where: { ownerId: 'target' }, data: { ownerId: null, isLocked: false } };
+		// Items with other owners left keep their lock; the owner rows go with the user (cascade).
+		const released = {
+			where: { owners: { some: { userId: 'target' }, every: { userId: 'target' } } },
+			data: { isLocked: false }
+		};
 		expect(prismaMock.partGroup.updateMany).toHaveBeenCalledWith(released);
 		expect(prismaMock.labelGroup.updateMany).toHaveBeenCalledWith(released);
 		expect(order).toEqual(['partGroups', 'labels', 'user']);

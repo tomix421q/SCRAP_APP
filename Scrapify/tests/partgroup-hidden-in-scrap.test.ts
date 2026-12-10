@@ -37,7 +37,11 @@ beforeEach(() => {
 	prismaMock.user.findUnique.mockResolvedValue({ role: 'MODERATOR' });
 	prismaMock.partGroup.create.mockResolvedValue({ id: 7, name: 'Main carrier' });
 	prismaMock.partGroup.update.mockResolvedValue({ id: 7, name: 'Main carrier' });
-	prismaMock.partGroup.findUnique.mockResolvedValue({ vProject: 'PRJ1' });
+	prismaMock.partGroup.findUnique.mockResolvedValue({
+		vProject: 'PRJ1',
+		owners: [],
+		isLocked: false
+	});
 	prismaMock.vScrapCodes.findMany.mockResolvedValue([
 		{ Reason_Code: 'SA100', Reason_Description: 'Scratch' }
 	]);

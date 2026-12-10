@@ -107,7 +107,7 @@ describe('permissionsOverview', () => {
 			'Create, edit and delete labels',
 			'Delete scrap records',
 			'Claim part groups',
-			'Lock and unlock own',
+			'Lock, unlock and add or remove owners of own',
 			'locked by someone else',
 			'Open the Users page',
 			'Switch users',

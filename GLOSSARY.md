@@ -128,11 +128,11 @@ Rola s právami MODERATOR, ktorá navyše smie nastaviť ľubovoľnú rolu a maz
 _Avoid_: superuser, moderator
 
 **Owner**:
-User, ktorému patrí part group alebo label. Pri vytvorení sa ním stane autor, položku bez vlastníka si môže ENGINEER prevziať a vlastníka môže zmeniť MODERATOR. Vlastník je ten, kto smie položku zamknúť; bez zámku ju upravuje každý ENGINEER.
-_Avoid_: autor, creator, správca
+User, ktorému patrí part group alebo label. Položka môže mať viac vlastníkov a všetci sú si rovní, žiadny nie je hlavný. Pri vytvorení sa jediným vlastníkom stane autor. Položku bez vlastníka si môže ENGINEER prevziať. Ďalších vlastníkov pridáva a odoberá ktorýkoľvek vlastník, MODERATOR alebo ADMIN. ENGINEER sa na cudziu položku nepridá sám, MODERATOR a ADMIN sa môžu pridať kamkoľvek. Vlastník je ten, kto smie položku zamknúť; bez zámku ju upravuje každý ENGINEER.
+_Avoid_: autor, creator, správca, hlavný vlastník, spoluvlastník (každý je jednoducho Owner)
 
 **Lock**:
-Dobrovoľné zamknutie part group alebo labelu jej vlastníkom (ENGINEER aj MODERATOR). Zamknutú položku upravuje a maže iba vlastník, MODERATOR a ADMIN, ostatní ju vidia iba na čítanie. Zámok part group nebráni tomu, aby ju niekto pridal na svoj label.
+Dobrovoľné zamknutie part group alebo labelu niektorým z jej vlastníkov (ENGINEER aj MODERATOR). Zámok patrí položke, nie osobe: odomknúť ho môže ktorýkoľvek vlastník. Zamknutú položku upravuje a maže iba jej vlastník, MODERATOR a ADMIN, ostatní ju vidia iba na čítanie. Položka bez vlastníka sa správa ako odomknutá. Zámok part group nebráni tomu, aby ju niekto pridal na svoj label.
 _Avoid_: permission, oprávnenie, zablokovanie
 
 **Allowed label**:

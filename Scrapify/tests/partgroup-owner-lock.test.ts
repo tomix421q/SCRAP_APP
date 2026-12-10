@@ -15,7 +15,7 @@ const prismaMock = vi.hoisted(() => ({
 	scrapRecord: { groupBy: vi.fn() },
 	vParts: { findMany: vi.fn() },
 	vScrapCodes: { findMany: vi.fn() },
-	user: { findUnique: vi.fn() },
+	user: { findUnique: vi.fn(), findMany: vi.fn(async () => []) },
 	activityLogs: { create: vi.fn() }
 }));
 
@@ -26,6 +26,7 @@ vi.mock('@/auth/auth', () => ({
 vi.mock('$env/dynamic/private', () => ({ env: { PARTGROUP_PHOTO_DIR: '' } }));
 
 import { auth } from '@/auth/auth';
+import { ownershipGuard } from '$lib/server/itemOwnership';
 import { actions, load } from '../src/routes/(Admin)/admin/partgroups/+page.server';
 
 function postEvent(values: Record<string, string>) {
@@ -49,13 +50,19 @@ const groupFields = {
 const setRole = (role: string) =>
 	prismaMock.user.findUnique.mockResolvedValue({ id: 'me', name: 'Me', role });
 
-const stored = (ownerId: string | null, isLocked: boolean) => ({
+const stored = (ownerIds: string[], isLocked: boolean) => ({
 	id: 7,
 	name: 'Armrest',
 	vProject: 'X540',
-	ownerId,
+	owners: ownerIds.map((userId) => ({ userId })),
 	isLocked,
 	labelGroups: []
+});
+
+/** The `where` a write must carry for an item read with these owners and lock. */
+const guarded = (ownerIds: string[], isLocked: boolean) => ({
+	id: 7,
+	...ownershipGuard({ owners: ownerIds.map((userId) => ({ userId })), isLocked })
 });
 
 const loggedAction = () => prismaMock.activityLogs.create.mock.calls[0]?.[0].data.action;
@@ -71,38 +78,44 @@ beforeEach(() => {
 });
 
 describe('createPartGroup', () => {
-	it('makes the signed-in user the owner', async () => {
+	it('makes the signed-in user the only owner', async () => {
 		const result = await actions.createPartGroup(postEvent(groupFields));
 
 		expect(result).toMatchObject({ success: true });
-		expect(prismaMock.partGroup.create.mock.calls[0][0].data.ownerId).toBe('me');
+		expect(prismaMock.partGroup.create.mock.calls[0][0].data.owners).toEqual({
+			create: { userId: 'me' }
+		});
 	});
 
-	it('ignores an ownerId sent in the form', async () => {
-		await actions.createPartGroup(postEvent({ ...groupFields, ownerId: 'someone-else' }));
+	it('ignores an owner sent in the form', async () => {
+		await actions.createPartGroup(
+			postEvent({ ...groupFields, ownerId: 'someone-else', userId: 'someone-else' })
+		);
 
-		expect(prismaMock.partGroup.create.mock.calls[0][0].data.ownerId).toBe('me');
+		expect(prismaMock.partGroup.create.mock.calls[0][0].data.owners).toEqual({
+			create: { userId: 'me' }
+		});
 	});
 });
 
 describe('claim', () => {
 	it('gives a group without an owner to the signed-in user and logs OWNER_CHANGE', async () => {
-		prismaMock.partGroup.findUnique.mockResolvedValue(stored(null, false));
+		prismaMock.partGroup.findUnique.mockResolvedValue(stored([], false));
 
 		const result = await actions.claim(postEvent({ id: '7' }));
 
 		expect(result).toMatchObject({ success: true });
 		expect(prismaMock.partGroup.update).toHaveBeenCalledWith(
 			expect.objectContaining({
-				where: { id: 7, ownerId: null, isLocked: false },
-				data: { ownerId: 'me', isLocked: false }
+				where: guarded([], false),
+				data: { isLocked: false, owners: { create: { userId: 'me' } } }
 			})
 		);
 		expect(loggedAction()).toBe('OWNER_CHANGE');
 	});
 
 	it('refuses a group that already has an owner', async () => {
-		prismaMock.partGroup.findUnique.mockResolvedValue(stored('other', false));
+		prismaMock.partGroup.findUnique.mockResolvedValue(stored(['other'], false));
 
 		const result = await actions.claim(postEvent({ id: '7' }));
 
@@ -112,7 +125,7 @@ describe('claim', () => {
 
 	it('refuses USER', async () => {
 		setRole('USER');
-		prismaMock.partGroup.findUnique.mockResolvedValue(stored(null, false));
+		prismaMock.partGroup.findUnique.mockResolvedValue(stored([], false));
 
 		const result = await actions.claim(postEvent({ id: '7' }));
 
@@ -128,24 +141,24 @@ describe('claim', () => {
 });
 
 describe('lock', () => {
-	it('lets the owner lock and logs LOCK', async () => {
-		prismaMock.partGroup.findUnique.mockResolvedValue(stored('me', false));
+	it('lets an owner lock and logs LOCK', async () => {
+		prismaMock.partGroup.findUnique.mockResolvedValue(stored(['other', 'me'], false));
 
 		const result = await actions.lock(postEvent({ id: '7' }));
 
 		expect(result).toMatchObject({ success: true });
 		expect(prismaMock.partGroup.update).toHaveBeenCalledWith(
 			expect.objectContaining({
-				where: { id: 7, ownerId: 'me', isLocked: false },
+				where: guarded(['other', 'me'], false),
 				data: { isLocked: true }
 			})
 		);
 		expect(loggedAction()).toBe('LOCK');
 	});
 
-	it('refuses a foreign owner, even MODERATOR', async () => {
+	it('refuses a non-owner, even MODERATOR', async () => {
 		setRole('MODERATOR');
-		prismaMock.partGroup.findUnique.mockResolvedValue(stored('other', false));
+		prismaMock.partGroup.findUnique.mockResolvedValue(stored(['other'], false));
 
 		const result = await actions.lock(postEvent({ id: '7' }));
 
@@ -153,42 +166,48 @@ describe('lock', () => {
 		expect(prismaMock.partGroup.update).not.toHaveBeenCalled();
 	});
 
-	it('reads the owner from the database, not from the form', async () => {
-		prismaMock.partGroup.findUnique.mockResolvedValue(stored('other', false));
+	it('reads the owners from the database, not from the form', async () => {
+		prismaMock.partGroup.findUnique.mockResolvedValue(stored(['other'], false));
 
-		const result = await actions.lock(postEvent({ id: '7', ownerId: 'me' }));
+		const result = await actions.lock(postEvent({ id: '7', ownerId: 'me', userId: 'me' }));
 
 		expect(result).toMatchObject({ status: 403 });
 	});
 });
 
 describe('unlock', () => {
-	it('lets the owner unlock and logs UNLOCK', async () => {
-		prismaMock.partGroup.findUnique.mockResolvedValue(stored('me', true));
+	it('lets an owner unlock and logs UNLOCK', async () => {
+		prismaMock.partGroup.findUnique.mockResolvedValue(stored(['me'], true));
 
 		const result = await actions.unlock(postEvent({ id: '7' }));
 
 		expect(result).toMatchObject({ success: true });
 		expect(prismaMock.partGroup.update).toHaveBeenCalledWith(
 			expect.objectContaining({
-				where: { id: 7, ownerId: 'me', isLocked: true },
+				where: guarded(['me'], true),
 				data: { isLocked: false }
 			})
 		);
 		expect(loggedAction()).toBe('UNLOCK');
 	});
 
+	it('lets a co-owner unlock a lock set by another owner', async () => {
+		prismaMock.partGroup.findUnique.mockResolvedValue(stored(['other', 'me'], true));
+
+		expect(await actions.unlock(postEvent({ id: '7' }))).toMatchObject({ success: true });
+	});
+
 	it('lets MODERATOR and ADMIN unlock a foreign group', async () => {
 		for (const role of ['MODERATOR', 'ADMIN']) {
 			setRole(role);
-			prismaMock.partGroup.findUnique.mockResolvedValue(stored('other', true));
+			prismaMock.partGroup.findUnique.mockResolvedValue(stored(['other'], true));
 
 			expect(await actions.unlock(postEvent({ id: '7' }))).toMatchObject({ success: true });
 		}
 	});
 
 	it('refuses a foreign ENGINEER', async () => {
-		prismaMock.partGroup.findUnique.mockResolvedValue(stored('other', true));
+		prismaMock.partGroup.findUnique.mockResolvedValue(stored(['other'], true));
 
 		const result = await actions.unlock(postEvent({ id: '7' }));
 
@@ -199,7 +218,7 @@ describe('unlock', () => {
 
 describe('editGroup and deleteGroup on a locked group', () => {
 	it('answers 403 to a foreign ENGINEER and writes nothing', async () => {
-		prismaMock.partGroup.findUnique.mockResolvedValue(stored('other', true));
+		prismaMock.partGroup.findUnique.mockResolvedValue(stored(['other', 'co'], true));
 
 		const edit = await actions.editGroup(postEvent(groupFields));
 		const remove = await actions.deleteGroup(postEvent({ deleteId: '7' }));
@@ -210,8 +229,8 @@ describe('editGroup and deleteGroup on a locked group', () => {
 		expect(prismaMock.partGroup.delete).not.toHaveBeenCalled();
 	});
 
-	it('lets the owner edit and delete', async () => {
-		prismaMock.partGroup.findUnique.mockResolvedValue(stored('me', true));
+	it('lets any owner edit and delete', async () => {
+		prismaMock.partGroup.findUnique.mockResolvedValue(stored(['other', 'me'], true));
 
 		expect(await actions.editGroup(postEvent(groupFields))).toMatchObject({ success: true });
 		expect(await actions.deleteGroup(postEvent({ deleteId: '7' }))).toMatchObject({
@@ -221,7 +240,7 @@ describe('editGroup and deleteGroup on a locked group', () => {
 
 	it('lets MODERATOR edit and delete', async () => {
 		setRole('MODERATOR');
-		prismaMock.partGroup.findUnique.mockResolvedValue(stored('other', true));
+		prismaMock.partGroup.findUnique.mockResolvedValue(stored(['other'], true));
 
 		expect(await actions.editGroup(postEvent(groupFields))).toMatchObject({ success: true });
 		expect(await actions.deleteGroup(postEvent({ deleteId: '7' }))).toMatchObject({
@@ -230,10 +249,10 @@ describe('editGroup and deleteGroup on a locked group', () => {
 	});
 
 	it('lets a foreign ENGINEER edit an unlocked group and a locked one without owner', async () => {
-		prismaMock.partGroup.findUnique.mockResolvedValue(stored('other', false));
+		prismaMock.partGroup.findUnique.mockResolvedValue(stored(['other'], false));
 		expect(await actions.editGroup(postEvent(groupFields))).toMatchObject({ success: true });
 
-		prismaMock.partGroup.findUnique.mockResolvedValue(stored(null, true));
+		prismaMock.partGroup.findUnique.mockResolvedValue(stored([], true));
 		expect(await actions.editGroup(postEvent(groupFields))).toMatchObject({ success: true });
 	});
 });
@@ -242,11 +261,11 @@ describe('concurrent change', () => {
 	const staleError = () => Object.assign(new Error('Record not found'), { code: 'P2025' });
 
 	it('answers 409 when the group changed between the check and the write', async () => {
-		prismaMock.partGroup.findUnique.mockResolvedValue(stored(null, false));
+		prismaMock.partGroup.findUnique.mockResolvedValue(stored([], false));
 		prismaMock.partGroup.update.mockRejectedValue(staleError());
 		expect(await actions.claim(postEvent({ id: '7' }))).toMatchObject({ status: 409 });
 
-		prismaMock.partGroup.findUnique.mockResolvedValue(stored('me', false));
+		prismaMock.partGroup.findUnique.mockResolvedValue(stored(['me'], false));
 		expect(await actions.editGroup(postEvent(groupFields))).toMatchObject({ status: 409 });
 
 		prismaMock.partGroup.delete.mockRejectedValue(staleError());
@@ -255,16 +274,14 @@ describe('concurrent change', () => {
 		});
 	});
 
-	it('puts the checked owner and lock into the write', async () => {
-		prismaMock.partGroup.findUnique.mockResolvedValue(stored('me', true));
+	it('puts the checked owners and lock into edit and delete', async () => {
+		prismaMock.partGroup.findUnique.mockResolvedValue(stored(['me', 'co'], true));
 
-		await actions.unlock(postEvent({ id: '7' }));
+		await actions.editGroup(postEvent(groupFields));
+		await actions.deleteGroup(postEvent({ deleteId: '7' }));
 
-		expect(prismaMock.partGroup.update.mock.calls[0][0].where).toEqual({
-			id: 7,
-			ownerId: 'me',
-			isLocked: true
-		});
+		expect(prismaMock.partGroup.update.mock.calls[0][0].where).toEqual(guarded(['me', 'co'], true));
+		expect(prismaMock.partGroup.delete.mock.calls[0][0].where).toEqual(guarded(['me', 'co'], true));
 	});
 });
 
@@ -285,11 +302,12 @@ describe('load', () => {
 		expect(result.data.userId).toBe('me');
 	});
 
-	it('filters by ownerId on the server when ?mine=1', async () => {
+	it('filters to groups I am one of the owners of when ?mine=1', async () => {
 		await load(loadEvent('?mine=1'));
 
-		expect(prismaMock.partGroup.findMany.mock.calls[0][0].where).toMatchObject({ ownerId: 'me' });
-		expect(prismaMock.partGroup.count.mock.calls[0][0].where).toMatchObject({ ownerId: 'me' });
+		const mine = { owners: { some: { userId: 'me' } } };
+		expect(prismaMock.partGroup.findMany.mock.calls[0][0].where).toMatchObject(mine);
+		expect(prismaMock.partGroup.count.mock.calls[0][0].where).toMatchObject(mine);
 	});
 
 	it('matches nothing for ?mine=1 without a session', async () => {
@@ -297,14 +315,19 @@ describe('load', () => {
 
 		await load(loadEvent('?mine=1'));
 
-		expect(prismaMock.partGroup.findMany.mock.calls[0][0].where).toMatchObject({ ownerId: '' });
+		expect(prismaMock.partGroup.findMany.mock.calls[0][0].where).toMatchObject({
+			owners: { some: { userId: '' } }
+		});
 	});
 
-	it('lists every group without ?mine and loads the owner name', async () => {
+	it('lists every group without ?mine and loads the owner names, oldest first', async () => {
 		await load(loadEvent());
 
 		const args = prismaMock.partGroup.findMany.mock.calls[0][0];
-		expect(args.where).not.toHaveProperty('ownerId');
-		expect(args.include.owner).toEqual({ select: { name: true } });
+		expect(args.where).not.toHaveProperty('owners');
+		expect(args.include.owners).toEqual({
+			select: { userId: true, user: { select: { name: true } } },
+			orderBy: { createdAt: 'asc' }
+		});
 	});
 });

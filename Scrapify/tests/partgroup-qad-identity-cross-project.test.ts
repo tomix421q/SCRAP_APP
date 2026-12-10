@@ -52,7 +52,11 @@ beforeEach(() => {
 	prismaMock.user.findUnique.mockResolvedValue({ role: 'MODERATOR' });
 	prismaMock.partGroup.create.mockResolvedValue({ id: 7, name: 'Clips' });
 	prismaMock.partGroup.update.mockResolvedValue({ id: 7, name: 'Clips' });
-	prismaMock.partGroup.findUnique.mockResolvedValue({ vProject: 'X540' });
+	prismaMock.partGroup.findUnique.mockResolvedValue({
+		vProject: 'X540',
+		owners: [],
+		isLocked: false
+	});
 	prismaMock.vScrapCodes.findMany.mockResolvedValue([]);
 	prismaMock.vParts.findMany.mockImplementation(
 		async (args: { where?: { Material?: { in?: string[] } } }) => {
