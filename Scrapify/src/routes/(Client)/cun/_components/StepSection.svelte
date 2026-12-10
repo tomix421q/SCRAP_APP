@@ -8,9 +8,15 @@
 	let { draft }: { draft: CunNokDraft } = $props();
 </script>
 
-<!-- Part photo with the L / M / R areas laid over it, positioned by percent of the part width. -->
-<div class="relative mx-auto w-full max-w-3xl">
-	<img src="/cun/cun-dielec-foto.png" alt="" class="block w-full rounded-lg" draggable="false" />
+<!-- Part photo with the L / M / R areas laid over it, positioned by percent of the part width.
+	The photo takes only the height left under the page header, so the operator never has to scroll. -->
+<div class="relative mx-auto w-fit max-w-full">
+	<img
+		src="/cun/cun-dielec-foto.png"
+		alt=""
+		class="block h-auto max-h-[max(14rem,calc(100dvh-32rem))] w-auto max-w-[min(100%,48rem)] rounded-lg"
+		draggable="false"
+	/>
 	{#each CUN_SECTIONS as { key, color, from, to } (key)}
 		<button
 			type="button"

@@ -114,48 +114,61 @@
 				</p>
 			</header>
 
-			{#if draft.defects.length > 0}
-				<DefectList {draft} />
-			{/if}
+			<!-- On wide screens the added defects sit beside the step, so the page does not grow with
+				every defect; on narrow screens they stay above the step. -->
+			<div class="flex flex-col gap-4 lg:flex-row lg:items-start">
+				<div class="flex min-w-0 grow flex-col gap-4">
+					{#if titleKey}
+						<h2 class="text-center text-2xl font-bold">{i18n.t(titleKey)}</h2>
+					{/if}
 
-			{#if titleKey}
-				<h2 class="text-center text-2xl font-bold">{i18n.t(titleKey)}</h2>
-			{/if}
+					{#if draft.step === 'cavity'}
+						<StepCavity {draft} />
+					{:else if draft.step === 'section'}
+						<StepSection {draft} />
+					{:else if draft.step === 'group'}
+						<StepGroup {draft} />
+					{:else if draft.step === 'detail'}
+						<StepDetail {draft} />
+					{:else if draft.step === 'summary'}
+						<form
+							method="POST"
+							action="?/save"
+							use:enhance={submitSave}
+							class="grid grid-cols-2 gap-3"
+						>
+							<Button
+								type="button"
+								variant="outline"
+								class="h-20 text-xl"
+								disabled={isSaving}
+								onclick={() => draft.nextDefect()}
+								><Plus class="size-7" />{i18n.t('cun.nextDefect')}</Button
+							>
+							<Button type="submit" class="h-20 text-xl" disabled={isSaving}
+								><Save class="size-7" />{i18n.t('cun.save')}</Button
+							>
+						</form>
+					{/if}
 
-			{#if draft.step === 'cavity'}
-				<StepCavity {draft} />
-			{:else if draft.step === 'section'}
-				<StepSection {draft} />
-			{:else if draft.step === 'group'}
-				<StepGroup {draft} />
-			{:else if draft.step === 'detail'}
-				<StepDetail {draft} />
-			{:else if draft.step === 'summary'}
-				<form method="POST" action="?/save" use:enhance={submitSave} class="grid grid-cols-2 gap-3">
-					<Button
-						type="button"
-						variant="outline"
-						class="h-20 text-xl"
-						disabled={isSaving}
-						onclick={() => draft.nextDefect()}
-						><Plus class="size-7" />{i18n.t('cun.nextDefect')}</Button
-					>
-					<Button type="submit" class="h-20 text-xl" disabled={isSaving}
-						><Save class="size-7" />{i18n.t('cun.save')}</Button
-					>
-				</form>
-			{/if}
+					<ResultInfo data={visibleFailure} />
 
-			<ResultInfo data={visibleFailure} />
+					{#if draft.step !== 'summary'}
+						<Button
+							type="button"
+							variant="ghost"
+							class="h-16 self-start px-6 text-lg"
+							onclick={() => draft.back()}><ArrowLeft class="size-6" />{i18n.t('cun.back')}</Button
+						>
+					{/if}
+				</div>
 
-			{#if draft.step !== 'summary'}
-				<Button
-					type="button"
-					variant="ghost"
-					class="h-16 self-start px-6 text-lg"
-					onclick={() => draft.back()}><ArrowLeft class="size-6" />{i18n.t('cun.back')}</Button
-				>
-			{/if}
+				{#if draft.defects.length > 0}
+					<div class="max-lg:order-first lg:w-80 lg:shrink-0">
+						<DefectList {draft} />
+					</div>
+				{/if}
+			</div>
 		</section>
 	{/if}
 

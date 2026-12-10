@@ -16,16 +16,18 @@
 	</h2>
 	<ul class="flex flex-col gap-2">
 		{#each draft.defects as defect, index (`${defect.section}:${defect.defectKey}`)}
-			<li class="flex items-center gap-3 rounded-lg bg-card p-2 pl-4">
+			<li class="flex items-center gap-3 rounded-lg bg-card p-1 pl-4">
 				<span class="text-2xl font-extrabold text-primary">{defect.section}</span>
-				<span class="grow text-lg font-semibold">{defectLabel(defect.defectKey, i18n.locale)}</span>
+				<span class="grow text-lg leading-tight font-semibold"
+					>{defectLabel(defect.defectKey, i18n.locale)}</span
+				>
 				<Button
 					type="button"
 					variant="ghost"
-					class="size-16 shrink-0 text-destructive"
+					class="size-12 shrink-0 text-destructive"
 					title={i18n.t('cun.removeDefect')}
 					aria-label={i18n.t('cun.removeDefect')}
-					onclick={() => draft.removeDefect(index)}><X class="size-8" /></Button
+					onclick={() => draft.removeDefect(index)}><X class="size-7" /></Button
 				>
 			</li>
 		{/each}
