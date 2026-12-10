@@ -26,7 +26,9 @@
 		cavity: 'cun.step.cavity',
 		section: 'cun.step.section',
 		group: 'cun.step.group',
-		detail: 'cun.step.detail'
+		detail: 'cun.step.detail',
+		// Asked as a question about this part, so "add" is not mistaken for scanning a new part.
+		summary: 'cun.step.summary'
 	};
 
 	let isSaving = $state(false);
@@ -41,6 +43,7 @@
 			: null
 	);
 	const titleKey = $derived(stepTitles[draft.step]);
+	const isSummary = $derived(draft.step === 'summary');
 	// After a logout the part stays hidden, so the next operator cannot save it under their card.
 	const isOwnDraft = $derived(draft.part !== null && draft.operator === $operatorCardId);
 
@@ -114,9 +117,10 @@
 				</p>
 			</header>
 
-			<!-- On wide screens the added defects sit beside the step, so the page does not grow with
-				every defect; on narrow screens they stay above the step. -->
-			<div class="flex flex-col gap-4 lg:flex-row lg:items-start">
+			<!-- While picking a defect, the added defects sit beside the step on wide screens, so the page
+				does not grow with every defect (above it on narrow screens). On the summary step there is
+				room, so they go under the buttons. -->
+			<div class="flex flex-col gap-4 {isSummary ? '' : 'lg:flex-row lg:items-start'}">
 				<div class="flex min-w-0 grow flex-col gap-4">
 					{#if titleKey}
 						<h2 class="text-center text-2xl font-bold">{i18n.t(titleKey)}</h2>
@@ -164,7 +168,7 @@
 				</div>
 
 				{#if draft.defects.length > 0}
-					<div class="max-lg:order-first lg:w-80 lg:shrink-0">
+					<div class={isSummary ? '' : 'max-lg:order-first lg:w-80 lg:shrink-0'}>
 						<DefectList {draft} />
 					</div>
 				{/if}
