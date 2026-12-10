@@ -4,7 +4,7 @@
 
 **Blocked by:** None (nadväzuje na hotové tikety 01–09)
 
-**Status:** in-progress (rozhodnuté 2026-12-10, robí Claude)
+**Status:** done (2026-12-10; schéma pushnutá, 18 pôvodných vlastníkov part groups obnovených SQL skriptom, zámky ostali)
 
 ## Dnešný stav
 
@@ -25,12 +25,12 @@
 
 ## Akceptačné kritériá
 
-- [ ] Schéma: väzobné modely `PartGroupOwner` a `LabelGroupOwner` (user ↔ položka) namiesto `ownerId`. Schému schváli a `db push` spraví používateľ po zálohe, spolu s nasadením novej verzie.
-- [ ] Modul oprávnení: „je vlastník“ znamená „je medzi vlastníkmi“. Prepíšu sa a otestujú `canEditItem`, `canClaim`, `canLock`, `canUnlock` a pravidlá pridania a odobratia vlastníka.
-- [ ] Optimistická súbežnosť ostane pre úpravu, zmazanie a zámok: zápis odmietne zmenu, ak sa medzitým zmenili vlastníci alebo zámok (409).
-- [ ] UI podľa rozhodnutí vyššie, nahrádza `OwnerChangeRow`.
-- [ ] Filter „Mine“ ukáže položky, kde som medzi vlastníkmi.
-- [ ] Logy: `OWNER_CHANGE` zapíše pridanie aj odobratie vlastníka s menom.
-- [ ] Zmazanie usera ho odoberie zo všetkých položiek. Položka bez vlastníkov sa odomkne.
-- [ ] Testy s mockovaným Prisma pre pravidlá, akcie a zmazanie usera.
+- [x] Schéma: väzobné modely `PartGroupOwner` a `LabelGroupOwner` (user ↔ položka) namiesto `ownerId`. Schému schváli a `db push` spraví používateľ po zálohe, spolu s nasadením novej verzie.
+- [x] Modul oprávnení: „je vlastník“ znamená „je medzi vlastníkmi“. Prepíšu sa a otestujú `canEditItem`, `canClaim`, `canLock`, `canUnlock` a pravidlá pridania a odobratia vlastníka.
+- [x] Optimistická súbežnosť ostane pre úpravu, zmazanie a zámok: zápis odmietne zmenu, ak sa medzitým zmenili vlastníci alebo zámok (409).
+- [x] UI podľa rozhodnutí vyššie, nahrádza `OwnerChangeRow`.
+- [x] Filter „Mine“ ukáže položky, kde som medzi vlastníkmi.
+- [x] Logy: `OWNER_CHANGE` zapíše pridanie aj odobratie vlastníka s menom.
+- [x] Zmazanie usera ho odoberie zo všetkých položiek. Položka bez vlastníkov sa odomkne.
+- [x] Testy s mockovaným Prisma pre pravidlá, akcie a zmazanie usera.
 - [x] Aktualizovať `GLOSSARY.md` (Owner, Lock) a ADR 0001.
