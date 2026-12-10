@@ -53,7 +53,7 @@
 					<Table.Head class="min-w-20 max-w-30">DMC</Table.Head>
 					<Table.Head class="min-w-20 max-w-30">Groups</Table.Head>
 					<Table.Head class="min-w-20 max-w-30">Project</Table.Head>
-					<Table.Head class="w-32 text-end">Actions</Table.Head>
+					<Table.Head class="w-36 text-center">Actions</Table.Head>
 				</Table.Row>
 			</Table.Header>
 			<Table.Body>

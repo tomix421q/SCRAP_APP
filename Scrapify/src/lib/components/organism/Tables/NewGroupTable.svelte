@@ -60,9 +60,8 @@
 				<Table.Header>
 					<Table.Row class="bg-chart-4/40 *:text-chart-1 *:border">
 						<Table.Head class="w-16">ID</Table.Head>
-						<!-- Name columns take the remaining width (no fixed w-*); the rest are sized to content. -->
-						<Table.Head>Name</Table.Head>
-						<Table.Head>UI name</Table.Head>
+						<!-- The name column takes the remaining width (no fixed w-*); the rest are sized to content. -->
+						<Table.Head>Name <span class="text-muted-foreground">/ UI name</span></Table.Head>
 						<Table.Head class="w-24">Project</Table.Head>
 
 						<Table.Head class="w-20">Parts</Table.Head>
@@ -72,7 +71,7 @@
 						<Table.Head class="w-36">Hidden in scrap</Table.Head>
 						<Table.Head class="w-40">Hidden in rebuild</Table.Head>
 
-						<Table.Head class="w-32 text-end">Actions</Table.Head>
+						<Table.Head class="w-36 text-center">Actions</Table.Head>
 					</Table.Row>
 				</Table.Header>
 				<Table.Body class="">
@@ -81,10 +80,15 @@
 						{@const inLabels = impact.labels.length > 0}
 						<Table.Row class="*:border *:truncate">
 							<Table.Cell class="">{item.id}</Table.Cell>
-							<Table.Cell class="" title={ownedItemTitle(item, item.name)}>
-								<LockedItemName {item} name={item.name} />
+							<!-- Name over UI name, as the scrap records list stacks part group and project. -->
+							<Table.Cell title={ownedItemTitle(item, `${item.name} · UI: ${item.interfaceName}`)}>
+								<div class="font-medium leading-tight text-primary">
+									<LockedItemName {item} name={item.name} />
+								</div>
+								<div class="truncate text-[11px] leading-tight text-muted-foreground">
+									{item.interfaceName}
+								</div>
 							</Table.Cell>
-							<Table.Cell class="" title={item.interfaceName}>{item.interfaceName}</Table.Cell>
 							<Table.Cell class="">{item.vProject}</Table.Cell>
 
 							<!--  -->
@@ -224,7 +228,7 @@
 						</Table.Row>
 					{:else}
 						<Table.Row>
-							<Table.Cell colspan={11} class="py-6 text-center text-muted-foreground">
+							<Table.Cell colspan={10} class="py-6 text-center text-muted-foreground">
 								No part groups found
 							</Table.Cell>
 						</Table.Row>

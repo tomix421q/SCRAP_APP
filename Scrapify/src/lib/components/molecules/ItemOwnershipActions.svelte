@@ -47,7 +47,8 @@
 	};
 </script>
 
-<div class="flex justify-end gap-2">
+<!-- Centered under the "Actions" header; up to three icon buttons, so the column is w-36. -->
+<div class="flex items-center justify-center gap-1">
 	<!-- The lock icon shows the current state (closed = locked); the title says what a click does. -->
 	{#snippet ownerBtn(action: string, title: string, Icon: Component, iconClass: string)}
 		<form method="POST" action={`?/${action}`} use:enhance={submitOwnership}>

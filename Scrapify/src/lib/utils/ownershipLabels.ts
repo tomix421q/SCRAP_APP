@@ -22,8 +22,8 @@ export function ownerSummary(item: OwnedListItem): string | null {
 	return rest.length > 0 ? `${first.user.name} +${rest.length}` : first.user.name;
 }
 
-/** Tooltip tied to the owners: who locked the item, or who owns it while it is unlocked. */
+/** Tooltip of a (possibly cut off) item name: the full name and who owns or locked it. */
 export function ownedItemTitle(item: OwnedListItem, name: string): string {
-	if (isEffectivelyLocked(item)) return `Locked by ${ownerNames(item)}`;
-	return item.owners.length > 0 ? `${name} (owners: ${ownerNames(item)})` : name;
+	if (isEffectivelyLocked(item)) return `${name} · locked by ${ownerNames(item)}`;
+	return item.owners.length > 0 ? `${name} · owners: ${ownerNames(item)}` : name;
 }
