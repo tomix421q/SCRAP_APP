@@ -6,10 +6,14 @@ const prismaMock = vi.hoisted(() => ({
 	partGroup: { findMany: vi.fn(), count: vi.fn() },
 	scrapRecord: { groupBy: vi.fn() },
 	vParts: { findMany: vi.fn() },
-	vScrapCodes: { findMany: vi.fn() }
+	vScrapCodes: { findMany: vi.fn() },
+	user: { findUnique: vi.fn(async () => ({ role: 'ENGINEER' })), findMany: vi.fn() }
 }));
 
 vi.mock('@/server/prisma', () => ({ default: prismaMock }));
+vi.mock('@/auth/auth', () => ({
+	auth: { api: { getSession: vi.fn(async () => ({ user: { id: 'u1' }, session: { id: 's1' } })) } }
+}));
 vi.mock('$env/dynamic/private', () => ({ env: { PARTGROUP_PHOTO_DIR: '' } }));
 
 import { load } from '../src/routes/(Admin)/admin/partgroups/+page.server';
@@ -34,7 +38,8 @@ type LoadedGroup = { id: number; crossProjectParts: unknown[] };
 async function loadGroups(groups: ReturnType<typeof group>[]) {
 	prismaMock.$transaction.mockResolvedValue([groups, [], [], groups.length]);
 	const result = (await load({
-		url: new URL('http://localhost/admin/partgroups')
+		url: new URL('http://localhost/admin/partgroups'),
+		request: new Request('http://localhost/admin/partgroups')
 	} as never)) as { data: { groups: LoadedGroup[] } };
 	return new Map(result.data.groups.map((loaded) => [loaded.id, loaded.crossProjectParts]));
 }

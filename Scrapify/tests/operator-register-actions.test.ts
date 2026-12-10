@@ -73,7 +73,13 @@ describe('createOperator action', () => {
 				data: { cardId: 123456, fullName: 'John Smith', createdBy: 'eng@yanfeng.com' }
 			});
 			expect(prismaMock.activityLogs.create).toHaveBeenCalledWith({
-				data: { userId: 'u1', action: 'CREATE', entityType: 'Operator', entityId: 7 }
+				data: {
+					userId: 'u1',
+					action: 'CREATE',
+					entityType: 'Operator',
+					entityId: 7,
+					description: 'John Smith (123456)'
+				}
 			});
 		}
 	);
@@ -86,12 +92,12 @@ describe('createOperator action', () => {
 		expect(prismaMock.operator.create).not.toHaveBeenCalled();
 	});
 
-	it('returns 403 for the USER role', async () => {
+	it('lets the USER role create an operator', async () => {
 		state.role = 'USER';
 		const result = await actions.createOperator(postEvent('createOperator', createFields));
 
-		expect(result).toMatchObject({ status: 403 });
-		expect(prismaMock.operator.create).not.toHaveBeenCalled();
+		expect(result).toMatchObject({ success: true });
+		expect(prismaMock.operator.create).toHaveBeenCalled();
 	});
 
 	it.each([
@@ -158,12 +164,12 @@ describe('deleteOperator action', () => {
 		expect(prismaMock.operator.delete).not.toHaveBeenCalled();
 	});
 
-	it('returns 403 for the USER role', async () => {
+	it('lets the USER role delete an operator', async () => {
 		state.role = 'USER';
 		const result = await actions.deleteOperator(postEvent('deleteOperator', { deleteId: '7' }));
 
-		expect(result).toMatchObject({ status: 403 });
-		expect(prismaMock.operator.delete).not.toHaveBeenCalled();
+		expect(result).toMatchObject({ success: true });
+		expect(prismaMock.operator.delete).toHaveBeenCalled();
 	});
 });
 
@@ -187,7 +193,13 @@ describe('updateOperator action', () => {
 				}
 			});
 			expect(prismaMock.activityLogs.create).toHaveBeenCalledWith({
-				data: { userId: 'u1', action: 'EDIT', entityType: 'Operator', entityId: 7 }
+				data: {
+					userId: 'u1',
+					action: 'EDIT',
+					entityType: 'Operator',
+					entityId: 7,
+					description: 'Jane Doe Smith (654321)'
+				}
 			});
 		}
 	);
@@ -200,12 +212,12 @@ describe('updateOperator action', () => {
 		expect(prismaMock.operator.update).not.toHaveBeenCalled();
 	});
 
-	it('returns 403 for the USER role', async () => {
+	it('lets the USER role update an operator', async () => {
 		state.role = 'USER';
 		const result = await actions.updateOperator(postEvent('updateOperator', updateFields));
 
-		expect(result).toMatchObject({ status: 403 });
-		expect(prismaMock.operator.update).not.toHaveBeenCalled();
+		expect(result).toMatchObject({ success: true });
+		expect(prismaMock.operator.update).toHaveBeenCalled();
 	});
 
 	it.each([

@@ -108,8 +108,32 @@ Pracovník výroby bez používateľského účtu, ktorý sa identifikuje kartou
 _Avoid_: user, pracovník
 
 **User**:
-Používateľ s účtom a rolou (USER, ENGINEER, MODERATOR, ADMIN); svojou kartou môže zaznamenávať scrap records rovnako ako operator.
+Kancelársky pracovník (typicky inžinier) s účtom a jednou rolou: USER, ENGINEER, MODERATOR alebo ADMIN. Svojou kartou môže zaznamenávať scrap records rovnako ako operator.
 _Avoid_: operator, account
+
+**USER (rola)**:
+Predvolená rola po registrácii. Vidí administráciu, ale mení v nej iba operatorov (vytvára, upravuje a maže ich).
+_Avoid_: guest, viewer
+
+**ENGINEER (rola)**:
+Rola inžiniera, ktorý sa stará o svoje part groups a labely: zakladá, upravuje a maže ich a môže si ich zamknúť. Smie mazať scrap records.
+_Avoid_: technológ, moderator
+
+**MODERATOR (rola)**:
+Rola s plnými právami nad údajmi aplikácie vrátane part groups a labelov zamknutých iným inžinierom. Userov s rolou USER a ENGINEER smie prepínať medzi týmito dvoma rolami a mazať ich.
+_Avoid_: admin, hlavný inžinier
+
+**ADMIN (rola)**:
+Rola s právami MODERATOR, ktorá navyše smie nastaviť ľubovoľnú rolu a mazať aj userov s rolou MODERATOR.
+_Avoid_: superuser, moderator
+
+**Owner**:
+User, ktorému patrí part group alebo label. Pri vytvorení sa ním stane autor, položku bez vlastníka si môže ENGINEER prevziať a vlastníka môže zmeniť MODERATOR. Vlastník je ten, kto smie položku zamknúť; bez zámku ju upravuje každý ENGINEER.
+_Avoid_: autor, creator, správca
+
+**Lock**:
+Dobrovoľné zamknutie part group alebo labelu jej vlastníkom (ENGINEER aj MODERATOR). Zamknutú položku upravuje a maže iba vlastník, MODERATOR a ADMIN, ostatní ju vidia iba na čítanie. Zámok part group nebráni tomu, aby ju niekto pridal na svoj label.
+_Avoid_: permission, oprávnenie, zablokovanie
 
 **Allowed label**:
 Label (DMC maska), ktorý má operator povolený skenovať. Operator s obmedzením smie zaznamenať scrap records iba na svoje allowed labels; ak nemá žiadny, nesmie nič. Operator bez obmedzenia smie všetky labely. Platí aj pre quantity scrap labels. Useri s účtom obmedzení nie sú.

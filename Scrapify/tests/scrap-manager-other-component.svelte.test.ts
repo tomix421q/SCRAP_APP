@@ -59,6 +59,8 @@ function group({
 		qadIdentity,
 		vProject: 'PRJ1',
 		photoFile: null,
+		ownerId: null,
+		isLocked: false,
 		createdAt: new Date(),
 		updatedAt: new Date(),
 		materials: [],
@@ -78,6 +80,8 @@ function managerWith(
 			id: 1,
 			code: 'ABC*',
 			vProject: 'PRJ1',
+			ownerId: null,
+			isLocked: false,
 			createdAt: new Date(),
 			updatedAt: new Date(),
 			groups: groups.map(group)

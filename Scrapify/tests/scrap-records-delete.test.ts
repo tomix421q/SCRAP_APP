@@ -71,7 +71,7 @@ describe('deleteScrapRecord action', () => {
 		state.role = null;
 		const result = await actions.deleteScrapRecord(deleteEvent('5'));
 
-		expect(result).toMatchObject({ status: 403 });
+		expect(result).toMatchObject({ status: 401 });
 		expect(prismaMock.scrapRecord.delete).not.toHaveBeenCalled();
 	});
 

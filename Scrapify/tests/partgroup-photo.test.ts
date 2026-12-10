@@ -246,7 +246,7 @@ describe('permissions', () => {
 		it(`${name} is rejected without a session`, async () => {
 			state.role = null;
 
-			expect(await attempt()).toMatchObject({ status: 403 });
+			expect(await attempt()).toMatchObject({ status: 401 });
 		});
 	}
 

@@ -7,7 +7,7 @@ const prismaMock = vi.hoisted(() => ({
 	scrapRecord: { groupBy: vi.fn() },
 	vParts: { findMany: vi.fn() },
 	vScrapCodes: { findMany: vi.fn() },
-	user: { findUnique: vi.fn() },
+	user: { findUnique: vi.fn(), findMany: vi.fn(async () => []) },
 	activityLogs: { create: vi.fn() }
 }));
 
@@ -75,7 +75,10 @@ describe('load delete impact', () => {
 		]);
 		prismaMock.scrapRecord.groupBy.mockResolvedValue([{ partGroupId: 7, _count: { _all: 4 } }]);
 
-		const result = await load({ url: new URL('http://localhost/admin/partgroups') } as never);
+		const result = await load({
+			url: new URL('http://localhost/admin/partgroups'),
+			request: new Request('http://localhost/admin/partgroups')
+		} as never);
 
 		const byId = new Map(
 			(result as { data: { groups: { id: number; deleteImpact: unknown }[] } }).data.groups.map(
