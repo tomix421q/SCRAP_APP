@@ -653,23 +653,17 @@
 									{:else if column.key === 'id'}
 										<Table.Cell
 											class="{cellClasses} text-muted-foreground"
-											title={record.payloadRecId
-												? `ID ${record.id} · Payload ${record.payloadRecId} · Click to show the whole save`
-												: String(record.id)}
+											title="ID {record.id} · Click to show the record"
 										>
-											{#if record.payloadRecId}
-												{@const payloadRecId = record.payloadRecId}
-												<button
-													type="button"
-													class="cursor-pointer rounded-sm tabular-nums hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-													aria-label="Show all records saved together with record {record.id}"
-													onclick={() => showPayload(payloadRecId)}
-												>
-													{record.id}
-												</button>
-											{:else}
+											<!-- Opens the detail; the whole save is one click further, next to the payload ID. -->
+											<button
+												type="button"
+												class="cursor-pointer rounded-sm tabular-nums underline decoration-dotted decoration-muted-foreground/50 underline-offset-4 hover:text-foreground hover:decoration-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+												aria-label="Show detail of record {record.id}"
+												onclick={() => (previewRecord = record)}
+											>
 												{record.id}
-											{/if}
+											</button>
 										</Table.Cell>
 									{:else if column.key === 'dmc'}
 										<Table.Cell class="{cellClasses} font-medium text-primary" title={record.dmc}>
@@ -683,11 +677,15 @@
 										<Table.Cell class={cellClasses}>
 											<button
 												type="button"
-												class="block w-full min-w-0 cursor-pointer rounded-sm px-1 text-left hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+												class="group block w-full min-w-0 cursor-pointer rounded-sm px-1 text-left hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 												title="{record.partGroup.name} · {record.partGroup.vProject ?? '—'}"
 												onclick={() => (previewRecord = record)}
 											>
-												<div class="truncate leading-tight">{record.partGroup.name}</div>
+												<div
+													class="truncate leading-tight underline decoration-dotted decoration-muted-foreground/50 underline-offset-4 group-hover:decoration-current"
+												>
+													{record.partGroup.name}
+												</div>
 												<div class="truncate text-[11px] leading-tight text-muted-foreground">
 													{record.partGroup.vProject ?? '—'}
 												</div>
@@ -783,4 +781,11 @@
 	<Pagination totalPages={data.totalPages} />
 </main>
 
-<ScrapRecordDetail bind:record={previewRecord} operatorNames={data.operatorNames} />
+<ScrapRecordDetail
+	bind:record={previewRecord}
+	operatorNames={data.operatorNames}
+	onshowsave={(payloadRecId) => {
+		previewRecord = null;
+		showPayload(payloadRecId);
+	}}
+/>

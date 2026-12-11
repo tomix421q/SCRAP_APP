@@ -17,8 +17,14 @@
 	/** Read-only modal of a scrap record; open while `record` is set, closing clears it. */
 	let {
 		record = $bindable(null),
-		operatorNames
-	}: { record: ScrapRecordRow | null; operatorNames: Record<string, string> } = $props();
+		operatorNames,
+		onshowsave
+	}: {
+		record: ScrapRecordRow | null;
+		operatorNames: Record<string, string>;
+		/** Filters the table to every record saved together with this one. */
+		onshowsave: (payloadRecId: string) => void;
+	} = $props();
 
 	const labels = new Map(scrapRecordColumns.map((column) => [column.key, column.label]));
 	const label = (key: ScrapRecordColumnKey) => labels.get(key) ?? key;
@@ -47,8 +53,7 @@
 			{ label: label('quantity'), value: String(record.quantity) },
 			{ label: label('createdBy'), value: text(operator) },
 			{ label: label('createdAt'), value: dateTimeLocalTimeDb(record.createdAt) },
-			{ label: label('exported'), value: exportedText(record) },
-			{ label: label('payloadRecId'), value: text(record.payloadRecId) }
+			{ label: label('exported'), value: exportedText(record) }
 		];
 	});
 	const type = $derived(record ? scrapRecordType(record) : null);
@@ -65,6 +70,8 @@
 		<Dialog.Description class="sr-only">Read-only view of the scrap record.</Dialog.Description>
 		{#if record && type}
 			<dl class="grid grid-cols-[10rem_1fr] gap-x-4 gap-y-1.5 text-sm">
+				<dt class="text-muted-foreground">{label('id')}</dt>
+				<dd class="tabular-nums">{record.id}</dd>
 				<dt class="text-muted-foreground">{label('dmc')}</dt>
 				<dd class="min-w-0 break-words">{text(record.dmc)}</dd>
 				<dt class="text-muted-foreground">{label('type')}</dt>
@@ -73,6 +80,21 @@
 					<dt class="text-muted-foreground">{row.label}</dt>
 					<dd class="min-w-0 break-words">{row.value}</dd>
 				{/each}
+				<dt class="text-muted-foreground">{label('payloadRecId')}</dt>
+				<dd class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+					<span class="break-all">{text(record.payloadRecId)}</span>
+					{#if record.payloadRecId}
+						{@const payloadRecId = record.payloadRecId}
+						<Button
+							type="button"
+							variant="outline"
+							size="sm"
+							class="h-7"
+							title="Show every record saved together with this one"
+							onclick={() => onshowsave(payloadRecId)}>Show whole save</Button
+						>
+					{/if}
+				</dd>
 			</dl>
 			<PartGroupPreviewBody id={record.partGroupId} />
 		{/if}

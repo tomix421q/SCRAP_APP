@@ -66,7 +66,7 @@
 						<Table.Cell class="" title={ownedItemTitle(item, item.code)}>
 							<button
 								type="button"
-								class="w-full cursor-pointer rounded-md px-1 text-left hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+								class="group w-full cursor-pointer rounded-md px-1 text-left hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring underline decoration-dotted decoration-muted-foreground/50 underline-offset-4 hover:decoration-current"
 								onclick={() => onpreview(item)}
 							>
 								<LockedItemName {item} name={item.code} />

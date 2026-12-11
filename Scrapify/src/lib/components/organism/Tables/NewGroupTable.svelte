@@ -87,10 +87,13 @@
 							<Table.Cell title={ownedItemTitle(item, `${item.name} · UI: ${item.interfaceName}`)}>
 								<button
 									type="button"
-									class="block w-full cursor-pointer rounded-md px-1 py-0.5 -mx-1 text-left transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+									class="group block w-full cursor-pointer rounded-md px-1 py-0.5 -mx-1 text-left transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 									onclick={() => onpreview(item.id)}
 								>
-									<div class="font-medium leading-tight text-primary">
+									<!-- Faint dotted underline: the name opens the preview. -->
+									<div
+										class="font-medium leading-tight text-primary underline decoration-dotted decoration-muted-foreground/50 underline-offset-4 group-hover:decoration-current"
+									>
 										<LockedItemName {item} name={item.name} />
 									</div>
 									<div class="truncate text-[11px] leading-tight text-muted-foreground">
