@@ -674,22 +674,14 @@
 											<Badge variant={scrapRecordTypeBadgeVariant[type]}>{type}</Badge>
 										</Table.Cell>
 									{:else if column.key === 'part'}
-										<Table.Cell class={cellClasses}>
-											<button
-												type="button"
-												class="group block w-full min-w-0 cursor-pointer rounded-sm px-1 text-left hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-												title="{record.partGroup.name} · {record.partGroup.vProject ?? '—'}"
-												onclick={() => (previewRecord = record)}
-											>
-												<div
-													class="truncate leading-tight underline decoration-dotted decoration-muted-foreground/50 underline-offset-4 group-hover:decoration-current"
-												>
-													{record.partGroup.name}
-												</div>
-												<div class="truncate text-[11px] leading-tight text-muted-foreground">
-													{record.partGroup.vProject ?? '—'}
-												</div>
-											</button>
+										<Table.Cell
+											class={cellClasses}
+											title="{record.partGroup.name} · {record.partGroup.vProject ?? '—'}"
+										>
+											<div class="truncate leading-tight">{record.partGroup.name}</div>
+											<div class="truncate text-[11px] leading-tight text-muted-foreground">
+												{record.partGroup.vProject ?? '—'}
+											</div>
 										</Table.Cell>
 									{:else if column.key === 'reason'}
 										<Table.Cell
