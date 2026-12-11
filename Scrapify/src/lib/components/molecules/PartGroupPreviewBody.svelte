@@ -1,7 +1,6 @@
 <script lang="ts">
-	import { ChevronsUpDownIcon, Group, LoaderCircle } from '@lucide/svelte';
+	import { Group, LoaderCircle } from '@lucide/svelte';
 	import Label from '@/components/ui/label/label.svelte';
-	import Input from '@/components/ui/input/input.svelte';
 	import Checkbox from '@/components/ui/checkbox/checkbox.svelte';
 	import Separator from '@/components/ui/separator/separator.svelte';
 	import { Badge } from '@/components/ui/badge';
@@ -15,7 +14,7 @@
 	import type { PartGroupPreview } from '@/utils/types/partGroupPreview';
 
 	/**
-	 * Read-only copy of the part group edit form. Loads the group itself from
+	 * Read-only view of a part group, in the order of the edit form. Loads the group itself from
 	 * `GET /api/partgroup-preview/{id}`, so it can sit in a modal or under another detail.
 	 */
 	let { id }: { id: number } = $props();
@@ -51,6 +50,13 @@
 	const EMPTY = '—';
 	const orEmpty = (value: string | null | undefined) => value?.trim() || EMPTY;
 
+	// Label column on the left, value on the right; stacks on small screens.
+	const ROW = 'grid gap-2 lg:grid-cols-[200px_1fr] lg:gap-x-6';
+	const ROW_LABEL = 'text-sm text-muted-foreground lg:pt-2';
+	// A read-only value: quiet surface, full-contrast text, nothing that suggests a dropdown.
+	const VALUE = 'w-full bg-muted/40 shadow-none';
+	const CHECKBOX = 'size-5! ring-1 ring-primary/60';
+
 	function qadText(qadIdentity: string | null): string {
 		if (!qadIdentity?.trim()) return 'QNT only';
 		const item = QAD_COMPONENTS_TYPES.find(
@@ -72,17 +78,35 @@
 	}
 </script>
 
-<!-- The form's Combobox in its read-only mode, greyed out like a disabled trigger. -->
-{#snippet fakeCombo(text: string, width: 'sm' | 'xl', id: string, badge?: string)}
-	<Combobox readonlyText={text} {width} {id} triggerClass="opacity-50">
-		{#snippet trailing()}
-			{#if badge}
-				<Badge variant="chart-2" title="Project of this part number">{badge}</Badge>
-			{:else}
-				<ChevronsUpDownIcon class="ml-2 size-4 shrink-0 opacity-50" />
-			{/if}
-		{/snippet}
-	</Combobox>
+<!-- The form's Combobox in its read-only mode, stretched to the value column. -->
+{#snippet value(
+	text: string,
+	id: string,
+	badge?: { text: string; title: string; variant: 'chart-2' | 'chart-warning' }
+)}
+	<div class="min-w-0 flex-1 *:w-full">
+		<Combobox readonlyText={text} {id} width="xl" triggerClass={VALUE}>
+			{#snippet trailing()}
+				{#if badge}
+					<Badge variant={badge.variant} title={badge.title}>{badge.text}</Badge>
+				{/if}
+			{/snippet}
+		</Combobox>
+	</div>
+{/snippet}
+
+{#snippet sectionLabel(text: string, count: number)}
+	<p class="{ROW_LABEL} flex items-baseline gap-2">
+		{text}
+		<span class="text-xs tabular-nums text-chart-info">{count}</span>
+	</p>
+{/snippet}
+
+{#snippet checkboxRow(id: string, text: string, checked: boolean, muted = false)}
+	<div class="flex items-center gap-3">
+		<Checkbox {id} class={CHECKBOX} disabled {checked} />
+		<Label for={id} class="text-sm {muted ? 'text-muted-foreground' : ''}">{text}</Label>
+	</div>
 {/snippet}
 
 {#if loaded.status === 'loading'}
@@ -100,306 +124,203 @@
 {:else}
 	{@const preview = loaded.preview}
 	{@const hasCrossProjectPart = preview.parts.some((part) => part.isOtherProject)}
-	<div class="formNormalize relative">
-		<div class="absolute top-3 right-3 lg:top-5 lg:right-5">
+	<div class="flex flex-col gap-8 lg:min-w-2xl">
+		<header class="flex flex-wrap items-center justify-between gap-3 pr-8">
+			<h2 class="flex min-w-0 items-center gap-3 text-xl font-semibold tracking-tight">
+				<Group class="size-6 shrink-0 stroke-info" />
+				<span class="min-w-0 break-words text-warning">{orEmpty(preview.name)}</span>
+				<span class="shrink-0 text-base font-normal text-muted-foreground tabular-nums"
+					>#{preview.id}</span
+				>
+			</h2>
 			<OwnerBadge item={preview} />
-		</div>
-		<h1 class="mx-auto md:mb-6 text-2xl font-semibold tracking-wider flex items-center gap-2">
-			<Group class="size-8 stroke-info" />Component group #{preview.id}
-		</h1>
+		</header>
 
-		<!-- Project -->
-		<div class="md:flex gap-2 items-center mb-4">
-			<article class="flex flex-col justify-between w-full lg:flex-row">
-				<Label for="preview-vProject" class="text-sm md:text-lg">vProject</Label>
-				<div class="flex items-center text-right gap-1">
-					<div class="font-bold text-chart-1 flex flex-col text-xs">
-						<span>{preview.parts.length} Part nums</span>
-						<span>{preview.scrapCodes.length} Scrap codes</span>
-					</div>
-					{@render fakeCombo(orEmpty(preview.vProject), 'sm', 'preview-vProject')}
-					<!-- Keeps the width of the form's clear button. -->
-					<span class="size-9 shrink-0"></span>
-				</div>
-			</article>
-		</div>
+		<!-- Project, part numbers, scrap codes -->
+		<section class="flex flex-col gap-6">
+			<div class={ROW}>
+				<Label for="preview-vProject" class={ROW_LABEL}>vProject</Label>
+				{@render value(orEmpty(preview.vProject), 'preview-vProject')}
+			</div>
 
-		<!-- Parts && Scrap codes -->
-		<div class="flex flex-col gap-8 mb-4">
-			<!-- parts -->
-			<article class="flex flex-col gap-2 w-full">
-				<ul
-					class="flex flex-col gap-2 space-y-1 max-h-[520px] overscroll-y-auto overflow-auto w-full overflow-x-hidden"
-				>
-					{#each preview.parts.length > 0 ? preview.parts : [null] as part, index (index)}
-						<li class="flex flex-col lg:flex-row justify-between">
-							<Label
-								for={`preview-part-slot-${index}`}
-								class="text-sm md:text-lg flex flex-1 justify-between"
+			<div class={ROW}>
+				{@render sectionLabel('Part numbers', preview.parts.length)}
+				<ol class="flex flex-col gap-1.5">
+					{#each preview.parts as part, index (index)}
+						<li class="flex items-center gap-3">
+							<span class="w-6 shrink-0 text-right text-xs tabular-nums text-muted-foreground"
+								>{index + 1}</span
 							>
-								<span>vPart</span>
-								<span class="text-sm text-chart-info capitalize">[{index + 1}]</span>
-							</Label>
-							<div class="flex gap-1 relative">
-								{@render fakeCombo(
-									part ? partText(part) : EMPTY,
-									'xl',
-									`preview-part-slot-${index}`,
-									part?.isOtherProject ? part.project?.trim() || 'No project' : undefined
-								)}
-								<span class="size-9 shrink-0"></span>
-							</div>
+							{@render value(
+								partText(part),
+								`preview-part-slot-${index}`,
+								part.isOtherProject
+									? {
+											text: part.project?.trim() || 'No project',
+											title: 'Project of this part number',
+											variant: 'chart-2'
+										}
+									: undefined
+							)}
 						</li>
+					{:else}
+						<li class="text-sm text-muted-foreground lg:pt-2">{EMPTY}</li>
 					{/each}
-				</ul>
-			</article>
+				</ol>
+			</div>
 
-			<!-- scrap -->
-			<article class="flex flex-col gap-2 w-full">
-				<div class="flex justify-end">
-					<span class="w-20 shrink-0 text-center text-xs leading-tight text-muted-foreground">
-						Is other component?
-					</span>
-				</div>
-				<ul
-					class="flex flex-col gap-2 space-y-1 max-h-[520px] overscroll-y-auto overflow-auto w-full overflow-x-hidden"
-				>
-					{#each preview.scrapCodes.length > 0 ? preview.scrapCodes : [null] as scrap, index (index)}
-						<li class="flex flex-col lg:flex-row justify-between">
-							<Label
-								for={`preview-scrap-slot-${index}`}
-								class="text-sm md:text-lg flex flex-1 justify-between"
+			<div class={ROW}>
+				{@render sectionLabel('Scrap codes', preview.scrapCodes.length)}
+				<ol class="flex flex-col gap-1.5">
+					{#each preview.scrapCodes as scrap, index (index)}
+						<li class="flex items-center gap-3">
+							<span class="w-6 shrink-0 text-right text-xs tabular-nums text-muted-foreground"
+								>{index + 1}</span
 							>
-								<span>vScrap</span>
-								<span class="text-sm text-chart-info capitalize">[{index + 1}]</span>
-							</Label>
-							<div class="flex gap-1">
-								{@render fakeCombo(
-									scrap ? scrapText(scrap.code, scrap.description) : EMPTY,
-									'xl',
-									`preview-scrap-slot-${index}`
-								)}
-								<span class="size-9 shrink-0"></span>
-								<span class="flex h-9 w-20 shrink-0 items-center justify-center">
-									<Checkbox
-										id={`preview-scrap-other-component-${index}`}
-										aria-label="Is other component?"
-										title="This code is written to the other part groups when this group is their cause."
-										class="size-5! ring-2 ring-primary"
-										disabled
-										checked={scrap?.isOtherComponent ?? false}
-									/>
-								</span>
-							</div>
+							{@render value(
+								scrapText(scrap.code, scrap.description),
+								`preview-scrap-slot-${index}`,
+								scrap.isOtherComponent
+									? {
+											text: 'Other component',
+											title:
+												'This code is written to the other part groups when this group is their cause.',
+											variant: 'chart-warning'
+										}
+									: undefined
+							)}
 						</li>
+					{:else}
+						<li class="text-sm text-muted-foreground lg:pt-2">{EMPTY}</li>
 					{/each}
-				</ul>
-			</article>
-		</div>
+				</ol>
+			</div>
+		</section>
+
 		<Separator />
 
-		<!-- Group name && Interface name -->
-		<div class="flex flex-col gap-8 mt-2">
-			<article class="flex flex-col w-full lg:flex-row items-center max-sm:mb-2 gap-2">
-				<Label for="preview-groupName" class="text-sm md:text-lg lg:w-[200px]">Group name</Label>
-				<Input
-					type="text"
-					id="preview-groupName"
-					value={orEmpty(preview.name)}
-					class="inputNormalize text-lg! text-warning"
-					disabled
-				/>
-			</article>
-			<article class="flex flex-col w-full lg:flex-row items-center gap-2">
-				<Label for="preview-interfaceName" class="text-sm md:text-lg lg:w-[200px]"
-					>Interface name</Label
-				>
-				<Input
-					type="text"
-					id="preview-interfaceName"
-					value={orEmpty(preview.interfaceName)}
-					class="inputNormalize text-lg! text-warning"
-					disabled
-				/>
-			</article>
-		</div>
+		<!-- Interface name (the group name is the heading) -->
+		<section class="flex flex-col gap-4">
+			<div class={ROW}>
+				<Label for="preview-interfaceName" class={ROW_LABEL}>Interface name</Label>
+				<p id="preview-interfaceName" class="text-lg text-warning lg:pt-1">
+					{orEmpty(preview.interfaceName)}
+				</p>
+			</div>
+		</section>
 
-		<!-- Mode options: two bordered boxes, independent of each other -->
-		<div class="relative mt-3">
-			<div class="grid grid-cols-1 gap-3 md:grid-cols-2" inert={hasCrossProjectPart}>
-				<fieldset class="rounded-md border-2 border-chart-warning px-3 pb-3">
+		<!-- Mode options: independent of each other -->
+		<section class="relative">
+			<div class="grid grid-cols-1 gap-4 md:grid-cols-2" inert={hasCrossProjectPart}>
+				<fieldset class="flex flex-col gap-3 rounded-lg border border-chart-warning/40! p-4 pt-2">
 					<legend class="px-2 text-sm text-chart-warning">Re-build mode options</legend>
-					<article
-						class="flex flex-col mt-3 justify-between w-fit lg:items-center gap-2 lg:flex-row"
-					>
-						<Label for="preview-isrebuild" class="text-sm md:text-lg lg:w-[200px]"
-							>Rebuild group</Label
-						>
-						<Checkbox
-							id="preview-isrebuild"
-							class="size-5! ring-2 ring-primary **:size-5"
-							disabled
-							checked={preview.isRebuild}
-						/>
-					</article>
-
-					<article
-						class="flex flex-col mt-3 justify-between w-fit lg:items-center gap-2 lg:flex-row"
-					>
-						<Label
-							for="preview-cannotBeMainReason"
-							class="text-sm md:text-lg whitespace-nowrap lg:min-w-[200px] {preview.isRebuild
-								? ''
-								: 'text-muted-foreground'}">Cannot be reason</Label
-						>
-						<Checkbox
-							id="preview-cannotBeMainReason"
-							class="size-5! ring-2 ring-primary **:size-5"
-							disabled
-							checked={preview.isRebuild && preview.cannotBeMainReason}
-						/>
-					</article>
-
-					<article
-						class="flex flex-col mt-3 justify-between w-fit lg:items-center gap-2 lg:flex-row"
-					>
-						<Label
-							for="preview-invisibleInRebuild"
-							class="text-sm md:text-lg whitespace-nowrap lg:min-w-[200px] {preview.isRebuild
-								? ''
-								: 'text-muted-foreground'}">Invisible</Label
-						>
-						<Checkbox
-							id="preview-invisibleInRebuild"
-							class="size-5! ring-2 ring-primary **:size-5"
-							disabled
-							checked={preview.isRebuild && preview.invisibleInRebuild}
-						/>
-					</article>
-
-					<article class="flex flex-col mt-3 w-fit gap-2">
-						<Label class="text-sm md:text-lg whitespace-nowrap">Hide in rebuild for:</Label>
-						<div class="flex gap-4">
+					{@render checkboxRow('preview-isrebuild', 'Rebuild group', preview.isRebuild)}
+					{@render checkboxRow(
+						'preview-cannotBeMainReason',
+						'Cannot be reason',
+						preview.isRebuild && preview.cannotBeMainReason,
+						!preview.isRebuild
+					)}
+					{@render checkboxRow(
+						'preview-invisibleInRebuild',
+						'Invisible',
+						preview.isRebuild && preview.invisibleInRebuild,
+						!preview.isRebuild
+					)}
+					<div class="flex flex-col gap-2">
+						<p class="text-sm text-muted-foreground">Hide in rebuild for</p>
+						<div class="flex gap-5">
 							{#each PART_SIDES as side (side)}
-								<div class="flex items-center gap-1.5">
-									<Checkbox
-										id="preview-hiddenInRebuild{side}"
-										class="size-5! ring-2 ring-primary **:size-5"
-										disabled
-										checked={preview.hiddenInRebuild[side]}
-									/>
-									<Label for="preview-hiddenInRebuild{side}" class="text-sm md:text-lg"
-										>{side}</Label
-									>
-								</div>
+								{@render checkboxRow(
+									`preview-hiddenInRebuild${side}`,
+									side,
+									preview.hiddenInRebuild[side]
+								)}
 							{/each}
 						</div>
-					</article>
+					</div>
 				</fieldset>
 
-				<fieldset class="rounded-md border-2 border-destructive px-3 pb-3">
+				<fieldset class="flex flex-col gap-3 rounded-lg border border-destructive/40! p-4 pt-2">
 					<legend class="px-2 text-sm text-destructive">Scrap mode options</legend>
-					<article
-						class="flex flex-col mt-3 justify-between w-fit lg:items-center gap-2 lg:flex-row"
-					>
-						<Label
-							for="preview-hiddenInScrap"
-							class="text-sm md:text-lg whitespace-nowrap lg:min-w-[200px]"
-							>Hide in scrap mode</Label
-						>
-						<Checkbox
-							id="preview-hiddenInScrap"
-							class="size-5! ring-2 ring-primary **:size-5"
-							disabled
-							checked={preview.hiddenInScrap}
-						/>
-					</article>
+					{@render checkboxRow(
+						'preview-hiddenInScrap',
+						'Hide in scrap mode',
+						preview.hiddenInScrap
+					)}
 				</fieldset>
 			</div>
 			{#if hasCrossProjectPart}
 				<div
-					class="absolute inset-0 flex items-center justify-center rounded-md bg-background/70 p-4"
+					class="absolute inset-0 flex items-center justify-center rounded-lg bg-background/70 p-4"
 				>
-					<p
-						class="max-w-md rounded-md border border-border bg-card px-4 py-2 text-center text-sm text-foreground shadow-sm"
-					>
+					<p class="max-w-md rounded-md bg-card px-4 py-2 text-center text-sm shadow-sm">
 						Re-build and scrap mode options do not apply: the group has part numbers of another
 						project and is shown only in quantity scrap.
 					</p>
 				</div>
 			{/if}
-		</div>
+		</section>
 
-		<!-- Photo -->
-		<article class="flex flex-col mt-3 gap-2 lg:flex-row lg:items-start">
-			<div class="flex items-center gap-2 lg:w-[200px]">
-				<Label class="text-sm md:text-lg"
-					>Photo <span class="text-sm text-chart-info capitalize tracking-widest">[optional]</span
-					></Label
-				>
-				<HelpTooltip label="Photo of the group">
-					<div class="space-y-2">
-						<p class="font-semibold text-info">Group photo (optional)</p>
-						<p>
-							The operator sees it with the group on the scanning screen, to recognize the part by
-							its picture.
-						</p>
-					</div>
-				</HelpTooltip>
-			</div>
-			<div class="flex flex-col gap-2 w-full">
+		<!-- Photo, QAD identity, labels -->
+		<section class="flex flex-col gap-6">
+			<div class={ROW}>
+				<div class="flex items-center gap-2 lg:items-start">
+					<p class={ROW_LABEL}>Photo</p>
+					<HelpTooltip label="Photo of the group">
+						<div class="space-y-2">
+							<p class="font-semibold text-info">Group photo (optional)</p>
+							<p>
+								The operator sees it with the group on the scanning screen, to recognize the part by
+								its picture.
+							</p>
+						</div>
+					</HelpTooltip>
+				</div>
 				{#if preview.photoVersion !== null}
 					<img
 						src={`/api/partgroup-photo/${preview.id}?v=${preview.photoVersion}`}
-						alt="Part group preview"
-						class="size-40 rounded-lg border border-border object-cover"
+						alt="Part group"
+						class="size-40 rounded-lg object-cover"
 					/>
 				{:else}
-					<p class="text-muted-foreground">{EMPTY}</p>
+					<p class="text-sm text-muted-foreground lg:pt-2">{EMPTY}</p>
 				{/if}
 			</div>
-		</article>
 
-		<!-- Qad component type -->
-		<article class="border-t-2 pt-10 mt-4 border-chart-success!">
-			<section class="flex flex-col w-full lg:items-center gap-1 lg:flex-row">
-				<Label for="preview-qad-item-type" class="text-sm md:text-lg lg:w-[200px]"
-					>Qad identity</Label
-				>
-				<div class="lg:flex gap-1 items-center justify-center">
-					{@render fakeCombo(
+			<div class={ROW}>
+				<Label for="preview-qad-item-type" class={ROW_LABEL}>Qad identity</Label>
+				<div class="flex flex-col gap-1.5">
+					{@render value(
 						hasCrossProjectPart ? 'QNT only' : qadText(preview.qadIdentity),
-						'sm',
 						'preview-qad-item-type'
 					)}
-					<span class="size-9 shrink-0"></span>
+					{#if hasCrossProjectPart}
+						<p class="text-sm text-chart-warning">
+							QAD identity is off: the group has part numbers of another project.
+						</p>
+					{/if}
+					<p class="text-sm text-muted-foreground">
+						Without a QAD identity, the part group is shown only in quantity scrap.
+					</p>
 				</div>
-			</section>
-			{#if hasCrossProjectPart}
-				<p class="mt-2 text-sm text-chart-warning lg:ml-[208px]">
-					QAD identity is off: the group has part numbers of another project.
-				</p>
-			{/if}
-			<p class="mt-2 text-sm text-chart-warning lg:ml-[208px]">
-				Without a QAD identity, the part group is shown only in quantity scrap.
-			</p>
-		</article>
+			</div>
 
-		<!-- Labels holding the group -->
-		<article class="flex flex-col gap-2 lg:flex-row lg:items-start">
-			<Label class="text-sm md:text-lg lg:w-[200px]">Labels</Label>
-			<ul class="flex flex-wrap gap-2">
-				{#each preview.labels as label (label.id)}
-					<li>
-						<Badge variant="outline" title="Label code and its project">
-							{label.code}
-							<span class="text-muted-foreground">{orEmpty(label.vProject)}</span>
-						</Badge>
-					</li>
-				{:else}
-					<li class="text-muted-foreground">{EMPTY}</li>
-				{/each}
-			</ul>
-		</article>
+			<div class={ROW}>
+				{@render sectionLabel('Labels', preview.labels.length)}
+				<ul class="flex flex-wrap gap-2 lg:pt-1.5">
+					{#each preview.labels as label (label.id)}
+						<li>
+							<Badge variant="outline" title="Label code and its project">
+								{label.code}
+								<span class="text-muted-foreground">{orEmpty(label.vProject)}</span>
+							</Badge>
+						</li>
+					{:else}
+						<li class="text-sm text-muted-foreground">{EMPTY}</li>
+					{/each}
+				</ul>
+			</div>
+		</section>
 	</div>
 {/if}
