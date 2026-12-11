@@ -1,30 +1,50 @@
 <script lang="ts">
-	import { QrCode } from '@lucide/svelte';
+	import { ChevronsUpDownIcon, QrCode } from '@lucide/svelte';
 	import * as Dialog from '$lib/components/ui/dialog/index';
 	import Button from '@/components/ui/button/button.svelte';
 	import Input from '@/components/ui/input/input.svelte';
 	import Label from '@/components/ui/label/label.svelte';
+	import Combobox from '@/components/atoms/Combobox.svelte';
 	import OwnerBadge from '@/components/molecules/OwnerBadge.svelte';
+	import LabelCodeHelp from '@/components/molecules/LabelCodeHelp.svelte';
 	import type { OwnerWithName } from '@/utils/ownershipLabels';
 	import type { LabelGroupsWithRelations } from '@/utils/types';
 
 	/**
 	 * Read-only copy of the label create/edit form: same order and headings, every field disabled.
-	 * Comboboxes are shown as plain disabled inputs holding the value.
+	 * Open while `label` is set; comboboxes are shown in their read-only mode.
 	 */
 	let {
 		label,
-		open = $bindable(false)
+		onclose
 	}: {
 		label: (LabelGroupsWithRelations & { owners: OwnerWithName[] }) | undefined;
-		open?: boolean;
+		onclose: () => void;
 	} = $props();
 
 	const EMPTY = '—';
-	const fieldClass = 'inputNormalize disabled:opacity-100 text-foreground';
+
+	function groupText(name: string | null, interfaceName: string | null): string {
+		const parts = [name?.trim(), interfaceName?.trim()].filter(Boolean);
+		return parts.length > 0 ? parts.join(' · ') : EMPTY;
+	}
 </script>
 
-<Dialog.Root bind:open>
+<!-- The form's Combobox in its read-only mode, greyed out like a disabled trigger. -->
+{#snippet readonlyCombo(text: string, id: string)}
+	<Combobox readonlyText={text} {id} triggerClass="opacity-50">
+		{#snippet trailing()}
+			<ChevronsUpDownIcon class="ml-2 size-4 shrink-0 opacity-50" />
+		{/snippet}
+	</Combobox>
+{/snippet}
+
+<Dialog.Root
+	open={label !== undefined}
+	onOpenChange={(open) => {
+		if (!open) onclose();
+	}}
+>
 	<Dialog.Content class="cardNormalize max-h-[90vh] gap-0 p-0 sm:max-w-[840px]">
 		{#if label}
 			<div class="formNormalize relative">
@@ -38,27 +58,29 @@
 
 				<!-- Label code -->
 				<article class="flex flex-col w-full justify-between lg:items-center gap-2 lg:flex-row">
-					<Label for="preview-label-code" class="text-sm md:text-lg">Label code</Label>
+					<div class="flex items-center gap-2">
+						<Label for="preview-label-code" class="text-sm md:text-lg">Label code</Label>
+						<LabelCodeHelp />
+					</div>
 					<Input
 						type="text"
 						id="preview-label-code"
 						value={label.code || EMPTY}
 						disabled
-						class="{fieldClass} lg:w-[360px] mr-12 text-xl! text-warning tracking-widest"
+						class="inputNormalize lg:w-[360px] mr-12 text-xl! text-warning tracking-widest"
 					/>
 				</article>
 
 				<!-- Project -->
 				<article class="flex flex-col w-full justify-between gap-2 lg:flex-row">
-					<Label for="preview-label-project" class="text-sm md:text-lg">Project</Label>
+					<Label for="preview-label-project" class="text-sm md:text-lg"
+						>Project <span class="text-sm text-chart-info capitalize tracking-widest">[filter]</span
+						></Label
+					>
 					<div class="w-full justify-end flex gap-2">
-						<Input
-							type="text"
-							id="preview-label-project"
-							value={label.vProject || EMPTY}
-							disabled
-							class="{fieldClass} lg:w-[360px]"
-						/>
+						{@render readonlyCombo(label.vProject || EMPTY, 'preview-label-project')}
+						<!-- Keeps the width of the form's clear button. -->
+						<span class="size-9 shrink-0"></span>
 					</div>
 				</article>
 
@@ -75,22 +97,11 @@
 									></Label
 								>
 								<div class="flex gap-2">
-									<Input
-										type="text"
-										id={`preview-group-${group.id}`}
-										value={group.name || EMPTY}
-										title="Name"
-										disabled
-										class="{fieldClass} lg:w-[200px]"
-									/>
-									<Input
-										type="text"
-										value={group.interfaceName || EMPTY}
-										title="UI name"
-										aria-label="UI name"
-										disabled
-										class="{fieldClass} lg:w-[200px]"
-									/>
+									{@render readonlyCombo(
+										groupText(group.name, group.interfaceName),
+										`preview-group-${group.id}`
+									)}
+									<span class="size-9 shrink-0"></span>
 								</div>
 							</li>
 						{:else}
@@ -100,11 +111,7 @@
 				</article>
 
 				<section class="flex *:flex-1 gap-6 mt-12">
-					<Dialog.Close>
-						{#snippet child({ props })}
-							<Button {...props} variant="secondary">Close</Button>
-						{/snippet}
-					</Dialog.Close>
+					<Button type="button" variant="secondary" onclick={onclose}>Close</Button>
 				</section>
 			</div>
 		{/if}

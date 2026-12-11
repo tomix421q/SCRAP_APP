@@ -13,7 +13,7 @@
 		if (!open) groupId = null;
 	}}
 >
-	<Dialog.Content class="max-h-[92vh] overflow-y-auto sm:max-w-5xl">
+	<Dialog.Content class="cardNormalize max-h-[92vh] overflow-y-auto sm:max-w-5xl">
 		<Dialog.Title class="sr-only">Part group preview</Dialog.Title>
 		<Dialog.Description class="sr-only">
 			Read-only view of the part group settings.

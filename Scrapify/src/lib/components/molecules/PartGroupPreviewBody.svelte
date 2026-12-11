@@ -6,6 +6,7 @@
 	import Separator from '@/components/ui/separator/separator.svelte';
 	import { Badge } from '@/components/ui/badge';
 	import HelpTooltip from '@/components/atoms/HelpTooltip.svelte';
+	import Combobox from '@/components/atoms/Combobox.svelte';
 	import OwnerBadge from '@/components/molecules/OwnerBadge.svelte';
 	import { QAD_COMPONENTS_TYPES } from '@/utils/qadComponentsTypes';
 	import { PART_SIDES } from '@/utils/partGroupVisibility';
@@ -50,10 +51,6 @@
 	const EMPTY = '—';
 	const orEmpty = (value: string | null | undefined) => value?.trim() || EMPTY;
 
-	// Same shape as the form's Combobox read-only box, greyed out like a disabled trigger.
-	const COMBO_BOX =
-		'inline-flex items-center justify-between gap-2 rounded-md px-4 text-sm font-medium bg-secondary text-secondary-foreground shadow-xs max-sm:w-full text-md whitespace-break-spaces h-auto min-h-9 py-1.5 opacity-50';
-
 	function qadText(qadIdentity: string | null): string {
 		if (!qadIdentity?.trim()) return 'QNT only';
 		const item = QAD_COMPONENTS_TYPES.find(
@@ -75,16 +72,17 @@
 	}
 </script>
 
-<!-- A disabled stand-in of the form's Combobox: same box, same width, no list. -->
-{#snippet fakeCombo(text: string, widthClass: string, id: string, badge?: string)}
-	<div {id} aria-disabled="true" class="{COMBO_BOX} {widthClass}">
-		<span class="min-w-0 flex-1 text-left">{text}</span>
-		{#if badge}
-			<Badge variant="chart-2" title="Project of this part number">{badge}</Badge>
-		{:else}
-			<ChevronsUpDownIcon class="ml-2 size-4 shrink-0 opacity-50" />
-		{/if}
-	</div>
+<!-- The form's Combobox in its read-only mode, greyed out like a disabled trigger. -->
+{#snippet fakeCombo(text: string, width: 'sm' | 'xl', id: string, badge?: string)}
+	<Combobox readonlyText={text} {width} {id} triggerClass="opacity-50">
+		{#snippet trailing()}
+			{#if badge}
+				<Badge variant="chart-2" title="Project of this part number">{badge}</Badge>
+			{:else}
+				<ChevronsUpDownIcon class="ml-2 size-4 shrink-0 opacity-50" />
+			{/if}
+		{/snippet}
+	</Combobox>
 {/snippet}
 
 {#if loaded.status === 'loading'}
@@ -119,7 +117,7 @@
 						<span>{preview.parts.length} Part nums</span>
 						<span>{preview.scrapCodes.length} Scrap codes</span>
 					</div>
-					{@render fakeCombo(orEmpty(preview.vProject), 'w-[370px]', 'preview-vProject')}
+					{@render fakeCombo(orEmpty(preview.vProject), 'sm', 'preview-vProject')}
 					<!-- Keeps the width of the form's clear button. -->
 					<span class="size-9 shrink-0"></span>
 				</div>
@@ -145,7 +143,7 @@
 							<div class="flex gap-1 relative">
 								{@render fakeCombo(
 									part ? partText(part) : EMPTY,
-									'w-[660px]',
+									'xl',
 									`preview-part-slot-${index}`,
 									part?.isOtherProject ? part.project?.trim() || 'No project' : undefined
 								)}
@@ -178,7 +176,7 @@
 							<div class="flex gap-1">
 								{@render fakeCombo(
 									scrap ? scrapText(scrap.code, scrap.description) : EMPTY,
-									'w-[660px]',
+									'xl',
 									`preview-scrap-slot-${index}`
 								)}
 								<span class="size-9 shrink-0"></span>
@@ -371,7 +369,7 @@
 				<div class="lg:flex gap-1 items-center justify-center">
 					{@render fakeCombo(
 						hasCrossProjectPart ? 'QNT only' : qadText(preview.qadIdentity),
-						'w-[370px]',
+						'sm',
 						'preview-qad-item-type'
 					)}
 					<span class="size-9 shrink-0"></span>

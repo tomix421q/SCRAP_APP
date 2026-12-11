@@ -57,7 +57,8 @@ export function scrapRecordType(
 	return record.isRebuild ? 'Rebuild' : 'Scrap';
 }
 
-const yesNo = (value: boolean) => (value ? 'Yes' : 'No');
+/** Yes/No text of a flag, shared by the export and the record detail. */
+export const yesNo = (value: boolean) => (value ? 'Yes' : 'No');
 
 /** Data fields in table order; the export writes each one as its own column. */
 export const scrapRecordColumns: readonly ScrapRecordColumn[] = [

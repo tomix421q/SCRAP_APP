@@ -14,7 +14,7 @@
 	import LabelGroupsTable from '@/components/organism/Tables/LabelGroupsTable.svelte';
 	import Pagination from '@/components/molecules/Pagination.svelte';
 	import { currentConfirmDeleteId, editLabelGroupsData } from '@/stores/stores';
-	import HelpTooltip from '@/components/atoms/HelpTooltip.svelte';
+	import LabelCodeHelp from '@/components/molecules/LabelCodeHelp.svelte';
 	import MineFilter from '@/components/molecules/MineFilter.svelte';
 	import OwnersEditor from '@/components/molecules/OwnersEditor.svelte';
 	import OwnerBadge from '@/components/molecules/OwnerBadge.svelte';
@@ -53,9 +53,8 @@
 
 	// vars
 	let previewId = $state<number>();
-	// Looked up in the list, so the preview follows a reloaded list.
+	// Looked up in the list, so the preview follows a reloaded list and closes if the label drops out.
 	let previewLabel = $derived(labelGroups.find((item) => item.id === previewId));
-	let isPreviewOpen = $state(false);
 	let idEditLabel = $state<number>();
 	let isSettingEdit = $state(false);
 	let isSubmitting = $state(false);
@@ -232,39 +231,7 @@
 			<article class="flex flex-col w-full justify-between lg:items-center gap-2 lg:flex-row">
 				<div class="flex items-center gap-2">
 					<Label for="labelNumber" class="text-sm md:text-lg">Label code</Label>
-					<HelpTooltip label="Pomoc k labelom a maskám">
-						<div class="space-y-3 [&_code]:text-warning">
-							<div>
-								<p class="font-semibold text-info">Maska DMC</p>
-								<p>Naskenovaný DMC sa musí zhodovať s maskou celý. Na veľkosti písmen nezáleží.</p>
-								<p class="mt-1">
-									<code>*</code> = 1 a viac písmen alebo číslic. Pomlčku ani medzeru nezastúpi. Na
-									počte
-									<code>*</code> nezáleží.
-								</p>
-								<p class="mt-1">Príklad: <code>ABC-*</code> → <code>ABC-12345</code> ✓</p>
-							</div>
-							<div>
-								<p class="font-semibold text-info">Strana dielu (nepovinné)</p>
-								<p>
-									Pridaj <code>{'{SIDE}'}</code> kamkoľvek do masky. DMC potom musí niekde obsahovať
-									<code>FR</code>, <code>FL</code>, <code>RR</code> alebo <code>RL</code>.
-								</p>
-								<p class="mt-1">
-									Príklad: <code>{'{SIDE}'}ABC-*</code> → <code>ABC-FR123</code> ✓,
-									<code>ABC-123</code> ✗
-								</p>
-							</div>
-							<div>
-								<p class="font-semibold text-info">Quantity scrap</p>
-								<p>
-									<code>QNT-SCRAP-</code> + linka alebo projekt (napr. <code>QNT-SCRAP-540</code>)
-									nie je maska DMC. Operátor ho vyberie tlačidlom Quantity scrap a zadá množstvá pre
-									priradené skupiny dielov.
-								</p>
-							</div>
-						</div>
-					</HelpTooltip>
+					<LabelCodeHelp />
 				</div>
 				<Input
 					type="text"
@@ -385,10 +352,7 @@
 			{labelGroupsCount}
 			{actor}
 			headerText="Label groups"
-			onpreview={(item) => {
-				previewId = item.id;
-				isPreviewOpen = true;
-			}}
+			onpreview={(item) => (previewId = item.id)}
 		>
 			{#snippet filters()}
 				<!-- List filter: project (shared with the form, so locked while editing) -->
@@ -422,7 +386,7 @@
 		</LabelGroupsTable>
 	</section>
 
-	<LabelPreview label={previewLabel} bind:open={isPreviewOpen} />
+	<LabelPreview label={previewLabel} onclose={() => (previewId = undefined)} />
 
 	<section class="z-50">
 		<Pagination {totalPages} />

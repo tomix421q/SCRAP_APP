@@ -9,6 +9,7 @@
 		scrapRecordColumns,
 		scrapRecordType,
 		scrapRecordTypeBadgeVariant,
+		yesNo,
 		type ScrapRecordColumnKey,
 		type ScrapRecordRow
 	} from '../columns';
@@ -21,7 +22,6 @@
 
 	const labels = new Map(scrapRecordColumns.map((column) => [column.key, column.label]));
 	const label = (key: ScrapRecordColumnKey) => labels.get(key) ?? key;
-	const yesNo = (value: boolean) => (value ? 'Yes' : 'No');
 	const empty = '—';
 
 	function text(value: string | null | undefined) {
@@ -60,7 +60,7 @@
 		if (!open) record = null;
 	}}
 >
-	<Dialog.Content class="max-h-[92vh] overflow-y-auto sm:max-w-5xl">
+	<Dialog.Content class="cardNormalize max-h-[92vh] overflow-y-auto sm:max-w-5xl">
 		<Dialog.Title class="sr-only">Scrap record detail</Dialog.Title>
 		<Dialog.Description class="sr-only">Read-only view of the scrap record.</Dialog.Description>
 		{#if record && type}
