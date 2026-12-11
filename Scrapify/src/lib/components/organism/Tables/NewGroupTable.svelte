@@ -92,7 +92,7 @@
 								>
 									<!-- Faint dotted underline: the name opens the preview. -->
 									<div
-										class="font-medium leading-tight text-primary underline decoration-dotted decoration-muted-foreground/50 underline-offset-4 group-hover:decoration-current"
+										class="font-medium leading-normal text-primary underline decoration-dotted decoration-primary/40 underline-offset-2 group-hover:decoration-solid group-hover:decoration-primary"
 									>
 										<LockedItemName {item} name={item.name} />
 									</div>

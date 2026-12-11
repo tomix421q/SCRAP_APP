@@ -658,7 +658,7 @@
 											<!-- Opens the detail; the whole save is one click further, next to the payload ID. -->
 											<button
 												type="button"
-												class="cursor-pointer rounded-sm tabular-nums underline decoration-dotted decoration-muted-foreground/50 underline-offset-4 hover:text-foreground hover:decoration-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+												class="cursor-pointer rounded-sm tabular-nums underline decoration-dotted decoration-primary/40 underline-offset-2 hover:text-foreground hover:decoration-solid hover:decoration-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 												aria-label="Show detail of record {record.id}"
 												onclick={() => (previewRecord = record)}
 											>
