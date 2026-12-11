@@ -121,7 +121,8 @@
 									variant="ghost"
 									size="icon"
 									title="Preview"
-									aria-label="Preview"><Eye class="size-5! text-muted-foreground" /></Button
+									aria-label="Preview"
+									class="text-info hover:text-info"><Eye class="size-5!" /></Button
 								>
 								<ItemOwnershipActions {actor} {item} manageAction="manageLabels">
 									{#snippet manage()}
