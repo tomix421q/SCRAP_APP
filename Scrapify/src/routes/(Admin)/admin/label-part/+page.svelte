@@ -18,6 +18,7 @@
 	import MineFilter from '@/components/molecules/MineFilter.svelte';
 	import OwnersEditor from '@/components/molecules/OwnersEditor.svelte';
 	import OwnerBadge from '@/components/molecules/OwnerBadge.svelte';
+	import LabelPreview from '@/components/molecules/LabelPreview.svelte';
 	import { canManageOwners } from '@/utils/adminAccess';
 	import type { OwnedListItem, OwnerWithName } from '@/utils/ownershipLabels';
 	import { ROLES } from '@/utils/types';
@@ -51,6 +52,10 @@
 	}
 
 	// vars
+	let previewId = $state<number>();
+	// Looked up in the list, so the preview follows a reloaded list.
+	let previewLabel = $derived(labelGroups.find((item) => item.id === previewId));
+	let isPreviewOpen = $state(false);
 	let idEditLabel = $state<number>();
 	let isSettingEdit = $state(false);
 	let isSubmitting = $state(false);
@@ -375,7 +380,16 @@
 
 	<!-- List label groups -->
 	<section class="z-50">
-		<LabelGroupsTable {labelGroups} {labelGroupsCount} {actor} headerText="Label groups">
+		<LabelGroupsTable
+			{labelGroups}
+			{labelGroupsCount}
+			{actor}
+			headerText="Label groups"
+			onpreview={(item) => {
+				previewId = item.id;
+				isPreviewOpen = true;
+			}}
+		>
 			{#snippet filters()}
 				<!-- List filter: project (shared with the form, so locked while editing) -->
 				<div class="flex items-center gap-1">
@@ -407,6 +421,8 @@
 			{/snippet}
 		</LabelGroupsTable>
 	</section>
+
+	<LabelPreview label={previewLabel} bind:open={isPreviewOpen} />
 
 	<section class="z-50">
 		<Pagination {totalPages} />
