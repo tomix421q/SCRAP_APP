@@ -3,7 +3,7 @@
 	import Button from '@/components/ui/button/button.svelte';
 	import * as Table from '@/components/ui/table';
 	import type { PartGroupDeleteImpact, PartGroupWithRelations } from '@/utils/types';
-	import { Info, SquarePenIcon } from '@lucide/svelte';
+	import { Eye, Info, SquarePenIcon } from '@lucide/svelte';
 	import * as HoverCard from '$lib/components/ui/hover-card/index.js';
 	import EditDeleteBtns from '../../molecules/DeleteBtn.svelte';
 	import ItemOwnershipActions from '../../molecules/ItemOwnershipActions.svelte';
@@ -18,7 +18,8 @@
 		headerText,
 		groupsCount,
 		actor,
-		filters
+		filters,
+		onpreview
 	}: {
 		groups: (PartGroupWithRelations & {
 			deleteImpact: PartGroupDeleteImpact;
@@ -30,6 +31,8 @@
 		actor: ItemActor | null;
 		/** Optional compact filter controls rendered in the header row. */
 		filters?: Snippet;
+		/** Opens the read-only preview of the part group with this id. */
+		onpreview: (id: number) => void;
 	} = $props();
 
 	function handleEditPartGroupRec(item: PartGroupWithRelations) {
@@ -71,7 +74,7 @@
 						<Table.Head class="w-36">Hidden in scrap</Table.Head>
 						<Table.Head class="w-40">Hidden in rebuild</Table.Head>
 
-						<Table.Head class="w-36 text-center">Actions</Table.Head>
+						<Table.Head class="w-48 text-center">Actions</Table.Head>
 					</Table.Row>
 				</Table.Header>
 				<Table.Body class="">
@@ -82,12 +85,18 @@
 							<Table.Cell class="">{item.id}</Table.Cell>
 							<!-- Name over UI name, as the scrap records list stacks part group and project. -->
 							<Table.Cell title={ownedItemTitle(item, `${item.name} · UI: ${item.interfaceName}`)}>
-								<div class="font-medium leading-tight text-primary">
-									<LockedItemName {item} name={item.name} />
-								</div>
-								<div class="truncate text-[11px] leading-tight text-muted-foreground">
-									{item.interfaceName}
-								</div>
+								<button
+									type="button"
+									class="block w-full cursor-pointer rounded-md px-1 py-0.5 -mx-1 text-left transition-colors hover:bg-primary/10"
+									onclick={() => onpreview(item.id)}
+								>
+									<div class="font-medium leading-tight text-primary">
+										<LockedItemName {item} name={item.name} />
+									</div>
+									<div class="truncate text-[11px] leading-tight text-muted-foreground">
+										{item.interfaceName}
+									</div>
+								</button>
 							</Table.Cell>
 							<Table.Cell class="">{item.vProject}</Table.Cell>
 
@@ -177,54 +186,67 @@
 							<Table.Cell class="">{hiddenSides(item)}</Table.Cell>
 
 							<Table.Cell class="">
-								<ItemOwnershipActions {actor} {item} manageAction="managePartGroups">
-									{#snippet manage()}
-										<Button
-											onclick={() => handleEditPartGroupRec(item)}
-											variant="ghost"
-											size="icon"
-											title="Edit"
-											class="text-chart-warning hover:text-chart-warning"
-											><SquarePenIcon class="size-5!" /></Button
-										>
-										{#snippet deleteWarning()}
-											{#if inLabels}
-												<p class="font-semibold text-destructive">
-													Part group is in {impact.labels.length === 1 ? 'label' : 'labels'}
-													{impact.labels.map((label) => label.code).join(', ')}.
-												</p>
-												<p class="text-muted-foreground">
-													Remove it from the labels first, then delete it.
-												</p>
-												<a
-													href={`/admin/label-part${item.vProject ? `?vProject=${encodeURIComponent(item.vProject)}` : ''}`}
-													class="text-primary underline underline-offset-2"
-												>
-													Open labels
-												</a>
-											{:else}
-												<p class="font-semibold text-chart-warning">
-													Also deletes {impact.scrapRecordCount} scrap
-													{impact.scrapRecordCount === 1 ? 'record' : 'records'}.
-												</p>
-												<p
-													class={impact.unexportedCount > 0
-														? 'text-destructive'
-														: 'text-muted-foreground'}
-												>
-													{impact.unexportedCount} of them not exported to QAD.
-												</p>
-											{/if}
+								<div class="flex items-center justify-center gap-1">
+									<!-- Read-only preview, first button and open to every role. -->
+									<Button
+										onclick={() => onpreview(item.id)}
+										variant="ghost"
+										size="icon"
+										title="Preview"
+										aria-label="Preview"
+										class="text-info hover:text-info"><Eye class="size-5!" /></Button
+									>
+									<ItemOwnershipActions {actor} {item} manageAction="managePartGroups">
+										{#snippet manage()}
+											<Button
+												onclick={() => handleEditPartGroupRec(item)}
+												variant="ghost"
+												size="icon"
+												title="Edit"
+												class="text-chart-warning hover:text-chart-warning"
+												><SquarePenIcon class="size-5!" /></Button
+											>
+											{#snippet deleteWarning()}
+												{#if inLabels}
+													<p class="font-semibold text-destructive">
+														Part group is in {impact.labels.length === 1 ? 'label' : 'labels'}
+														{impact.labels.map((label) => label.code).join(', ')}.
+													</p>
+													<p class="text-muted-foreground">
+														Remove it from the labels first, then delete it.
+													</p>
+													<a
+														href={`/admin/label-part${item.vProject ? `?vProject=${encodeURIComponent(item.vProject)}` : ''}`}
+														class="text-primary underline underline-offset-2"
+													>
+														Open labels
+													</a>
+												{:else}
+													<p class="font-semibold text-chart-warning">
+														Also deletes {impact.scrapRecordCount} scrap
+														{impact.scrapRecordCount === 1 ? 'record' : 'records'}.
+													</p>
+													<p
+														class={impact.unexportedCount > 0
+															? 'text-destructive'
+															: 'text-muted-foreground'}
+													>
+														{impact.unexportedCount} of them not exported to QAD.
+													</p>
+												{/if}
+											{/snippet}
+											<EditDeleteBtns
+												id={item.id}
+												actionRoute={'?/deleteGroup'}
+												blocked={inLabels}
+												warning={inLabels || impact.scrapRecordCount > 0
+													? deleteWarning
+													: undefined}
+											/>
 										{/snippet}
-										<EditDeleteBtns
-											id={item.id}
-											actionRoute={'?/deleteGroup'}
-											blocked={inLabels}
-											warning={inLabels || impact.scrapRecordCount > 0 ? deleteWarning : undefined}
-										/>
-									{/snippet}
-								</ItemOwnershipActions>
-							</Table.Cell>
+									</ItemOwnershipActions>
+								</div></Table.Cell
+							>
 						</Table.Row>
 					{:else}
 						<Table.Row>

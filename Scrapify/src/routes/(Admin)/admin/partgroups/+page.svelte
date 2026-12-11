@@ -17,6 +17,7 @@
 	import MineFilter from '@/components/molecules/MineFilter.svelte';
 	import OwnersEditor from '@/components/molecules/OwnersEditor.svelte';
 	import OwnerBadge from '@/components/molecules/OwnerBadge.svelte';
+	import PartGroupPreview from '@/components/molecules/PartGroupPreview.svelte';
 	import { canManageOwners } from '@/utils/adminAccess';
 	import type { OwnedListItem, OwnerWithName } from '@/utils/ownershipLabels';
 	import Checkbox from '@/components/ui/checkbox/checkbox.svelte';
@@ -71,6 +72,8 @@
 	}
 
 	// vars
+	// Part group shown in the read-only preview modal; null while it is closed.
+	let previewGroupId = $state<number | null>(null);
 	let idEditGroup = $state<number>();
 	let isSettingEdit = $state(false);
 	// The form stays collapsed until "New part group" or a row's edit opens it; hidden, not unmounted.
@@ -1095,7 +1098,13 @@
 
 	<!-- List groups -->
 	<section class="z-50">
-		<NewGroupTable {groups} {groupsCount} {actor} headerText="Part groups">
+		<NewGroupTable
+			{groups}
+			{groupsCount}
+			{actor}
+			headerText="Part groups"
+			onpreview={(id) => (previewGroupId = id)}
+		>
 			{#snippet filters()}
 				<!-- List filter: project (shared with the form, so locked while editing) + name search -->
 				<div class="flex items-center gap-1">
@@ -1138,4 +1147,6 @@
 	<section class="z-50">
 		<Pagination {totalPages} />
 	</section>
+
+	<PartGroupPreview bind:groupId={previewGroupId} />
 </main>
