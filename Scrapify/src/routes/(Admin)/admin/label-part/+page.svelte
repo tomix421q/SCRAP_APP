@@ -66,7 +66,8 @@
 
 	let label = $state('');
 	let selectedVproject = $derived(page.url.searchParams.get('vProject') ?? '');
-	let selectedGroupsIds = $derived(groupSlots.filter((val) => val && val.trim() !== ''));
+	// Read-only: assigning to it detaches it from groupSlots, and picks made later were then not saved.
+	const selectedGroupsIds = $derived(groupSlots.filter((val) => val && val.trim() !== ''));
 
 	//
 	// func
@@ -115,10 +116,7 @@
 
 		const currentUrlParam = page.url.searchParams.get('vProject') ?? '';
 		if (selectedVproject !== currentUrlParam) {
-			if (!idEditLabel) {
-				groupSlots = [''];
-				selectedGroupsIds = [];
-			}
+			if (!idEditLabel) groupSlots = [''];
 			const url = new URL(page.url);
 			if (selectedVproject) {
 				url.searchParams.set('vProject', selectedVproject);
@@ -140,15 +138,8 @@
 				idEditLabel = editData.id;
 				label = editData.code;
 				selectedVproject = editData.vProject ? editData.vProject : '';
-				// groups
-				if (editData.groups && editData.groups.length > 0) {
-					const ids = editData.groups.map((g) => g.id.toString());
-					groupSlots = ids;
-					selectedGroupsIds = ids;
-				} else {
-					selectedGroupsIds = [];
-					groupSlots = [''];
-				}
+				const ids = editData.groups?.map((g) => g.id.toString()) ?? [];
+				groupSlots = ids.length > 0 ? ids : [''];
 			});
 			tick().then(() => {
 				isSettingEdit = false;
