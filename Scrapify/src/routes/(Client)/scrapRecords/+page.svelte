@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { navigating, page } from '$app/state';
-	import { Check, FileSpreadsheet, Funnel, LoaderCircle, RotateCcw, X } from '@lucide/svelte';
+	import { Check, Eye, FileSpreadsheet, Funnel, LoaderCircle, RotateCcw, X } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 	import type { PageProps } from './$types';
 	import { dateTimePartsLocalTimeDb } from '@/utils/index';
@@ -11,8 +11,10 @@
 		scrapRecordTableColumns,
 		scrapRecordType,
 		tableColumnLabels,
+		type ScrapRecordRow,
 		type ScrapRecordTableColumnKey
 	} from './columns';
+	import ScrapRecordDetail from './_components/ScrapRecordDetail.svelte';
 	import Combobox from '@/components/atoms/Combobox.svelte';
 	import { Badge } from '@/components/ui/badge';
 	import DeleteBtn from '@/components/molecules/DeleteBtn.svelte';
@@ -140,7 +142,10 @@
 	}
 
 	let filters = $state(filtersFrom(new URLSearchParams()));
-	const columnCount = $derived(scrapRecordTableColumns.length + (data.canDelete ? 1 : 0));
+	// Every table column plus the actions column (shown to everyone).
+	const columnCount = scrapRecordTableColumns.length + 1;
+	const actionsWidth = $derived(data.canDelete ? 'w-24' : 'w-12');
+	let previewRecord = $state<ScrapRecordRow | null>(null);
 
 	// Categories are exhaustive (quantity scrap vs. rebuild/scrap), so "All" is their sum.
 	const categoryTotals = $derived.by(() => {
@@ -585,8 +590,8 @@
 			>
 				<Table.Root
 					class="w-full table-fixed border-separate border-spacing-0 text-[13px] {data.canDelete
-						? 'min-w-[1560px]'
-						: 'min-w-[1512px]'}"
+						? 'min-w-[1608px]'
+						: 'min-w-[1560px]'}"
 				>
 					<Table.Header>
 						<Table.Row class="border-0">
@@ -610,12 +615,9 @@
 									{/if}
 								</Table.Head>
 							{/each}
-							{#if data.canDelete}
-								<!-- Deleting is rare: narrow column, label only for screen readers. -->
-								<Table.Head class="{headBase} z-20 w-12 px-1 {groupDivider}">
-									<span class="sr-only">Actions</span>
-								</Table.Head>
-							{/if}
+							<Table.Head class="{headBase} z-20 {actionsWidth} px-1 {groupDivider}">
+								<span class="sr-only">Actions</span>
+							</Table.Head>
 						</Table.Row>
 					</Table.Header>
 					<Table.Body>
@@ -678,14 +680,18 @@
 											<Badge variant={scrapRecordTypeBadgeVariant[type]}>{type}</Badge>
 										</Table.Cell>
 									{:else if column.key === 'part'}
-										<Table.Cell
-											class={cellClasses}
-											title="{record.partGroup.name} · {record.partGroup.vProject ?? '—'}"
-										>
-											<div class="truncate leading-tight">{record.partGroup.name}</div>
-											<div class="truncate text-[11px] leading-tight text-muted-foreground">
-												{record.partGroup.vProject ?? '—'}
-											</div>
+										<Table.Cell class={cellClasses}>
+											<button
+												type="button"
+												class="block w-full min-w-0 cursor-pointer rounded-sm px-1 text-left hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+												title="{record.partGroup.name} · {record.partGroup.vProject ?? '—'}"
+												onclick={() => (previewRecord = record)}
+											>
+												<div class="truncate leading-tight">{record.partGroup.name}</div>
+												<div class="truncate text-[11px] leading-tight text-muted-foreground">
+													{record.partGroup.vProject ?? '—'}
+												</div>
+											</button>
 										</Table.Cell>
 									{:else if column.key === 'reason'}
 										<Table.Cell
@@ -741,12 +747,25 @@
 										</Table.Cell>
 									{/if}
 								{/each}
-								{#if data.canDelete}
-									<!-- overflow-visible: the confirm buttons are wider than the column and overlap to the left. -->
-									<Table.Cell class="{groupDivider} overflow-visible! px-1">
-										<DeleteBtn id={record.id} actionRoute="?/deleteScrapRecord" />
-									</Table.Cell>
-								{/if}
+								<!-- overflow-visible: the confirm buttons are wider than the column and overlap to the left. -->
+								<Table.Cell class="{groupDivider} overflow-visible! px-1">
+									<div class="flex items-center justify-center gap-0.5">
+										<Button
+											type="button"
+											variant="ghost"
+											size="icon"
+											class="size-8 shrink-0"
+											title="Show record detail"
+											aria-label="Show detail of record {record.id}"
+											onclick={() => (previewRecord = record)}
+										>
+											<Eye class="size-4" />
+										</Button>
+										{#if data.canDelete}
+											<DeleteBtn id={record.id} actionRoute="?/deleteScrapRecord" />
+										{/if}
+									</div>
+								</Table.Cell>
 							</Table.Row>
 						{:else}
 							<Table.Row class="border-0">
@@ -763,3 +782,5 @@
 
 	<Pagination totalPages={data.totalPages} />
 </main>
+
+<ScrapRecordDetail bind:record={previewRecord} operatorNames={data.operatorNames} />
