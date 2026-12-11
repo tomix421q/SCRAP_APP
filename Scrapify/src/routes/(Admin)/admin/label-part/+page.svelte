@@ -329,7 +329,7 @@
 					{#if isSubmitting}
 						<span>Submitting...</span>
 					{:else}
-						{idEditLabel ? 'Edit label' : 'Create label group'}
+						{idEditLabel ? 'Save' : 'Create label group'}
 					{/if}
 				</Button>
 			</section>
