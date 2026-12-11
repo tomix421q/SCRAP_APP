@@ -1136,6 +1136,18 @@
 						value={nameSearch}
 						oninput={(e) => onNameSearch(e.currentTarget.value)}
 					/>
+					{#if nameSearch}
+						<Button
+							type="button"
+							title="Clear search"
+							size="icon"
+							variant="ghost"
+							class="size-8 text-destructive bg-destructive/10 hover:bg-destructive/50"
+							onclick={() => onNameSearch('')}
+						>
+							<X />
+						</Button>
+					{/if}
 					<Button type="button" size="sm" class="h-8 text-xs" onclick={openCreateForm}>
 						<Plus class="size-4" /> New part group
 					</Button>
