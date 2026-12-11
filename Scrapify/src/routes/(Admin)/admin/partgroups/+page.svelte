@@ -86,8 +86,9 @@
 	let scrapSlots = $state<string[]>(['']);
 
 	let selectedVproject = $state(page.url.searchParams.get('vProject') ?? '');
-	let selectedPartIds = $derived(partSlots.filter((val) => val && val.trim() !== ''));
-	let selectedScrapCodes = $derived(scrapSlots.filter((val) => val && val.trim() !== ''));
+	// Read-only: assigning to them detaches them from the slots, and the form then submits stale lists.
+	const selectedPartIds = $derived(partSlots.filter((val) => val && val.trim() !== ''));
+	const selectedScrapCodes = $derived(scrapSlots.filter((val) => val && val.trim() !== ''));
 	// Slot marked as Other component scrap code; at most one per group, so a single index acts as a radio.
 	// Tied to the slot (not the code) so changing the slot's code keeps the flag.
 	let otherComponentSlotIndex = $state<number | null>(null);
