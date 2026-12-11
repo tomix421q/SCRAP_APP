@@ -87,7 +87,7 @@
 							<Table.Cell title={ownedItemTitle(item, `${item.name} · UI: ${item.interfaceName}`)}>
 								<button
 									type="button"
-									class="group block w-full cursor-pointer rounded-md px-1 py-0.5 -mx-1 text-left transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+									class="group block w-full cursor-pointer rounded-md px-1 py-0.5 -mx-1 text-left transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 									onclick={() => onpreview(item.id)}
 								>
 									<!-- Faint dotted underline: the name opens the preview. -->
