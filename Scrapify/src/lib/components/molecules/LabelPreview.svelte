@@ -5,7 +5,6 @@
 	import Label from '@/components/ui/label/label.svelte';
 	import Combobox from '@/components/atoms/Combobox.svelte';
 	import OwnerBadge from '@/components/molecules/OwnerBadge.svelte';
-	import LabelCodeHelp from '@/components/molecules/LabelCodeHelp.svelte';
 	import type { OwnerWithName } from '@/utils/ownershipLabels';
 	import type { LabelGroupsWithRelations } from '@/utils/types';
 
@@ -63,7 +62,6 @@
 							>#{label.id}</span
 						>
 					</Dialog.Title>
-					<LabelCodeHelp />
 					<div class="ml-auto"><OwnerBadge item={label} /></div>
 				</header>
 
