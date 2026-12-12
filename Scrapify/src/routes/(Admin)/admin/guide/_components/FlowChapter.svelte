@@ -3,6 +3,7 @@
 	import { t } from '$lib/utils/i18n';
 	import { guideFlow } from '$lib/i18n/guide/flow';
 	import type { GuideChapterProps } from '$lib/i18n/guide/guideLocale';
+	import FlowDashboardPanel from './FlowDashboardPanel.svelte';
 	import FlowLine from './FlowLine.svelte';
 	import FlowOperatorPanel from './FlowOperatorPanel.svelte';
 	import FlowPartGroups from './FlowPartGroups.svelte';
@@ -153,7 +154,9 @@
 	{/if}
 </div>
 
-{#if selectedId === 'scan'}
+{#if selectedId === 'db' || selectedId === 'pg' || selectedId === 'label'}
+	<FlowDashboardPanel {d} zone={selectedId} />
+{:else if selectedId === 'scan'}
 	<FlowOperatorPanel {d} />
 {:else if selectedId === 'record'}
 	<FlowRecordPanel {d} />

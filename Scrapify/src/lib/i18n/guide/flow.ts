@@ -49,6 +49,9 @@ export const guideFlow = defineGuideSection(
 		zoneLabel:
 			'Label multi part: tu vytvoríš labely s maskou DMC a pridáš im part groups. Počet Labels sú už vytvorené labely.',
 
+		dashboardAlt:
+			'Karta Setup v Admin dashboard: tlačidlá Label multi part, Parts group, Scrap code a Part view s počtami',
+
 		opTitle: 'Priradenie operatora a práva',
 		opIntro:
 			'Robí inžinier v Register operator: zaregistruje operatora a potom mu pridá práva k projektom, ktoré smie skenovať.',
@@ -166,6 +169,9 @@ export const guideFlow = defineGuideSection(
 			'Parts group: here you create part groups and pick their part numbers and scrap codes from the company DB. The Groups count is the part groups already created.',
 		zoneLabel:
 			'Label multi part: here you create labels with a DMC mask and add part groups. The Labels count is the labels already created.',
+
+		dashboardAlt:
+			'Setup card on the Admin dashboard: Label multi part, Parts group, Scrap code and Part view buttons with their counts',
 
 		opTitle: 'Operator assignment and rights',
 		opIntro:
