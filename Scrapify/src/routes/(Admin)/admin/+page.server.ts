@@ -7,6 +7,7 @@ import { adminActionRoles } from '@/utils/adminAccess';
 import { ROLES } from '@/utils/types';
 import { describeError } from '@/utils/describeError';
 import { checkMissingScrapCodeTranslations } from '@/server/scrapCodeTranslations';
+import { listPartGroupProjects } from '@/server/usedProjects';
 
 /** Text matches names and description; card ids are compared only for a whole-number term. */
 function buildLogSearchWhere(term: string): Prisma.ActivityLogsWhereInput {
@@ -41,7 +42,8 @@ export const load = (async (event) => {
 			totalLabels,
 			totalLogs,
 			filteredLogs,
-			usersByRole
+			usersByRole,
+			partGroupProjects
 		] = await Promise.all([
 			prismaClient.user.count(),
 			prismaClient.vScrapCodes.count(),
@@ -53,8 +55,11 @@ export const load = (async (event) => {
 			logSearch
 				? prismaClient.activityLogs.count({ where: whereLogs })
 				: Promise.resolve(undefined),
-			prismaClient.user.groupBy({ by: ['role'], _count: { _all: true } })
+			prismaClient.user.groupBy({ by: ['role'], _count: { _all: true } }),
+			// Active = used by at least one part group (the company DB lists many more).
+			listPartGroupProjects()
 		]);
+		const totalActiveProjects = partGroupProjects.length;
 
 		// Every known role in hierarchy order, including roles nobody has yet.
 		const roleCounts = ROLES.map((role) => ({
@@ -81,6 +86,7 @@ export const load = (async (event) => {
 			totalOperators,
 			totalPartGroups,
 			totalLabels,
+			totalActiveProjects,
 			getLogsPromise,
 			totalLogs,
 			matchingLogs,

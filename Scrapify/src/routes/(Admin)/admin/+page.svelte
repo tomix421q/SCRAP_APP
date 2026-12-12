@@ -3,7 +3,16 @@
 	import { CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 	import Card from '@/components/ui/card/card.svelte';
 	import type { PageProps } from './$types';
-	import { Group, Hash, IdCard, Puzzle, QrCode, SearchIcon, Users } from '@lucide/svelte';
+	import {
+		FolderKanban,
+		Group,
+		Hash,
+		IdCard,
+		Puzzle,
+		QrCode,
+		SearchIcon,
+		Users
+	} from '@lucide/svelte';
 	import type { Component } from 'svelte';
 	import { formatNumber } from '@/utils/index';
 	import { goto } from '$app/navigation';
@@ -23,6 +32,7 @@
 		totalOperators,
 		totalPartGroups,
 		totalLabels,
+		totalActiveProjects,
 		totalLogs,
 		matchingLogs,
 		logSearch,
@@ -91,9 +101,12 @@
 					<Button href="/admin/newpart" variant="secondary" size="lg">Part view</Button>
 				</div>
 				<div class="grid grid-cols-2 content-start gap-2">
-					{@render statTile(Group, 'Part groups', totalPartGroups, '/admin/partgroups')}
+					<div class="col-span-2">
+						{@render statTile(FolderKanban, 'Active projects', totalActiveProjects, undefined)}
+					</div>
+					{@render statTile(Group, 'Groups', totalPartGroups, '/admin/partgroups')}
 					{@render statTile(QrCode, 'Labels', totalLabels, '/admin/label-part')}
-					{@render statTile(Hash, 'Scrap codes', totalScrapCode, '/admin/newscrapcode', true)}
+					{@render statTile(Hash, 'Sc. codes', totalScrapCode, '/admin/newscrapcode', true)}
 					{@render statTile(Puzzle, 'Parts', totalParts, '/admin/newpart', true)}
 				</div>
 			</CardContent>
