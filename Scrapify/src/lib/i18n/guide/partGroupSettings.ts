@@ -12,7 +12,7 @@ export const guidePartGroupSettings = defineGuideSection(
 		formAlt1: 'Formulár Create new component group, horná časť',
 		formAlt2: 'Formulár Create new component group, spodná časť',
 		field1:
-			'Vyber projekt. Vedľa vidíš, koľko part numbers a scrap codes má preň firemná DB. Zoznamy nižšie potom ukazujú iba tento projekt.',
+			'Vyber projekt. Vedľa vidíš, koľko part numbers a scrap codes má preň External IT DB. Zoznamy nižšie potom ukazujú iba tento projekt.',
 		field2:
 			'Part numbers, z ktorých sa tento komponent skladá. + Add more parts pre varianty. Cross-project part number: diel z iného projektu (potom je group iba pre quantity scrap, kapitola 5).',
 		field3:
@@ -50,7 +50,7 @@ export const guidePartGroupSettings = defineGuideSection(
 		formAlt1: 'Create new component group form, top part',
 		formAlt2: 'Create new component group form, bottom part',
 		field1:
-			'Pick the project. Next to it you see how many part numbers and scrap codes the company DB has for it. The lists below show only this project.',
+			'Pick the project. Next to it you see how many part numbers and scrap codes the External IT DB has for it. The lists below show only this project.',
 		field2:
 			'The part numbers this component is made of. + Add more parts for variants. Cross-project part number: a part from another project (then the group is for quantity scrap only, chapter 5).',
 		field3:

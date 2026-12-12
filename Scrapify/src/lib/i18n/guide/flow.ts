@@ -15,7 +15,7 @@ export const guideFlow = defineGuideSection(
 		dbSub: 'External IT DB',
 		dbTag: 'dáta z hlavnej DB',
 		dbText:
-			'Part numbers a scrap codes prichádzajú z firemnej databázy, ktorú spravuje IT. Scrapify ich iba zobrazuje. Niečo chýba? Obráť sa na IT.',
+			'Part numbers a scrap codes prichádzajú z External IT DB, ktorú spravuje IT. Scrapify ich iba zobrazuje. Niečo chýba? Obráť sa na IT.',
 		dbLink: 'Otvoriť Parts',
 		dbLink2: 'Otvoriť Scrap codes',
 		pgTitle: 'Part group',
@@ -43,9 +43,9 @@ export const guideFlow = defineGuideSection(
 			'Beží sám: IT job každých pár hodín prenesie scrap records do QAD. Nikto nemusí nič robiť.',
 
 		zoneDb:
-			'Scrap codes a part numbers prichádzajú z firemnej DB (blok 1): tlačidlá Scrap code a Part view a počty Sc. codes a Parts ukazujú tieto dáta.',
+			'Scrap codes a part numbers prichádzajú z External IT DB (blok 1): tlačidlá Scrap code a Part view a počty Sc. codes a Parts ukazujú tieto dáta.',
 		zonePg:
-			'Parts group: tu vytvoríš part groups a vyberieš im part numbers a scrap codes z firemnej DB. Počet Groups sú už vytvorené part groups.',
+			'Parts group: tu vytvoríš part groups a vyberieš im part numbers a scrap codes z External IT DB. Počet Groups sú už vytvorené part groups.',
 		zoneLabel:
 			'Label multi part: tu vytvoríš labely s maskou DMC a pridáš im part groups. Počet Labels sú už vytvorené labely.',
 
@@ -135,7 +135,7 @@ export const guideFlow = defineGuideSection(
 		dbSub: 'External IT DB',
 		dbTag: 'data from the main DB',
 		dbText:
-			'Part numbers and scrap codes come from the company database, maintained by IT. Scrapify only shows them. Something missing? Ask IT.',
+			'Part numbers and scrap codes come from the External IT DB, maintained by IT. Scrapify only shows them. Something missing? Ask IT.',
 		dbLink: 'Open Parts',
 		dbLink2: 'Open Scrap codes',
 		pgTitle: 'Part group',
@@ -164,9 +164,9 @@ export const guideFlow = defineGuideSection(
 			'Runs by itself: an IT job transfers the scrap records to QAD every few hours. Nobody has to do anything.',
 
 		zoneDb:
-			'Scrap codes and part numbers come from the company DB (block 1): the Scrap code and Part view buttons and the Sc. codes and Parts counts show that data.',
+			'Scrap codes and part numbers come from the External IT DB (block 1): the Scrap code and Part view buttons and the Sc. codes and Parts counts show that data.',
 		zonePg:
-			'Parts group: here you create part groups and pick their part numbers and scrap codes from the company DB. The Groups count is the part groups already created.',
+			'Parts group: here you create part groups and pick their part numbers and scrap codes from the External IT DB. The Groups count is the part groups already created.',
 		zoneLabel:
 			'Label multi part: here you create labels with a DMC mask and add part groups. The Labels count is the labels already created.',
 

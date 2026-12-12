@@ -3,9 +3,9 @@ import { defineGuideSection } from './guideLocale';
 /** Chapter `#new-project`: the three steps of setting up a new project. */
 export const guideNewProject = defineGuideSection(
 	{
-		intro: 'Chýbajú part numbers alebo scrap codes vo firemnej DB? Najprv sa obráť na IT.',
+		intro: 'Chýbajú part numbers alebo scrap codes v External IT DB? Najprv sa obráť na IT.',
 		step1Title: 'Part groups',
-		step1Text: 'Vytvor part groups. Part numbers a scrap codes vyber z firemnej DB.',
+		step1Text: 'Vytvor part groups. Part numbers a scrap codes vyber z External IT DB.',
 		step1Ref: 'Kapitola 4 · Vytvorenie part group',
 		step1Link: 'Otvoriť Part groups',
 		step2Title: 'Labels',
@@ -18,9 +18,10 @@ export const guideNewProject = defineGuideSection(
 		step3Link: 'Otvoriť Register operator'
 	},
 	{
-		intro: 'Part numbers or scrap codes missing in the company DB? Ask IT first.',
+		intro: 'Part numbers or scrap codes missing in the External IT DB? Ask IT first.',
 		step1Title: 'Part groups',
-		step1Text: 'Create part groups. Pick their part numbers and scrap codes from the company DB.',
+		step1Text:
+			'Create part groups. Pick their part numbers and scrap codes from the External IT DB.',
 		step1Ref: 'Chapter 4 · Creating a part group',
 		step1Link: 'Open Part groups',
 		step2Title: 'Labels',
