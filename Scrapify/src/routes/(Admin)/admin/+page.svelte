@@ -4,6 +4,7 @@
 	import Card from '@/components/ui/card/card.svelte';
 	import type { PageProps } from './$types';
 	import {
+		BookOpenIcon,
 		FolderKanban,
 		Group,
 		Hash,
@@ -73,41 +74,58 @@
 	>
 		<CardHeader class="flex flex-row items-center justify-between gap-4">
 			<CardTitle>Admin Dashboard</CardTitle>
-			<div class="text-base font-normal normal-case tracking-normal">
+			<div class="flex items-center gap-3 text-base font-normal normal-case tracking-normal">
 				<ScrapCodeTranslationsCheck />
+				<Button href="/admin/guide">
+					<BookOpenIcon class="size-4" />
+					Guide
+				</Button>
 			</div>
 		</CardHeader>
 	</Card>
 
 	<div class="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-6">
-		<!-- Create zone -->
+		<!-- Setup -->
 		<Card class="cardNormalize min-w-full bg-transparent">
 			<CardHeader>
 				<CardTitle
 					class="text-2xl font-bold tracking-widest bg-gradient-to-r from-chart-1 to-chart-3 bg-clip-text text-transparent"
-					>Create zone</CardTitle
+					>Setup</CardTitle
 				>
-				<CardDescription>Create zone</CardDescription>
+				<CardDescription>Part groups and labels you create and edit here</CardDescription>
 			</CardHeader>
 
-			<CardContent class="grid grid-cols-2 gap-4 text-3xl">
-				<div class="flex flex-col gap-4">
-					<Button href="/admin/label-part" variant="default" size="lg" class=""
-						>Label multi part</Button
-					>
-					<Button href="/admin/partgroups" variant="default" size="lg" class="">Parts group</Button>
-					<Button href="/admin/newscrapcode" variant="secondary" size="lg">Scrap code</Button>
-
-					<Button href="/admin/newpart" variant="secondary" size="lg">Part view</Button>
-				</div>
-				<div class="grid grid-cols-2 content-start gap-2">
-					<div class="col-span-2">
-						{@render statTile(FolderKanban, 'Active projects', totalActiveProjects, undefined)}
+			<CardContent class="flex flex-col gap-4 text-3xl">
+				<div class="grid grid-cols-2 gap-4">
+					<div class="flex flex-col gap-4">
+						<Button href="/admin/label-part" variant="default" size="lg">Label multi part</Button>
+						<Button href="/admin/partgroups" variant="default" size="lg">Parts group</Button>
 					</div>
-					{@render statTile(Group, 'Groups', totalPartGroups, '/admin/partgroups')}
-					{@render statTile(QrCode, 'Labels', totalLabels, '/admin/label-part')}
-					{@render statTile(Hash, 'Sc. codes', totalScrapCode, '/admin/newscrapcode', true)}
-					{@render statTile(Puzzle, 'Parts', totalParts, '/admin/newpart', true)}
+					<div class="grid grid-cols-2 content-start gap-2">
+						<div class="col-span-2">
+							{@render statTile(FolderKanban, 'Active projects', totalActiveProjects, undefined)}
+						</div>
+						{@render statTile(Group, 'Groups', totalPartGroups, '/admin/partgroups')}
+						{@render statTile(QrCode, 'Labels', totalLabels, '/admin/label-part')}
+					</div>
+				</div>
+
+				<div class="flex items-center gap-3">
+					<h3 class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+						From company DB · read-only
+					</h3>
+					<span class="h-px flex-1 bg-border" aria-hidden="true"></span>
+				</div>
+
+				<div class="grid grid-cols-2 gap-4">
+					<div class="flex flex-col gap-4">
+						<Button href="/admin/newscrapcode" variant="secondary" size="lg">Scrap code</Button>
+						<Button href="/admin/newpart" variant="secondary" size="lg">Part view</Button>
+					</div>
+					<div class="grid grid-cols-2 content-start gap-2">
+						{@render statTile(Hash, 'Sc. codes', totalScrapCode, '/admin/newscrapcode', true)}
+						{@render statTile(Puzzle, 'Parts', totalParts, '/admin/newpart', true)}
+					</div>
 				</div>
 			</CardContent>
 		</Card>
