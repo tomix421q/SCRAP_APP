@@ -6,6 +6,8 @@
 	import FlowLine from './FlowLine.svelte';
 	import FlowOperatorPanel from './FlowOperatorPanel.svelte';
 	import FlowPartGroups from './FlowPartGroups.svelte';
+	import FlowOperatorSteps from './FlowOperatorSteps.svelte';
+	import { guideCommon } from '$lib/i18n/guide/common';
 	import FlowRecordPanel from './FlowRecordPanel.svelte';
 
 	let { locale }: GuideChapterProps = $props();
@@ -157,4 +159,16 @@
 	<FlowRecordPanel {d} />
 {/if}
 
-<FlowPartGroups {d} />
+<!-- Setup (engineer) and recording (operator), joined through the label's DMC mask. -->
+<div class="flex flex-col">
+	<FlowPartGroups {d} />
+	<!-- Sits under the Label block: the label column is about the right 30% of the diagram. -->
+	<div
+		class="flex flex-col items-center gap-1 py-1 text-center min-[800px]:w-[30%] min-[800px]:self-end min-[800px]:pr-6"
+	>
+		<FlowLine variant="down" />
+		<span class="font-mono text-xs text-muted-foreground">{t(d, 'maskLink')}</span>
+		<FlowLine variant="down" />
+	</div>
+	<FlowOperatorSteps {d} exampleLabel={t(guideCommon[locale], 'example')} />
+</div>

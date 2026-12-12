@@ -88,12 +88,36 @@ export const guideFlow = defineGuideSection(
 			'Pre diely bez vlastného DMC. Operator namiesto skenu vyberie QNT label projektu, potom diel a počet kusov.',
 		qntSaved: 'Part number, scrap code a počet kusov. Bez DMC.',
 
-		pgFlowTitle: 'Z firemnej DB cez part groups do labelu',
+		pgFlowTitle: 'Nastavenie: z External IT DB cez part groups do labelu',
 		pgFlowText:
-			'IT vedie part numbers a scrap codes vo firemnej DB. V každej part group vyberieš povolené. Label potom spojí viac part groups do jedného výrobku.',
+			'IT vedie part numbers a scrap codes v hlavnej DB. V každej part group vyberieš povolené. Label potom spojí viac part groups do jedného výrobku.',
 		lblProduct: 'hotový výrobok',
 		lblText: 'Po naskenovaní DMC operator uvidí práve tieto part groups.',
-		maskLbl: 'Maska'
+		maskLbl: 'Maska',
+
+		maskLink: 'DMC sa porovná s maskou labelu',
+		opFlowTitle: 'Záznam: operator v Assembly scan',
+		opFlowText:
+			'Takto vznikne scrap record. Zvýraznenie prechádza krokmi samo, kroky nič nenastavujú.',
+		opFlowStep1Title: 'Prihlásenie',
+		opFlowStep1Text:
+			'V Assembly scan zadá číslo karty a stlačí Prihlásiť. Skenovať smie iba svoje allowed labels.',
+		opFlowLoginField: 'Číslo karty',
+		opFlowLoginButton: 'Prihlásiť',
+		opFlowLoginHelp: 'Ukázať prihlásenie operatora',
+		opFlowLoginAlt: 'Prihlásenie operatora v Assembly scan: číslo karty a tlačidlo Prihlásiť',
+		opFlowStep2Title: 'Sken DMC',
+		opFlowStep2Text:
+			'DMC sa porovná s maskami labelov. Zhoda vyberie label a ten určí part groups.',
+		opFlowStep3Title: 'Mód',
+		opFlowStep3Text: 'Re-Build, Scrap alebo Quantity scrap. Mód určuje, čo sa uloží.',
+		opFlowStep4Title: 'Part group a scrap code',
+		opFlowStep4Text: 'Operator vyberie part group, ktorá chybu spôsobila, a jej scrap code.',
+		opFlowStep5Title: 'Vytvoriť scrap',
+		opFlowStep5Text: 'Až teraz sa uloží scrap record. IT job ho neskôr prenesie do QAD.',
+		opFlowChapterMask: 'Kapitola 3 · Maska DMC',
+		opFlowChapterPg: 'Kapitola 4 · Part group',
+		opFlowResult: 'Scrap record → QAD export'
 	},
 	{
 		flowIntro: 'Data flows from left to right. Click a block.',
@@ -182,11 +206,35 @@ export const guideFlow = defineGuideSection(
 			'For parts without their own DMC. The operator picks the QNT label of the project instead of scanning, then the part and the quantity.',
 		qntSaved: 'Part number, scrap code and quantity. No DMC.',
 
-		pgFlowTitle: 'From the company DB through part groups into a label',
+		pgFlowTitle: 'Setup: from the External IT DB through part groups into a label',
 		pgFlowText:
-			'IT keeps part numbers and scrap codes in the company DB. In each part group you pick which are allowed. A label then joins many part groups into one product.',
+			'IT keeps part numbers and scrap codes in the main DB. In each part group you pick which are allowed. A label then joins many part groups into one product.',
 		lblProduct: 'finished product',
 		lblText: 'After the DMC scan the operator sees exactly these part groups.',
-		maskLbl: 'Mask'
+		maskLbl: 'Mask',
+
+		maskLink: "The DMC is checked against the label's mask",
+		opFlowTitle: 'Recording: the operator in Assembly scan',
+		opFlowText:
+			'This is how a scrap record is made. The highlight moves through the steps by itself; the steps set nothing.',
+		opFlowStep1Title: 'Login',
+		opFlowStep1Text:
+			'In Assembly scan the operator enters the card number and presses Log in. Only their allowed labels can be scanned.',
+		opFlowLoginField: 'Card number',
+		opFlowLoginButton: 'Log in',
+		opFlowLoginHelp: 'Show the operator login',
+		opFlowLoginAlt: 'Operator login in Assembly scan: card number and the Log in button',
+		opFlowStep2Title: 'Scan DMC',
+		opFlowStep2Text:
+			'The DMC is compared with the label masks. A match picks the label, and the label decides the part groups.',
+		opFlowStep3Title: 'Mode',
+		opFlowStep3Text: 'Re-Build, Scrap or Quantity scrap. The mode decides what is saved.',
+		opFlowStep4Title: 'Part group and scrap code',
+		opFlowStep4Text: 'The operator picks the part group that caused the defect and its scrap code.',
+		opFlowStep5Title: 'Create scrap',
+		opFlowStep5Text: 'Only now is the scrap record saved. An IT job later moves it to QAD.',
+		opFlowChapterMask: 'Chapter 3 · DMC mask',
+		opFlowChapterPg: 'Chapter 4 · Part group',
+		opFlowResult: 'Scrap record → QAD export'
 	}
 );

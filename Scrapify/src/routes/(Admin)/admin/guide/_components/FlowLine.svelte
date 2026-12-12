@@ -1,6 +1,6 @@
 <script lang="ts">
-	/** `map`: connector between map blocks; `pg`: connector inside the part group diagram. */
-	let { variant = 'map' }: { variant?: 'map' | 'pg' } = $props();
+	/** `map`: horizontal connector between blocks (vertical on narrow screens); `down`: always vertical. */
+	let { variant = 'map' }: { variant?: 'map' | 'down' } = $props();
 </script>
 
 <div class="flowline {variant}" aria-hidden="true"></div>
@@ -22,9 +22,17 @@
 		min-width: 0;
 		align-self: center;
 	}
-	.pg {
+	.down {
+		width: 2px;
+		height: 28px;
 		flex: 0 0 auto;
-		width: 100%;
+		background-image: repeating-linear-gradient(
+			180deg,
+			hsl(var(--primary)) 0 6px,
+			transparent 6px 14px
+		);
+		background-size: 2px 28px;
+		animation-name: flowv;
 	}
 	@keyframes flow {
 		to {
@@ -41,19 +49,6 @@
 			width: 2px;
 			height: 22px;
 			flex: 0 0 22px;
-			background-image: repeating-linear-gradient(
-				180deg,
-				hsl(var(--primary)) 0 6px,
-				transparent 6px 14px
-			);
-			background-size: 2px 28px;
-			animation-name: flowv;
-		}
-	}
-	@media (max-width: 800px) {
-		.pg {
-			width: 2px;
-			height: 22px;
 			background-image: repeating-linear-gradient(
 				180deg,
 				hsl(var(--primary)) 0 6px,
