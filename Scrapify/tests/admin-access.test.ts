@@ -20,6 +20,15 @@ describe('resolveAdminRedirect', () => {
 		}
 	);
 
+	it.each(['USER', 'ENGINEER', 'MODERATOR', 'ADMIN'])('%s may open the guide', (role) => {
+		expect(resolveAdminRedirect(role, '/admin/guide')).toBeNull();
+		expect(resolveAdminRedirect(role, '/admin/guide/')).toBeNull();
+	});
+
+	it.each(['UNKNOWN', null])('%s on the guide goes home', (role) => {
+		expect(resolveAdminRedirect(role, '/admin/guide')).toBe('/');
+	});
+
 	it.each(['MODERATOR', 'ADMIN'])('%s may open /admin/users', (role) => {
 		expect(resolveAdminRedirect(role, '/admin/users')).toBeNull();
 		expect(resolveAdminRedirect(role, '/admin/users/')).toBeNull();
