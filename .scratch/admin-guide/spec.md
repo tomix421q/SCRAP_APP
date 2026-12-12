@@ -164,4 +164,5 @@ Používateľ schválil návrh 2026-12-12: artifact „Scrapify admin guide – 
 - Používateľ zmenil medzititulok na dashboarde na **External DB · read-only** a blok mapy na „Scrap code & Part view“ / „External IT DB“ / „dáta z hlavnej DB“. Odkaz späť je v oboch jazykoch anglicky („Back to admin panel“), prepínač jazyka má vlajky.
 - Opravené texty, kde návrh protirečil kódu: operator bez „Všetky masky“ a bez vybranej masky nesmie nič (nie „všetky labely“); scrap mód other components pozná; Rebuild group neskrýva part group v scrap móde; QAD identity páruje diel v databáze WSW.
 - Kapitola 3 má navyše príklad „DMC dlhší než maska“. Odkazy na návod sú aj v náhľade part group iba na čítanie.
-- Chýba: snímka dashboardu so zvýraznením v kapitole 1 (tiket 02) a vizuálna kontrola v prehliadači.
+- Snímka dashboardu v kapitole 1 je iba karta Setup (bez hlavičky a karty User zone); bloky firemnej DB, part group a label na nej zvýraznia svoje tlačidlá a dlaždice.
+- Chýba: vizuálna kontrola v prehliadači.
