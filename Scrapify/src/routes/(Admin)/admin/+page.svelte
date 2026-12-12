@@ -112,7 +112,7 @@
 
 				<div class="flex items-center gap-3">
 					<h3 class="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-						From company DB · read-only
+						External DB · read-only
 					</h3>
 					<span class="h-px flex-1 bg-border" aria-hidden="true"></span>
 				</div>

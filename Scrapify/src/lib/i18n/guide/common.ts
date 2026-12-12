@@ -3,7 +3,6 @@ import { defineGuideSection } from './guideLocale';
 /** Texts of the guide page frame: header, language switch, chapter titles. */
 export const guideCommon = defineGuideSection(
 	{
-		back: 'Späť do administrácie',
 		subtitle: 'Ako funguje administrácia Scrapify, v piatich krátkych kapitolách.',
 		languageLabel: 'Jazyk návodu',
 		chaptersLabel: 'Kapitoly',
@@ -16,7 +15,6 @@ export const guideCommon = defineGuideSection(
 		example: 'Príklad'
 	},
 	{
-		back: 'Back to admin panel',
 		subtitle: 'How the Scrapify admin works, in five short chapters.',
 		languageLabel: 'Guide language',
 		chaptersLabel: 'Chapters',

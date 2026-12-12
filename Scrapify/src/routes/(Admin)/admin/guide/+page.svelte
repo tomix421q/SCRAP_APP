@@ -12,6 +12,8 @@
 		type GuideChapterProps,
 		type GuideLocale
 	} from '$lib/i18n/guide/guideLocale';
+	import skFlag from '$lib/assets/flags/sk.svg';
+	import enFlag from '$lib/assets/flags/en.svg';
 	import GuideChapter from './_components/GuideChapter.svelte';
 	import FlowChapter from './_components/FlowChapter.svelte';
 	import NewProjectChapter from './_components/NewProjectChapter.svelte';
@@ -37,6 +39,12 @@
 		},
 		{ id: 'qad-identity', title: 'chapterQadIdentity', body: QadIdentityChapter }
 	];
+
+	// Round crop as in LanguageSwitcher; the SK emblem sits left of center, so its crop is shifted left.
+	const FLAGS: Record<GuideLocale, { src: string; position: string }> = {
+		sk: { src: skFlag, position: '30% center' },
+		en: { src: enFlag, position: 'center' }
+	};
 
 	const locale = $derived(guideLocale(page.url.searchParams.get(GUIDE_LANG_PARAM)));
 	const common = $derived(guideCommon[locale]);
@@ -75,13 +83,16 @@
 				class="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
 			>
 				<ArrowLeftIcon class="size-4" />
-				{t(common, 'back')}
+				<!-- English in both guide languages, like the rest of the admin area. -->
+				<span lang="en">Back to admin panel</span>
 			</a>
+			<!-- Same look as the Assembly scan LanguageSwitcher, but links: it never touches the `locale` cookie. -->
 			<nav
 				aria-label={t(common, 'languageLabel')}
-				class="flex gap-1 rounded-full border border-border/40! bg-card p-1"
+				class="inline-flex shrink-0 gap-0.5 rounded-xl bg-muted/30 p-0.5"
 			>
 				{#each GUIDE_LOCALES as target (target)}
+					{@const isActive = target === locale}
 					<!-- Resolved path plus this page's query and hash, which the lint rule cannot follow. -->
 					<!-- eslint-disable svelte/no-navigation-without-resolve -->
 					<a
@@ -89,12 +100,21 @@
 						hreflang={target}
 						data-sveltekit-noscroll
 						data-sveltekit-replacestate
-						aria-current={target === locale ? 'true' : undefined}
-						class="min-w-12 rounded-full px-4 py-2 text-center text-sm font-semibold uppercase transition-colors {target ===
-						locale
-							? 'bg-primary text-primary-foreground'
-							: 'text-muted-foreground hover:text-foreground'}">{target}</a
+						aria-current={isActive ? 'true' : undefined}
+						aria-label={target.toUpperCase()}
+						class="group flex size-8 items-center justify-center rounded-lg transition-colors {isActive
+							? 'bg-primary/15 ring-1 ring-primary/40'
+							: 'hover:bg-muted/40'}"
 					>
+						<img
+							src={FLAGS[target].src}
+							alt=""
+							style:object-position={FLAGS[target].position}
+							class="size-5 rounded-full object-cover transition-opacity {isActive
+								? 'opacity-100'
+								: 'opacity-60 group-hover:opacity-90'}"
+						/>
+					</a>
 					<!-- eslint-enable svelte/no-navigation-without-resolve -->
 				{/each}
 			</nav>
