@@ -76,7 +76,10 @@
 			<CardTitle>Admin Dashboard</CardTitle>
 			<div class="flex items-center gap-3 text-base font-normal normal-case tracking-normal">
 				<ScrapCodeTranslationsCheck />
-				<Button href="/admin/guide">
+				<Button
+					href="/admin/guide"
+					class="shadow-[0_0_16px_2px_hsl(var(--primary)/0.45)] motion-safe:animate-glow"
+				>
 					<BookOpenIcon class="size-4" />
 					Guide
 				</Button>
