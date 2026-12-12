@@ -97,72 +97,78 @@
 	/>
 
 	<!--  -->
-	<!-- NAV -->
-	<nav class="p-1 mb-6 flex items-center justify-between">
-		<!-- Logo -->
-		<section>
-			<div class="flex items-center">
-				<a href="/" class="flex items-center group">
-					<!-- <img src={logo} alt="Scrapify icon" class="w-32 bg-white rounded-2xl p-1" /> -->
+	<!-- HEADER -->
+	<header class="mb-6">
+		<!-- Utility bar: app version and build status -->
+		<div
+			class="flex h-8.5 items-center gap-2.5 bg-linear-to-b from-background/60 via-background/40 to-transparent px-3 text-[13px] leading-none font-medium text-foreground/80 lg:px-6"
+		>
+			<span>v{__APP_VERSION__}</span>
+			<span aria-hidden="true" class="text-muted">·</span>
+			<Changelog now={getActuallTime} triggerClass="px-0! py-0! leading-none" />
+			{#if lastUpdate}
+				<span aria-hidden="true" class="text-muted max-sm:hidden">·</span>
+				<span
+					class="flex items-center gap-1.5 max-sm:hidden"
+					title="Čas posledného buildu aplikácie"
+				>
 					<span
-						class="uppercase font-bold tracking-widest ring-2 ring-primary px-1 text-lg hover:ring-chart-1 transition-all duration-300 py-2"
-						><span class="text-chart-1">S</span>crapify</span
-					>
-				</a>
-				<div class="flex flex-col gap-0.5 text-muted-foreground">
-					<p class="mb-auto leading-3 mx-2 text-xs">
-						Version {__APP_VERSION__}
-						<span class="max-sm:hidden">·</span>
-						<Changelog now={getActuallTime} triggerClass="max-sm:hidden" />
-						{#if lastUpdate}
-							<span class="max-sm:hidden">·</span>
-							<span
-								class="max-sm:hidden {isRecentBuild ? 'text-chart-1' : ''}"
-								title="Čas posledného buildu aplikácie">Last update: {lastUpdate}</span
-							>
-						{/if}
-					</p>
-					<span class="mb-auto leading-3 mx-2 text-xs">{user?.role}</span>
-					<span class="mb-auto leading-3 mx-2 text-xs">{userIdCardFromLc}</span>
-				</div>
-			</div>
-		</section>
-		<!-- Menu -->
-		<div class="flex gap-2">
-			<!-- Menu desktop -->
-			<section class="hidden lg:flex gap-6 items-center">
-				{#each navUrls as url}
-					{@const isActive = page.url.pathname === url.url}
-
-					<Button
-						href={url.url}
-						size="sm"
-						variant="link"
-						class="relative flex font-normal tracking-wide text-white {isActive
-							? ' bg-primary'
-							: ''}"
-					>
-						<!-- <url.icon class="size-6" /> -->
-						<p class="lg:text-lg">{url.title}</p>
-						{#if url.badge}
-							<span
-								class="pointer-events-none absolute -top-2 -right-2 rounded-sm bg-chart-warning px-1.5 text-[9px] leading-3.5 font-semibold uppercase text-background"
-								>{url.badge}</span
-							>
-						{/if}
-					</Button>
-				{/each}
-			</section>
-			<!--  -->
-			<!-- Leangue -->
-			<!--  -->
-			<User user={data} />
-			<!-- Menu mobile -->
-			<section class="flex lg:hidden items-center">
-				<MobileMenu />
-			</section>
+						aria-hidden="true"
+						class="size-1.75 rounded-full {isRecentBuild ? 'bg-chart-1' : 'bg-muted'}"
+					></span>
+					Updated {lastUpdate}
+				</span>
+			{/if}
 		</div>
-	</nav>
+
+		<!-- Main bar: brand left, navigation and account right -->
+		<nav class="flex h-13 items-stretch justify-between border-b border-border/60! px-3 lg:px-6">
+			<a
+				href="/"
+				class="flex items-center rounded-lg text-base font-bold tracking-[0.08em] uppercase focus-visible:outline-2 focus-visible:outline-chart-1"
+				><span class="text-chart-1">S</span>crapify</a
+			>
+
+			<div class="flex items-stretch gap-6">
+				<!-- Menu desktop -->
+				<section
+					class="hidden items-stretch gap-1 font-sans text-[15px] font-medium tracking-tight lg:flex"
+				>
+					{#each navUrls as url (url.url)}
+						{@const isActive = page.url.pathname === url.url}
+						<a
+							href={url.url}
+							aria-current={isActive ? 'page' : undefined}
+							class="relative flex items-center rounded-lg px-3 transition-colors duration-150 ease-out hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-chart-1 motion-reduce:transition-none {isActive
+								? 'text-foreground'
+								: 'text-muted-foreground'}"
+						>
+							{url.title}
+							{#if url.badge}
+								<span
+									class="pointer-events-none absolute top-0.5 -right-3 rounded-full border border-chart-warning/40! bg-background px-1.5 text-[10px] leading-3.5 font-medium text-chart-warning capitalize"
+									>{url.badge}</span
+								>
+							{/if}
+							{#if isActive}
+								<span
+									aria-hidden="true"
+									class="absolute inset-x-3 -bottom-px h-0.5 rounded-full bg-chart-1"
+								></span>
+							{/if}
+						</a>
+					{/each}
+				</section>
+				<div class="flex items-center">
+					<User user={data} operatorCardId={userIdCardFromLc} />
+				</div>
+				<!-- Menu mobile -->
+				<section class="flex lg:hidden items-center">
+					<MobileMenu />
+				</section>
+			</div>
+		</nav>
+	</header>
 
 	<!-- ALL CONTENT RENDER -->
 	<main
