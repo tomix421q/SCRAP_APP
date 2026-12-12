@@ -500,27 +500,52 @@ export const actions = {
 				});
 			}
 
-			const groupsById = new Set(quantityScrapLabel.groups.map((group) => group.id));
-			if (scrapPayload.some((row) => !groupsById.has(row.groupId))) {
-				return fail(400, {
-					success: false,
-					message: translate(locals.locale, 'server.invalidPartGroup'),
-					error: translate(locals.locale, 'server.quantityGroupNotUnderLabel')
-				});
+			const groupsById = new Map(quantityScrapLabel.groups.map((group) => [group.id, group]));
+			const records = [];
+			for (const row of scrapPayload) {
+				const group = groupsById.get(row.groupId);
+				if (!group) {
+					return fail(400, {
+						success: false,
+						message: translate(locals.locale, 'server.invalidPartGroup'),
+						error: translate(locals.locale, 'server.quantityGroupNotUnderLabel')
+					});
+				}
+				// The part number and scrap code must still belong to the part group (the page may be stale).
+				const material = group.materials.find(
+					(material) => material.material === row.replacementPartMaterial
+				);
+				if (!material) {
+					return fail(400, {
+						success: false,
+						message: translate(locals.locale, 'server.invalidReplacementMaterialTitle'),
+						error: translate(locals.locale, 'server.invalidReplacementMaterial')
+					});
+				}
+				const scrapCode = group.scrapCodes.find((code) => code.code === row.selectedScrapCode);
+				if (!scrapCode) {
+					return fail(400, {
+						success: false,
+						message: translate(locals.locale, 'server.invalidScrapReason'),
+						error: translate(locals.locale, 'server.scrapCodeNotAssigned')
+					});
+				}
+				records.push({ row, partNumber: material.material, scrapCode });
 			}
 
 			// One ID shared by every record of this submit; generated here, never taken from the client.
 			const payloadRecId = randomUUID();
 			await prismaClient.scrapRecord.createMany({
-				data: scrapPayload.map((row) => ({
+				data: records.map(({ row, partNumber, scrapCode }) => ({
 					dmc,
 					payloadRecId,
 					partGroupId: row.groupId,
-					scrapCode: row.selectedScrapCode,
-					scrapCodeDescription: row.selectedScrapDescription ?? null,
+					scrapCode: scrapCode.code,
+					// Read from the DB, never taken from the form.
+					scrapCodeDescription: scrapCode.description ?? null,
 					isRebuild: false,
 					isOtherComponent: false,
-					replacementPartMaterial: row.replacementPartMaterial,
+					replacementPartMaterial: partNumber,
 					quantity: row.quantity,
 					description: '',
 					createdBy: operator

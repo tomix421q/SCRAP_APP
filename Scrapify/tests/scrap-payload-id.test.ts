@@ -37,8 +37,18 @@ const quantityLabel = {
 	id: 2,
 	code: 'QNT-SCRAP-L1',
 	groups: [
-		{ id: 20, isRebuild: false, materials: [], scrapCodes: [] },
-		{ id: 21, isRebuild: false, materials: [], scrapCodes: [] }
+		{
+			id: 20,
+			isRebuild: false,
+			materials: [{ material: 'PN-20' }],
+			scrapCodes: [{ code: 'Q1', description: 'Q1 description' }]
+		},
+		{
+			id: 21,
+			isRebuild: false,
+			materials: [{ material: 'PN-21' }],
+			scrapCodes: [{ code: 'Q2', description: null }]
+		}
 	]
 };
 
@@ -90,8 +100,8 @@ const quantityFields = {
 	labelGroupId: '2',
 	operator: '4321',
 	scrapPayload: JSON.stringify([
-		row(20, { selectedScrapCode: 'Q1', quantity: 3 }),
-		row(21, { selectedScrapCode: 'Q2', quantity: 5 })
+		row(20, { selectedScrapCode: 'Q1', replacementPartMaterial: 'PN-20', quantity: 3 }),
+		row(21, { selectedScrapCode: 'Q2', replacementPartMaterial: 'PN-21', quantity: 5 })
 	])
 };
 

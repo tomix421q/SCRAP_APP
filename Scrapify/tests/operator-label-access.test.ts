@@ -26,7 +26,14 @@ const quantityLabel = {
 	id: 2,
 	code: 'QNT-SCRAP-L1',
 	vProject: null,
-	groups: [{ id: 20, isRebuild: false, materials: [], scrapCodes: [] }]
+	groups: [
+		{
+			id: 20,
+			isRebuild: false,
+			materials: [{ material: 'PN-20' }],
+			scrapCodes: [{ code: 'Q1', description: 'Q1 description' }]
+		}
+	]
 };
 
 function formRequest(action: string, fields: Record<string, string>) {
@@ -47,7 +54,13 @@ const quantityFields = {
 	labelGroupId: '2',
 	operator: '4321',
 	scrapPayload: JSON.stringify([
-		{ groupId: 20, groupName: 'G', selectedScrapCode: 'Q1', quantity: 3 }
+		{
+			groupId: 20,
+			groupName: 'G',
+			selectedScrapCode: 'Q1',
+			replacementPartMaterial: 'PN-20',
+			quantity: 3
+		}
 	])
 };
 
