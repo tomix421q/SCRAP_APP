@@ -14,7 +14,7 @@ Pojmy podľa `GLOSSARY.md`. Súvisí s `.scratch/_old_scratch/assembly-scan-i18n
 
 ## Riešenie
 
-- Nová stránka **Guide** v administrácii s návodom v **slovenčine a angličtine**. Text je krátky a statický, logiku vysvetľujú hlavne animácie.
+- Nová stránka **Guide** v administrácii s návodom predvolene v **angličtine**, s možnosťou prepnúť do **slovenčiny**. Text je krátky a statický, logiku vysvetľujú hlavne animácie.
 - Návod nemá **žiadne políčka, prepínače ani skúšobné formuláre**. Inžinier sa iba pozerá a nesmie nadobudnúť pocit, že niečo nastavuje. Animácie sa prehrajú samé a sú zreteľne označené ako príklad.
 - Kapitoly:
   1. **Mapa toku dát**: firemná DB (IT) → part group → label → sken operatora → scrap record → QAD export. Klik na blok ukáže krátke vysvetlenie a odkaz na príslušnú obrazovku.
@@ -33,8 +33,8 @@ Pojmy podľa `GLOSSARY.md`. Súvisí s `.scratch/_old_scratch/assembly-scan-i18n
 2. Ako user s ľubovoľnou rolou (USER, ENGINEER, MODERATOR, ADMIN) chcem návod otvoriť, lebo nastavenia v administrácii potrebujem pochopiť bez ohľadu na rolu.
 3. Ako neprihlásený návštevník nesmiem návod otvoriť; presmeruje ma na prihlásenie ako zvyšok administrácie.
 4. Ako user chcem návod v slovenčine alebo angličtine a chcem medzi nimi prepínať jedným klikom.
-5. Ako user chcem, aby sa návod otvoril v jazyku nastavenom na tomto počítači, ak je to slovenčina alebo angličtina, aby som nemusel prepínať.
-6. Ako user na počítači nastavenom na nepálčinu alebo ukrajinčinu chcem návod v angličtine, lebo v týchto jazykoch návod nie je.
+5. Ako user chcem, aby sa návod vždy otvoril v angličtine, lebo ju ovládajú všetci inžinieri a je to profesionálnejšie.
+6. Ako user, ktorému je slovenčina bližšia, si chcem návod prepnúť do slovenčiny.
 7. Ako user chcem, aby prepnutie jazyka v návode nezmenilo jazyk Assembly scan na tomto počítači, lebo ten patrí linke, nie mne.
 8. Ako user chcem, aby pojmy z glosára (part group, label, scrap code, rebuild, other component…) ostali v oboch jazykoch anglicky, rovnako ako na obrazovke Assembly scan a vo formulároch.
 9. Ako user chcem poslať kolegovi odkaz priamo na kapitolu v zvolenom jazyku.
@@ -111,8 +111,8 @@ Pojmy podľa `GLOSSARY.md`. Súvisí s `.scratch/_old_scratch/assembly-scan-i18n
 - **Stránka**: nová rúta v administrácii (`/admin/guide`). Prístup rieši existujúci layout administrácie a pravidlá presmerovania podľa role; návod je dostupný pre všetky roly, ktoré administráciu otvoria. Stránka nič nečíta z DB ani nezapisuje.
 - **Bez nových závislostí.** Mapa toku dát je obyčajné SVG s CSS animáciou spojníc (žiadne Svelte Flow ani iná knižnica). Animácie nastavení part group a masky DMC sú CSS/Svelte prechody nad jednoduchými makety.
 - **Makety** obrazovky operatora sú zjednodušené statické kresby (bloky s textom), nie skutočné komponenty Assembly scan, a nemajú žiadne ovládacie prvky. Každá je označená štítkom „Example“ / „Príklad“.
-- **Preklady**: samostatný slovník návodu pre `sk` a `en`, nie existujúce `sk.json`/`en.json` obrazovky Assembly scan (tie vyžadujú všetky štyri jazyky). Slovenčina je zdrojový slovník a anglický je typovaný tak, aby chýbajúci kľúč zlyhal v `npm run check`, rovnako ako dnes `dictionaries.ts`. Na dosadzovanie textov sa použije existujúca funkcia `t`.
-- **Výber jazyka**: modul s čistou funkciou, ktorá z jazyka požiadavky (`locals.locale`) a z voliteľného parametra v URL určí jazyk návodu: `sk` → `sk`, `en` → `en`, `ne` a `uk` → `en`; platný parameter `?lang=sk|en` má prednosť. Prepínač jazyka mení iba tento parameter v URL, nikdy cookie `locale`.
+- **Preklady**: samostatný slovník návodu pre `en` a `sk`, nie existujúce `sk.json`/`en.json` obrazovky Assembly scan (tie vyžadujú všetky štyri jazyky). Angličtina je zdrojový slovník a slovenský je typovaný tak, aby chýbajúci kľúč zlyhal v `npm run check`, rovnako ako dnes `dictionaries.ts`. Na dosadzovanie textov sa použije existujúca funkcia `t`.
+- **Výber jazyka**: predvolene vždy angličtina, bez ohľadu na jazyk počítača (cookie `locale` sa nečíta). Slovenčina sa zapne parametrom `?lang=sk`; čistá funkcia vráti `sk` iba pre platný `sk`, inak `en`. Prepínač jazyka mení iba tento parameter v URL, nikdy cookie `locale`.
 - **Kapitoly** majú stále kotvy (napr. `#flow`, `#new-project`, `#mask`, `#part-group-settings`, `#qad-identity`), aby na ne mohli odkazovať formuláre aj kolegovia.
 - **Obsah** vychádza z `GLOSSARY.md` a nesmie mu protirečiť; pojmy z glosára ostávajú v oboch jazykoch anglicky. Text je čo najkratší, jedna až dve vety na blok. Pravidlá masky sa zhodujú so správaním funkcie, ktorá masku vyhodnocuje (a s existujúcim pomocníkom pri Label code).
 - **Formuláre**: k existujúcim pomocníkom „?“ (Label code, QAD identity) a k nadpisu nastavení part group sa pridá odkaz na kapitolu, ktorý sa otvorí na novej karte. Existujúci obsah tooltipov sa nemení.
@@ -122,8 +122,8 @@ Pojmy podľa `GLOSSARY.md`. Súvisí s `.scratch/_old_scratch/assembly-scan-i18n
 ## Rozhodnutia o testovaní
 
 - Testuje sa iba vonkajšie správanie: čo funkcia vráti pre daný vstup, nie ako je napísaná. Animácie a vzhľad sa netestujú automaticky; overí ich používateľ v prehliadači.
-- **Výber jazyka návodu**: unit testy čistej funkcie pre všetky štyri jazyky požiadavky, platný a neplatný parameter `lang` a chýbajúci parameter. Vzor: `tests/i18n.test.ts`.
-- **Slovník návodu**: test, že slovenský a anglický slovník majú rovnaké kľúče a žiadny text nie je prázdny (chýbajúci kľúč chytí už `npm run check`, test chytí prázdne texty). Vzor: `tests/i18n.test.ts`.
+- **Výber jazyka návodu**: unit testy čistej funkcie pre `sk`, `en`, neplatný a chýbajúci parameter `lang`. Vzor: `tests/i18n.test.ts`.
+- **Slovník návodu**: test, že anglický a slovenský slovník majú rovnaké kľúče a žiadny text nie je prázdny (chýbajúci kľúč chytí už `npm run check`, test chytí prázdne texty). Vzor: `tests/i18n.test.ts`.
 - **Prístup**: doplniť do `tests/admin-access.test.ts`, že každá rola otvorí `/admin/guide` bez presmerovania.
 - Kontroly: `cd Scrapify && npm run check` a `cd Scrapify && npm run test`.
 

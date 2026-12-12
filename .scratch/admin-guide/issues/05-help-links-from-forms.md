@@ -5,7 +5,7 @@
 - Pole QAD identity vo formulári Part groups → `#qad-identity`.
 - Pole Label code vo formulári Label multi part, popri existujúcom pomocníkovi „?“ → `#mask`.
 
-Odkaz otvorí návod v jazyku podľa pravidiel návodu (jazyk počítača), parameter `lang` sa neposiela. Obsah existujúcich tooltipov sa nemení.
+Odkaz otvorí návod v predvolenej angličtine, parameter `lang` sa neposiela. Obsah existujúcich tooltipov sa nemení.
 
 **Blocked by:** 01 (Stránka Guide, jazyky, postup pre nový project a úprava dashboardu) — stačia kotvy kapitol, obsah z 02 až 04 nie je potrebný.
 
