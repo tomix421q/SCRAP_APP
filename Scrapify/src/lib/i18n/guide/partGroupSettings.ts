@@ -23,10 +23,10 @@ export const guidePartGroupSettings = defineGuideSection(
 			'Ako sa group správa v ktorom móde. Každé zaškrtnutie je nižšie s príkladom. Invisible zároveň zaškrtne a zamkne Cannot be reason a Hide in scrap mode.',
 		field6: 'Nepovinná fotka komponentu, aby sa dal ľahko spoznať.',
 		field7:
-			'Spáruje group so správnym dielom v QAD. Bez nej sa group zobrazí iba v quantity scrap (kapitola 5). Potom stlač Create group.',
+			'Spáruje group so správnym dielom v databáze WSW. Bez nej sa group zobrazí iba v quantity scrap (kapitola 5). Potom stlač Create group.',
 		optionsTitle: 'Možnosti pre rebuild a scrap mód',
 		optionsText: 'Čo uvidí operator pri jednotlivých zaškrtnutiach (pole 5).',
-		foot: 'Rebuild group: part group sa zúčastňuje rebuildu, môže byť main reason a pri rebuilde sa zapíše ako other component. V scrap móde ju skryje iba Hide in scrap mode.',
+		foot: 'Rebuild group: part group sa zúčastňuje rebuildu, môže byť main reason a pri rebuilde sa zapíše ako other component. V scrap móde ju neskrýva, to robí Hide in scrap mode.',
 		chipAdminForm: 'Formulár v admine',
 		chipOperatorScreen: 'Obrazovka operatora',
 		chipSaved: 'Uložené',
@@ -40,7 +40,8 @@ export const guidePartGroupSettings = defineGuideSection(
 		tagNotReason: 'nie je príčina',
 		invisibleText:
 			'Operator ju nevidí, no každý rebuild s main reason ju zapíše ako other component.',
-		ocCodeText: 'Keď je táto part group príčinou, ostatné part groups dostanú tento kód.'
+		ocCodeText:
+			'Keď je táto part group príčinou, ostatné part groups dostanú tento kód. Každá rebuild part group, ktorá môže byť main reason, ho musí mať.'
 	},
 	{
 		intro:
@@ -60,10 +61,10 @@ export const guidePartGroupSettings = defineGuideSection(
 			'How the group behaves in each mode. Each checkbox is shown below with an example. Invisible also ticks and locks Cannot be reason and Hide in scrap mode.',
 		field6: 'Optional picture of the component, so it is easy to recognise.',
 		field7:
-			'Pairs the group with the right part in QAD. Without it the group shows only in quantity scrap (chapter 5). Then press Create group.',
+			'Pairs the group with the right part in the WSW database. Without it the group shows only in quantity scrap (chapter 5). Then press Create group.',
 		optionsTitle: 'Rebuild and scrap mode options',
 		optionsText: 'What the operator sees with each checkbox (field 5).',
-		foot: 'Rebuild group: the part group takes part in rebuild, can be the main reason and is saved as other component in a rebuild. In scrap mode only Hide in scrap mode hides it.',
+		foot: 'Rebuild group: the part group takes part in rebuild, can be the main reason and is saved as other component in a rebuild. It does not hide the part group in scrap mode; Hide in scrap mode does that.',
 		chipAdminForm: 'Admin form',
 		chipOperatorScreen: 'Operator screen',
 		chipSaved: 'Saved',
@@ -77,6 +78,7 @@ export const guidePartGroupSettings = defineGuideSection(
 		tagNotReason: 'not a reason',
 		invisibleText:
 			'The operator never sees it, yet each rebuild with a main reason saves it as other component.',
-		ocCodeText: 'When this part group is the cause, the other part groups get this code.'
+		ocCodeText:
+			'When this part group is the cause, the other part groups get this code. Every rebuild part group that can be the main reason must have one.'
 	}
 );

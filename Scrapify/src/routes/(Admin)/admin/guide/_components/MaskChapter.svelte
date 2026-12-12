@@ -24,7 +24,7 @@
 	<ul class="flex min-w-0 flex-[1_1_22rem] flex-col gap-2.5" aria-label={t(d, 'rulesLabel')}>
 		{#each RULES as rule (rule.text)}
 			<li class="cardNormalize flex items-start gap-4 border border-border/40! px-4 py-3.5">
-				<code class="w-32 shrink-0 font-mono text-sm font-semibold break-all text-warning"
+				<code class="w-32 shrink-0 font-mono text-sm font-semibold break-all text-chart-warning"
 					>{rule.code}</code
 				>
 				<span class="text-sm leading-relaxed text-foreground/85">{t(d, rule.text)}</span>

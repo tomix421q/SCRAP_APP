@@ -3,6 +3,7 @@
 	import { guidePartGroupSettings } from '$lib/i18n/guide/partGroupSettings';
 	import { guideCommon } from '$lib/i18n/guide/common';
 	import type { GuideChapterProps } from '$lib/i18n/guide/guideLocale';
+	import { prefersReducedMotion } from 'svelte/motion';
 	import PartGroupFormFields from './PartGroupFormFields.svelte';
 	import PartGroupExampleCard, { type Tile } from './PartGroupExampleCard.svelte';
 
@@ -11,14 +12,11 @@
 	const PHASE_MS = 2600;
 	const OTHER = 'other component';
 
-	/** false: first state of the example, true: its final state (also the static one with reduced motion). */
+	/** false: first state of the example, true: its final state. */
 	let phase = $state(false);
 
 	$effect(() => {
-		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-			phase = true;
-			return;
-		}
+		if (prefersReducedMotion.current) return;
 		const timer = setInterval(() => (phase = !phase), PHASE_MS);
 		return () => clearInterval(timer);
 	});
@@ -127,7 +125,8 @@
 		}
 	]);
 
-	const phaseIndex = $derived(phase ? 1 : 0);
+	// With reduced motion each card shows its final state only.
+	const phaseIndex = $derived(prefersReducedMotion.current || phase ? 1 : 0);
 </script>
 
 <p class="max-w-3xl text-muted-foreground">{t(d, 'intro')}</p>

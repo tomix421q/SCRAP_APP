@@ -13,11 +13,13 @@
 		hidden: 'bg-foreground/10 text-foreground opacity-10 scale-90',
 		main: 'bg-primary text-primary-foreground',
 		other: 'border-dashed border-primary! text-primary',
-		noreason: 'bg-foreground/10 text-muted-foreground border-[hsl(var(--chart-warning))]!'
+		noreason: 'bg-foreground/10 text-muted-foreground border-chart-warning!'
 	};
 </script>
 
 <script lang="ts">
+	import GuideTag from './GuideTag.svelte';
+
 	interface Props {
 		title: string;
 		text: string;
@@ -34,10 +36,7 @@
 <div class="cardNormalize flex flex-col gap-3.5 border border-border/40! p-5">
 	<div class="flex items-start justify-between gap-3">
 		<h3 class="font-semibold">{title}</h3>
-		<span
-			class="shrink-0 rounded-full border border-primary! px-2 py-0.5 text-[11px] font-semibold tracking-wider text-primary uppercase"
-			>{exampleLabel}</span
-		>
+		<GuideTag label={exampleLabel} />
 	</div>
 	<p class="min-h-10 text-sm leading-relaxed text-foreground/85">{text}</p>
 	<!-- Simplified static drawing, not the real Assembly scan screen -->

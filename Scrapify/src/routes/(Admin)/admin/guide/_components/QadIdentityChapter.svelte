@@ -28,7 +28,7 @@
 	</li>
 	<li class="hidden h-px w-8 shrink-0 bg-primary md:block" aria-hidden="true"></li>
 	<li
-		class="flex flex-1 flex-col gap-1 rounded-xl border border-[hsl(var(--chart-warning))]! bg-background p-4 text-center"
+		class="flex flex-1 flex-col gap-1 rounded-xl border border-chart-warning! bg-background p-4 text-center"
 	>
 		<span class="font-semibold text-chart-warning">QAD identity</span>
 		<span class="text-xs text-muted-foreground">{t(d, 'key')}</span>

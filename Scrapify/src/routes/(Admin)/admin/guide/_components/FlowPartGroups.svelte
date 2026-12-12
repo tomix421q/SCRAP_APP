@@ -12,8 +12,6 @@
 		{ name: 'Speaker grill', pn: '1 part number', sc: '5 scrap codes' },
 		{ name: 'Map pocket', pn: '2 part numbers', sc: '6 scrap codes' }
 	];
-
-	const IT_COLOR = 'color: hsl(var(--chart-warning))';
 </script>
 
 <div class="cardNormalize flex flex-col gap-4 border border-border/40! p-6">
@@ -25,12 +23,11 @@
 		<div class="flex min-w-0 flex-1 basis-0 flex-col justify-center gap-3.5">
 			{#each [{ name: 'Part numbers', src: 'vParts' }, { name: 'Scrap codes', src: 'vScrapCodes' }] as source (source.src)}
 				<div
-					class="flex flex-col gap-0.5 rounded-xl border border-border/40! bg-background px-4 py-3.5"
-					style="border-color: hsl(var(--chart-warning) / 0.6)"
+					class="flex flex-col gap-0.5 rounded-xl border border-chart-warning/60! bg-background px-4 py-3.5"
 				>
 					<span class="text-[15px] font-semibold">{source.name}</span>
 					<span class="font-mono text-xs text-muted-foreground">{source.src}</span>
-					<span class="text-[11px] font-semibold" style={IT_COLOR}>{t(d, 'roleIt')}</span>
+					<span class="text-[11px] font-semibold text-chart-warning">{t(d, 'roleIt')}</span>
 				</div>
 			{/each}
 		</div>
@@ -57,8 +54,7 @@
 		</div>
 		{@render lines()}
 		<div
-			class="flex min-w-0 flex-1 basis-0 flex-col justify-center gap-3 rounded-xl border-2 bg-background p-4"
-			style="border-color: hsl(var(--chart-info))"
+			class="flex min-w-0 flex-1 basis-0 flex-col justify-center gap-3 rounded-xl border-2 border-chart-info! bg-background p-4"
 		>
 			<div class="flex flex-col gap-0.5">
 				<span class="text-[17px] font-semibold">Label</span>
@@ -66,7 +62,7 @@
 			</div>
 			<div class="grid grid-cols-[auto_1fr] items-baseline gap-x-3 gap-y-1.5">
 				<span class="text-xs text-muted-foreground">{t(d, 'maskLbl')}</span>
-				<code class="font-mono text-[15px] font-semibold" style={IT_COLOR}>ABC-*</code>
+				<code class="font-mono text-[15px] font-semibold text-chart-warning">ABC-*</code>
 				<span class="text-xs text-muted-foreground">Part groups</span>
 				<span class="text-[15px] font-semibold">{GROUPS.length}</span>
 			</div>

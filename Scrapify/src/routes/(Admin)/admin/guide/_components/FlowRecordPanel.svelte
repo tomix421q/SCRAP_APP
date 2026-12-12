@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { t } from '$lib/utils/i18n';
+	import GuideTag from './GuideTag.svelte';
 	import type { guideFlow } from '$lib/i18n/guide/flow';
 	import assemblyScan from '$lib/assets/guide/assembly-scan.png';
 	import createScrapToolbar from '$lib/assets/guide/create-scrap-toolbar.png';
@@ -10,6 +11,8 @@
 		{
 			name: 'Re-Build',
 			color: '--chart-warning',
+			// Full class names, so Tailwind generates them; `!` beats the global border colour.
+			accent: 'border-t-chart-warning!',
 			what: 'rebuildWhat',
 			text: 'rebuildText',
 			saved: 'rebuildSaved'
@@ -17,6 +20,7 @@
 		{
 			name: 'Scrap',
 			color: '--destructive',
+			accent: 'border-t-destructive!',
 			what: 'scrapWhat',
 			text: 'scrapText',
 			saved: 'scrapSaved'
@@ -24,6 +28,7 @@
 		{
 			name: 'Quantity scrap',
 			color: '--chart-info',
+			accent: 'border-t-chart-info!',
 			what: 'qntWhat',
 			text: 'qntText',
 			saved: 'qntSaved'
@@ -33,10 +38,7 @@
 
 <div class="cardNormalize flex flex-col gap-5 border border-border/40! p-5">
 	<div class="flex flex-col gap-1.5">
-		<span
-			class="self-start rounded-full border border-primary! px-2.5 py-0.5 text-xs font-semibold tracking-wider text-primary uppercase"
-			>{t(d, 'chip')}</span
-		>
+		<GuideTag label={t(d, 'chip')} />
 		<h3 class="text-lg font-semibold">Assembly scan</h3>
 		<p class="text-[15px] leading-relaxed text-foreground/85">{t(d, 'recIntro')}</p>
 	</div>
@@ -48,8 +50,7 @@
 	<div class="grid gap-4 md:grid-cols-3">
 		{#each MODES as mode (mode.name)}
 			<div
-				class="flex flex-col gap-2 rounded-xl border border-border/40! bg-background/60 px-4.5 py-4"
-				style="border-top: 3px solid hsl(var({mode.color}))"
+				class="flex flex-col gap-2 rounded-xl border border-t-[3px] border-border/40! bg-background/60 px-4.5 py-4 {mode.accent}"
 			>
 				<span
 					class="self-start rounded-lg px-3 py-1 text-[13px] font-bold"
@@ -68,8 +69,7 @@
 		{/each}
 	</div>
 	<div
-		class="flex flex-wrap items-center gap-5 rounded-xl border border-border/40! bg-background/60 px-4.5 py-4"
-		style="border-top: 3px solid hsl(var(--primary))"
+		class="flex flex-wrap items-center gap-5 rounded-xl border border-t-[3px] border-border/40! border-t-primary! bg-background/60 px-4.5 py-4"
 	>
 		<img
 			src={createScrapToolbar}

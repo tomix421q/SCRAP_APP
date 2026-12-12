@@ -27,6 +27,8 @@
 		sub: Key;
 		text: Key;
 		role: Role;
+		/** Text of the role tag when it says more than the role's default label. */
+		tag?: Key;
 		/** Dashboard explanation, only for blocks that show up on the Setup screen. */
 		zone?: Key;
 		links: { label: Key; href: Href }[];
@@ -39,6 +41,7 @@
 			sub: 'dbSub',
 			text: 'dbText',
 			role: 'it',
+			tag: 'dbTag',
 			zone: 'zoneDb',
 			links: [
 				{ label: 'dbLink', href: '/admin/newpart' },
@@ -120,7 +123,7 @@
 				<span class="text-[15px] font-semibold">{t(d, block.title)}</span>
 				<span class="font-mono text-xs text-muted-foreground">{t(d, block.sub)}</span>
 				<span class="text-[11px] font-semibold" style="color: {ROLES[block.role].color}"
-					>{t(d, ROLES[block.role].label)}</span
+					>{t(d, block.tag ?? ROLES[block.role].label)}</span
 				>
 			</button>
 		</div>

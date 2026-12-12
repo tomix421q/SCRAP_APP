@@ -11,8 +11,9 @@ export const guideFlow = defineGuideSection(
 		roleOp: 'vykonáva operator',
 		roleAuto: 'automaticky · IT job',
 
-		dbTitle: 'Firemná DB',
-		dbSub: 'vParts · vScrapCodes',
+		dbTitle: 'Scrap code & Part view',
+		dbSub: 'External IT DB',
+		dbTag: 'dáta z hlavnej DB',
 		dbText:
 			'Part numbers a scrap codes prichádzajú z firemnej databázy, ktorú spravuje IT. Scrapify ich iba zobrazuje. Niečo chýba? Obráť sa na IT.',
 		dbLink: 'Otvoriť Parts',
@@ -59,7 +60,8 @@ export const guideFlow = defineGuideSection(
 		opRule1Text:
 			'Masky sú zoskupené podľa projektu (W520, X540…). Vybrať všetky označí naraz všetky labely projektu.',
 		opRule2Title: 'Všetky masky',
-		opRule2Text: 'Zaškrtnuté alebo nič nevybrané: operator smie skenovať všetky labely, aj nové.',
+		opRule2Text:
+			'Zaškrtnuté Všetky masky: operator smie skenovať všetky labely, aj nové. Bez neho a bez vybranej masky nesmie nič.',
 		opRule3Title: 'Quantity scrap',
 		opRule3Text:
 			'QNT labely (napr. QNT-SCRAP-540) sú tiež oprávnenia: bez nich operator nezadá quantity scrap pre daný projekt.',
@@ -73,14 +75,14 @@ export const guideFlow = defineGuideSection(
 		finAlt: 'Lišta s tlačidlom Vytvoriť scrap',
 		rebuildWhat: 'Výrobok sa opraví',
 		rebuildText:
-			'Po skene DMC operator vyberie part group, ktorá to spôsobila (main reason), a jej scrap code. Potom zaklikne všetky ostatné part groups, ktoré sa museli vymeniť ako dôsledok. Výrobok ide ďalej. Ako sa tu ktorá part group správa, sa nastavuje v kapitole 4.',
+			'Po skene DMC operator vyberie part group, ktorá to spôsobila (main reason), a jej scrap code. Ostatné rebuild part groups sa zaškrtnú ako other component (dôsledok). Výrobok ide ďalej. Ako sa tu ktorá part group správa, sa nastavuje v kapitole 4.',
 		rebuildSaved:
-			'Main reason + jej scrap code. Každá ďalšia part group, ktorú operator zaklikol, sa zapíše ako other component (dôsledok).',
+			'Main reason + jej scrap code. Každá ďalšia zaškrtnutá part group sa zapíše ako other component s kódom príčiny.',
 		scrapWhat: 'Celý výrobok ide do scrapu',
 		scrapText:
-			'Naskenovaný výrobok sa nedá opraviť. Operator vyberie part group, ktorá to spôsobila, a scrap code. Na rozdiel od rebuildu tu other components neexistujú.',
+			'Naskenovaný výrobok sa nedá opraviť. Operator vyberie part group, ktorá to spôsobila, a scrap code. Ak má táto part group Other component scrap code, môže k nej označiť ďalšie part groups ako other component.',
 		scrapSaved:
-			'Iba chyba, ktorú operator zadal: DMC, jej part group a scrap code. Žiadne other components.',
+			'DMC, part group a scrap code chyby, ktorú operator zadal, a prípadné other components s kódom príčiny.',
 		qntWhat: 'Voľné diely na kusy',
 		qntText:
 			'Pre diely bez vlastného DMC. Operator namiesto skenu vyberie QNT label projektu, potom diel a počet kusov.',
@@ -102,8 +104,9 @@ export const guideFlow = defineGuideSection(
 		roleOp: 'done by operator',
 		roleAuto: 'automatic · IT job',
 
-		dbTitle: 'Company DB',
-		dbSub: 'vParts · vScrapCodes',
+		dbTitle: 'Scrap code & Part view',
+		dbSub: 'External IT DB',
+		dbTag: 'data from the main DB',
 		dbText:
 			'Part numbers and scrap codes come from the company database, maintained by IT. Scrapify only shows them. Something missing? Ask IT.',
 		dbLink: 'Open Parts',
@@ -151,7 +154,8 @@ export const guideFlow = defineGuideSection(
 		opRule1Text:
 			'Masks are grouped by project (W520, X540…). Select all picks every label of the project at once.',
 		opRule2Title: 'All masks',
-		opRule2Text: 'Ticked or nothing selected: the operator may scan every label, new ones too.',
+		opRule2Text:
+			'Všetky masky ticked: the operator may scan every label, new ones too. Without it and with no mask selected, nothing is allowed.',
 		opRule3Title: 'Quantity scrap',
 		opRule3Text:
 			'QNT labels (e.g. QNT-SCRAP-540) are permissions too: without them the operator cannot record quantity scrap for that project.',
@@ -165,14 +169,14 @@ export const guideFlow = defineGuideSection(
 		finAlt: 'Toolbar with the Create scrap button',
 		rebuildWhat: 'The product is repaired',
 		rebuildText:
-			'After the DMC scan the operator picks the part group that caused it (main reason) and its scrap code, then ticks every other part group that had to be replaced as a consequence. The product goes on. How each part group behaves here is set in chapter 4.',
+			'After the DMC scan the operator picks the part group that caused it (main reason) and its scrap code. The other rebuild part groups are ticked as other component (a consequence). The product goes on. How each part group behaves here is set in chapter 4.',
 		rebuildSaved:
-			'Main reason + its scrap code. Every other part group the operator ticked is saved as other component (a consequence).',
+			"Main reason + its scrap code. Every other ticked part group is saved as other component with the cause's code.",
 		scrapWhat: 'The whole product is scrapped',
 		scrapText:
-			'The scanned product cannot be repaired. The operator picks the part group that caused it and the scrap code. Unlike rebuild, there are no other components here.',
+			'The scanned product cannot be repaired. The operator picks the part group that caused it and the scrap code. If that part group has an Other component scrap code, other part groups can be marked as its other components.',
 		scrapSaved:
-			'Only the defect the operator entered: DMC, its part group and scrap code. No other components.',
+			"DMC, part group and scrap code of the defect the operator entered, plus any other components with the cause's code.",
 		qntWhat: 'Loose parts by count',
 		qntText:
 			'For parts without their own DMC. The operator picks the QNT label of the project instead of scanning, then the part and the quantity.',
