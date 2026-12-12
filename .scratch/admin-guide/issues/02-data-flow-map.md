@@ -10,6 +10,12 @@ Obsah blokov (vychádza z `GLOSSARY.md`):
 - Scrap record: jeden zaznamenaný chybný diel, scrap alebo rebuild.
 - QAD export: scrap record sa neskôr prenesie do QAD.
 
+Podľa schváleného návrhu (sekcia „Schválený návrh“ specu) má každý blok štítok roly (spravuje IT / nastavuje inžinier / vykonáva operator / automaticky · IT job) a pod mapou je panel podľa vybraného bloku:
+- firemná DB, part group, label: screenshot dashboardu so zvýrazneným tlačidlom alebo dlaždicou (Scrap code + Part view, Parts group, Label multi part),
+- sken operatora: screenshoty Register operator a Edit operator › Permissions a pravidlá priradenia operatora k labelom,
+- scrap record: screenshot Assembly scan, karty režimov Re-Build, Scrap a Quantity scrap s tým, čo sa uloží, a dokončenie tlačidlom Vytvoriť scrap,
+- QAD export: IT job každých pár hodín prenesie scrap records do QAD, nikto nič nerobí.
+
 **Blocked by:** 01 (Stránka Guide, jazyky, postup pre nový project a úprava dashboardu)
 
 **Status:** ready-for-agent
@@ -18,6 +24,7 @@ Obsah blokov (vychádza z `GLOSSARY.md`):
 - [ ] Bloky sú tlačidlá ovládateľné aj klávesnicou; vybraný blok je zvýraznený a jeho vysvetlenie sa zobrazí pod mapou alebo vedľa nej.
 - [ ] Odkazy z blokov: Parts a Scrap codes (firemná DB), Part groups, Label multi part, Register operator (sken operatora).
 - [ ] Texty sú v sk aj en slovníku kapitoly; mení sa iba komponent a slovník tejto kapitoly.
+- [ ] Panely so screenshotmi zodpovedajú schválenému návrhu; screenshoty sú statické obrázky v projekte s `alt` v jazyku stránky. Screenshot dashboardu je až po premenovaní na „Setup“ (tiket 01) a zvýraznenie sedí na správnom tlačidle.
 - [ ] Pri `prefers-reduced-motion` sú spojnice statické.
 - [ ] Na užšom monitore sa mapa preskupí zhora nadol a ostane čitateľná; sémantické farebné tokeny, light aj dark režim.
 - [ ] Vizuálna kontrola v prehliadači (Playwright): screenshoty light/dark a úzkej šírky; prehliadač sa po kontrole zatvorí. O tom, či animácia vyhovuje, rozhoduje používateľ.

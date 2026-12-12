@@ -6,6 +6,8 @@ Na dashboarde sa „Create zone“ premenuje na **Setup** (aj popis karty). Scra
 
 Tiket zakladá štruktúru podľa specu `.scratch/admin-guide/spec.md` tak, aby tikety 02 až 04 mohli bežať paralelne bez zásahu do rovnakých súborov: **každá kapitola má vlastný komponent a vlastnú časť slovníka** (sk aj en), ktoré stránka a celkový slovník návodu iba poskladajú.
 
+Vzhľad a texty podľa schváleného návrhu (odkaz a zoznam rozdielov v sekcii „Schválený návrh“ specu); kroky postupu odkazujú aj na kapitolu 4 (part groups) a kapitolu 3 (labely).
+
 **Blocked by:** None (can start immediately)
 
 **Status:** ready-for-agent

@@ -25,6 +25,19 @@ Pojmy podľa `GLOSSARY.md`. Súvisí s `.scratch/_old_scratch/assembly-scan-i18n
 - Pri formulároch Part groups a Label multi part pribudnú odkazy „?“ na príslušnú kapitolu návodu.
 - Dashboard administrácie: tlačidlo **Guide** v hlavičke, „Create zone“ sa premenuje na **Setup** a Scrap codes a Parts budú oddelené medzititulkom **From company DB · read-only**.
 
+## Schválený návrh
+
+Používateľ schválil návrh 2026-12-12: artifact „Scrapify admin guide – návrh“ (https://claude.ai/artifact/1AnCoit5gvSben7zrMwZTn, plocha „Guide page (EN / SK)“ a „Admin dashboard“). Pri implementácii je **záväzný vzhľad aj texty** z tohto návrhu (slovenské aj anglické); kde sa spec a návrh líšia, platí návrh. Oproti pôvodnému specu návrh pridáva:
+
+- **Kapitola 1**: pri každom bloku mapy štítok roly (spravuje IT / nastavuje inžinier / vykonáva operator / automaticky · IT job) a pod mapou panel podľa vybraného bloku:
+  - firemná DB, part group, label: screenshot dashboardu so zvýrazneným tlačidlom alebo dlaždicou,
+  - sken operatora: screenshoty Register operator a Edit operator › Permissions a pravidlá priradenia (masky podľa projektu, Vybrať všetky, nič nevybrané = všetky labely),
+  - scrap record: screenshot Assembly scan, tri karty režimov (Re-Build, Scrap, Quantity scrap) s tým, čo sa uloží, a dokončenie tlačidlom Vytvoriť scrap,
+  - QAD export: beží sám, IT job každých pár hodín prenesie scrap records do QAD.
+- **Kapitola 2**: kroky odkazujú aj na príslušnú kapitolu (krok part groups → kapitola 4, krok labely → kapitola 3).
+- **Kapitola 4** sa volá **Vytvorenie part group** / **Creating a part group**: dva screenshoty formulára Create new component group s očíslovaným vysvetlením polí (project, part numbers, scrap codes, názvy, možnosti pre rebuild a scrap mód, fotka, QAD identity) a pod nimi animované karty nastavení.
+- **Screenshoty** sú skutočné snímky aplikácie uložené ako statické obrázky (sk aj en verzia stránky používa tie isté). Snímky z návrhu sa dajú použiť; snímku dashboardu treba urobiť znova až po premenovaní „Create zone“ na „Setup“.
+
 ## User stories
 
 ### Prístup a jazyk
@@ -109,6 +122,7 @@ Pojmy podľa `GLOSSARY.md`. Súvisí s `.scratch/_old_scratch/assembly-scan-i18n
 ## Rozhodnutia o implementácii
 
 - **Stránka**: nová rúta v administrácii (`/admin/guide`). Prístup rieši existujúci layout administrácie a pravidlá presmerovania podľa role; návod je dostupný pre všetky roly, ktoré administráciu otvoria. Stránka nič nečíta z DB ani nezapisuje.
+- **Screenshoty**: statické obrázky v projekte (nie načítané za behu), s popisom `alt` v jazyku stránky. Zvýraznenie miesta na screenshote dashboardu je absolútne umiestnený rámik v percentách nad obrázkom.
 - **Bez nových závislostí.** Mapa toku dát je obyčajné SVG s CSS animáciou spojníc (žiadne Svelte Flow ani iná knižnica). Animácie nastavení part group a masky DMC sú CSS/Svelte prechody nad jednoduchými makety.
 - **Makety** obrazovky operatora sú zjednodušené statické kresby (bloky s textom), nie skutočné komponenty Assembly scan, a nemajú žiadne ovládacie prvky. Každá je označená štítkom „Example“ / „Príklad“.
 - **Preklady**: samostatný slovník návodu pre `en` a `sk`, nie existujúce `sk.json`/`en.json` obrazovky Assembly scan (tie vyžadujú všetky štyri jazyky). Slovenčina je zdrojový slovník a anglický je typovaný tak, aby chýbajúci kľúč zlyhal v `npm run check`, rovnako ako dnes `dictionaries.ts`. Na dosadzovanie textov sa použije existujúca funkcia `t`.

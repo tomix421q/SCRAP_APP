@@ -14,11 +14,14 @@ V kapitole `#qad-identity`: QAD identity je identifikátor pre databázu WSW, po
 
 Makety sú statické kresby bez ovládacích prvkov, nie skutočné komponenty Assembly scan.
 
+Podľa schváleného návrhu (sekcia „Schválený návrh“ specu) sa kapitola volá **Vytvorenie part group** / **Creating a part group** a nad animovanými kartami má dva screenshoty formulára Create new component group s očíslovaným vysvetlením polí: project, part numbers (+ cross-project part number), scrap codes (+ Is other component?), Group name a Interface name, možnosti pre rebuild a scrap mód, fotka, QAD identity.
+
 **Blocked by:** 01 (Stránka Guide, jazyky, postup pre nový project a úprava dashboardu)
 
 **Status:** ready-for-agent
 
 - [ ] Obsah sa zhoduje s `GLOSSARY.md` a so správaním pravidiel viditeľnosti part group; nič mu neprotirečí.
+- [ ] Screenshoty formulára a očíslované vysvetlenie polí zodpovedajú schválenému návrhu; screenshoty sú statické obrázky v projekte s `alt` v jazyku stránky.
 - [ ] Každá animácia je označená štítkom Example / Príklad a nemá ovládacie prvky okrem prípadného „prehrať znova“.
 - [ ] Názvy nastavení v návode sú presne také, ako ich ukazuje formulár Part groups.
 - [ ] Pri `prefers-reduced-motion` sa zobrazí statický konečný stav každej animácie.
