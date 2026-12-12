@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { t } from '$lib/utils/i18n';
+	import GuideTag from './GuideTag.svelte';
 	import type { guideFlow } from '$lib/i18n/guide/flow';
 	import registerOperator from '$lib/assets/guide/register-operator.png';
 	import editOperatorPermissions from '$lib/assets/guide/edit-operator-permissions.png';
@@ -15,10 +16,7 @@
 
 <div class="cardNormalize flex flex-col gap-5 border border-border/40! p-5">
 	<div class="flex flex-col gap-1.5">
-		<span
-			class="self-start rounded-full border border-primary! px-2.5 py-0.5 text-xs font-semibold tracking-wider text-primary uppercase"
-			>{t(d, 'chip')}</span
-		>
+		<GuideTag label={t(d, 'chip')} />
 		<h3 class="text-lg font-semibold">{t(d, 'opTitle')}</h3>
 		<p class="text-[15px] leading-relaxed text-foreground/85">{t(d, 'opIntro')}</p>
 	</div>

@@ -2,7 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { t } from '$lib/utils/i18n';
 	import { guideNewProject } from '$lib/i18n/guide/newProject';
-	import type { GuideChapterProps } from '$lib/i18n/guide/guideLocale';
+	import type { GuideChapterId, GuideChapterProps } from '$lib/i18n/guide/guideLocale';
 
 	let { locale }: GuideChapterProps = $props();
 
@@ -14,7 +14,7 @@
 		link: Key;
 		href: '/admin/partgroups' | '/admin/label-part' | '/admin/operatorregister';
 		/** Chapter of this guide that explains the step in detail (its anchor, without `#`). */
-		chapter?: { label: Key; anchor: string };
+		chapter?: { label: Key; anchor: GuideChapterId };
 	}
 
 	const STEPS: Step[] = [

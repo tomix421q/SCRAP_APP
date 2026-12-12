@@ -9,6 +9,7 @@
 		GUIDE_LANG_PARAM,
 		GUIDE_LOCALES,
 		guideLocale,
+		type GuideChapterId,
 		type GuideChapterProps,
 		type GuideLocale
 	} from '$lib/i18n/guide/guideLocale';
@@ -22,8 +23,7 @@
 	import QadIdentityChapter from './_components/QadIdentityChapter.svelte';
 
 	interface Chapter {
-		/** Stable anchor; forms link to `/admin/guide#<id>`. */
-		id: string;
+		id: GuideChapterId;
 		title: keyof typeof guideCommon.sk;
 		body: Component<GuideChapterProps>;
 	}

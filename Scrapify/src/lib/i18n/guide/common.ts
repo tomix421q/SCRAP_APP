@@ -11,7 +11,6 @@ export const guideCommon = defineGuideSection(
 		chapterMask: 'Maska DMC',
 		chapterPartGroupSettings: 'Vytvorenie part group',
 		chapterQadIdentity: 'QAD identity',
-		soon: 'Túto kapitolu pripravujeme.',
 		example: 'Príklad'
 	},
 	{
@@ -23,7 +22,6 @@ export const guideCommon = defineGuideSection(
 		chapterMask: 'DMC mask',
 		chapterPartGroupSettings: 'Creating a part group',
 		chapterQadIdentity: 'QAD identity',
-		soon: 'This chapter is coming soon.',
 		example: 'Example'
 	}
 );

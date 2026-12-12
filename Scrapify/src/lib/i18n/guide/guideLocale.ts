@@ -13,6 +13,14 @@ export function guideLocale(lang: string | null | undefined): GuideLocale {
 	return parseLocale(lang, GUIDE_LOCALES, 'sk');
 }
 
+/** Stable chapter anchors: forms and colleagues link to `/admin/guide#<id>`. */
+export type GuideChapterId =
+	| 'flow'
+	| 'new-project'
+	| 'mask'
+	| 'part-group-settings'
+	| 'qad-identity';
+
 /** Props every chapter body component receives from the guide page. */
 export interface GuideChapterProps {
 	locale: GuideLocale;

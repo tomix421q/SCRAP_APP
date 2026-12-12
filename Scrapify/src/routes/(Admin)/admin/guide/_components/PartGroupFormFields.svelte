@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { t } from '$lib/utils/i18n';
+	import GuideTag from './GuideTag.svelte';
 	import { guidePartGroupSettings } from '$lib/i18n/guide/partGroupSettings';
 	import type { GuideChapterProps } from '$lib/i18n/guide/guideLocale';
 	import formTop from '$lib/assets/guide/part-group-form-top.png';
@@ -25,10 +26,7 @@
 
 <div class="cardNormalize flex flex-wrap items-start gap-6 border border-border/40! p-5">
 	<div class="flex min-w-0 flex-[1_1_20rem] flex-col gap-3">
-		<span
-			class="self-start rounded-full border border-primary! px-2.5 py-0.5 text-xs font-semibold tracking-wider text-primary uppercase"
-			>{t(d, 'formChip')}</span
-		>
+		<GuideTag label={t(d, 'formChip')} />
 		<img
 			src={formTop}
 			alt={t(d, 'formAlt1')}

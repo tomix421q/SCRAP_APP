@@ -2,16 +2,17 @@
 	import { resolve } from '$app/paths';
 	import { BookOpenIcon } from '@lucide/svelte';
 	import { cn } from '@/components/ui/utils';
+	import type { GuideChapterId } from '$lib/i18n/guide/guideLocale';
 
-	type GuideChapter = 'mask' | 'part-group-settings' | 'qad-identity';
+	type LinkedChapter = Extract<GuideChapterId, 'mask' | 'part-group-settings' | 'qad-identity'>;
 
-	const TOPICS: Record<GuideChapter, string> = {
+	const TOPICS: Record<LinkedChapter, string> = {
 		mask: 'DMC mask',
 		'part-group-settings': 'part group settings',
 		'qad-identity': 'QAD identity'
 	};
 
-	let { chapter, class: className }: { chapter: GuideChapter; class?: string } = $props();
+	let { chapter, class: className }: { chapter: LinkedChapter; class?: string } = $props();
 </script>
 
 <!-- Opens the admin guide chapter in a new tab, so a half-filled form stays as it is. -->

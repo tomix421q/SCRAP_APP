@@ -29,7 +29,7 @@ describe('guide DMC mask examples', () => {
 		);
 	});
 
-	it('shows the failing row last and the rows agree with the result', () => {
+	it('marks every row as passing exactly when the example matches', () => {
 		for (const e of MASK_EXAMPLES) {
 			expect(e.rows.every((r) => r.ok)).toBe(e.ok);
 		}
