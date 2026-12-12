@@ -5,6 +5,7 @@
 	import Separator from '@/components/ui/separator/separator.svelte';
 	import { Badge } from '@/components/ui/badge';
 	import HelpTooltip from '@/components/atoms/HelpTooltip.svelte';
+	import GuideLink from '@/components/molecules/GuideLink.svelte';
 	import Combobox from '@/components/atoms/Combobox.svelte';
 	import OwnerBadge from '@/components/molecules/OwnerBadge.svelte';
 	import { QAD_COMPONENTS_TYPES } from '@/utils/qadComponentsTypes';
@@ -213,7 +214,10 @@
 		<section class="relative">
 			<div class="grid grid-cols-1 gap-4 md:grid-cols-2" inert={hasCrossProjectPart}>
 				<fieldset class="flex flex-col gap-3 rounded-lg border border-chart-warning/40! p-4 pt-2">
-					<legend class="px-2 text-sm text-chart-warning">Re-build mode options</legend>
+					<legend class="flex items-center gap-2 px-2 text-sm text-chart-warning">
+						Re-build mode options
+						<GuideLink chapter="part-group-settings" />
+					</legend>
 					{@render checkboxRow('preview-isrebuild', 'Rebuild group', preview.isRebuild)}
 					{@render checkboxRow(
 						'preview-cannotBeMainReason',
@@ -289,7 +293,10 @@
 			</div>
 
 			<div class={ROW}>
-				<Label for="preview-qad-item-type" class={ROW_LABEL}>Qad identity</Label>
+				<div class="flex items-start gap-2">
+					<Label for="preview-qad-item-type" class={ROW_LABEL}>Qad identity</Label>
+					<GuideLink chapter="qad-identity" class="lg:pt-2" />
+				</div>
 				<div class="flex flex-col gap-1.5">
 					{@render value(
 						hasCrossProjectPart ? 'QNT only' : qadText(preview.qadIdentity),

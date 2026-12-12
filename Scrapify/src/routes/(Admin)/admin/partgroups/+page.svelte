@@ -12,6 +12,7 @@
 	import { goto } from '$app/navigation';
 	import { ChevronRight, DatabaseArrowDownIcon, Group, Plus, X } from '@lucide/svelte';
 	import HelpTooltip from '@/components/atoms/HelpTooltip.svelte';
+	import GuideLink from '@/components/molecules/GuideLink.svelte';
 	import NewGroupTable from '@/components/organism/Tables/NewGroupTable.svelte';
 	import Pagination from '@/components/molecules/Pagination.svelte';
 	import MineFilter from '@/components/molecules/MineFilter.svelte';
@@ -820,7 +821,10 @@
 			<div class="relative mt-3">
 				<div class="grid grid-cols-1 gap-3 md:grid-cols-2" inert={hasCrossProjectPart}>
 					<fieldset class="rounded-md border-2 border-chart-warning px-3 pb-3">
-						<legend class="px-2 text-sm text-chart-warning">Re-build mode options</legend>
+						<legend class="flex items-center gap-2 px-2 text-sm text-chart-warning">
+							Re-build mode options
+							<GuideLink chapter="part-group-settings" />
+						</legend>
 						<!-- Is rebuild??? -->
 						<article
 							class="flex flex-col mt-3 justify-between w-fit lg:items-center gap-2 lg:flex-row"
@@ -1026,7 +1030,10 @@
 			<!-- Qad component type-->
 			<article class="border-t-2 pt-10 mt-4 border-green-500">
 				<section class="flex flex-col w-full lg:items-center gap-1 lg:flex-row">
-					<Label for="qad-item-type" class="text-sm md:text-lg lg:w-[200px]">Qad identity</Label>
+					<div class="flex items-center gap-2 lg:w-[200px]">
+						<Label for="qad-item-type" class="text-sm md:text-lg">Qad identity</Label>
+						<GuideLink chapter="qad-identity" />
+					</div>
 
 					<div class=" lg:flex gap-1 items-center justify-center">
 						{#if hasCrossProjectPart}

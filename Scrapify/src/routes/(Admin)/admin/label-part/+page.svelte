@@ -15,6 +15,7 @@
 	import Pagination from '@/components/molecules/Pagination.svelte';
 	import { currentConfirmDeleteId, editLabelGroupsData } from '@/stores/stores';
 	import LabelCodeHelp from '@/components/molecules/LabelCodeHelp.svelte';
+	import GuideLink from '@/components/molecules/GuideLink.svelte';
 	import MineFilter from '@/components/molecules/MineFilter.svelte';
 	import OwnersEditor from '@/components/molecules/OwnersEditor.svelte';
 	import OwnerBadge from '@/components/molecules/OwnerBadge.svelte';
@@ -223,6 +224,7 @@
 				<div class="flex items-center gap-2">
 					<Label for="labelNumber" class="text-sm md:text-lg">Label code</Label>
 					<LabelCodeHelp />
+					<GuideLink chapter="mask" />
 				</div>
 				<Input
 					type="text"
