@@ -1,6 +1,6 @@
 # Kontrola replacement part a scrap code pri uložení quantity scrapu
 
-Status: open
+Status: done (2026-12-12; testy v `tests/quantity-scrap-checks.test.ts`)
 
 ## Problém
 
@@ -22,7 +22,7 @@ Načítanie labelu už `materials` aj `scrapCodes` obsahuje, nový dotaz do DB n
 
 ## Akceptačné kritériá
 
-- [ ] Quantity scrap s part numberom, ktorý nie je v part group riadku, vráti 400 a nič sa neuloží.
-- [ ] Quantity scrap so scrap codom, ktorý nie je v part group riadku, vráti 400 a nič sa neuloží.
-- [ ] Platný quantity scrap sa uloží ako doteraz; `scrapCodeDescription` pochádza z DB.
-- [ ] Testy s mockovaným Prisma klientom v `tests/` (žiadny zápis do produkčnej DB).
+- [x] Quantity scrap s part numberom, ktorý nie je v part group riadku, vráti 400 a nič sa neuloží.
+- [x] Quantity scrap so scrap codom, ktorý nie je v part group riadku, vráti 400 a nič sa neuloží.
+- [x] Platný quantity scrap sa uloží ako doteraz; `scrapCodeDescription` pochádza z DB.
+- [x] Testy s mockovaným Prisma klientom v `tests/` (žiadny zápis do produkčnej DB).
