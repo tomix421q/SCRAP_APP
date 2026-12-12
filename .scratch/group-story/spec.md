@@ -17,7 +17,7 @@ Nadväzuje na `.scratch/_old_scratch/roles-owner-lock/` (roly, vlastníci, zámo
 - Písať sa dá aj do **zamknutej** položky. Zámok chráni nastavenie položky, nie story line.
 - Story môže upraviť iba jej autor. Zmazať ju môže owner položky, MODERATOR alebo ADMIN. Zmazanie je mäkké: story sa skryje, ale v DB ostane, aby ju admin vedel obnoviť, keby ju zmazal záškodník.
 - V tabuľkách Part groups a Label multi part je pri položke so stories **odznak s počtom stories** na konci riadku.
-- Na **profile** usera je zoznam všetkých part groups a labelov, ktoré majú aspoň jednu story. Klik otvorí náhľad položky.
+- Na **profile** usera je zoznam part groups a labelov, ktorých je owner a ktoré majú aspoň jednu story. Klik otvorí náhľad položky.
 
 ## User stories
 
@@ -72,12 +72,12 @@ Nadväzuje na `.scratch/_old_scratch/roles-owner-lock/` (roly, vlastníci, zámo
 
 ### Profil
 
-35. Ako user chcem na profile vidieť zoznam všetkých part groups a labelov, ktoré majú aspoň jednu story, aby som mal prehľad, kde sa niečo deje.
-36. Ako user chcem pri každej položke v zozname vidieť typ (part group alebo label), názov alebo kód, project, počet stories a čas a autora poslednej story.
-37. Ako user chcem, aby boli položky zoradené podľa poslednej story, najnovšie hore.
-38. Ako user chcem vidieť označenie pri položkách, kde som sám písal, aby som rýchlo našiel tie, ktoré sa ma týkajú.
+35. Ako owner chcem na profile vidieť zoznam svojich part groups a labelov, ktoré majú aspoň jednu story, aby som vedel, čo sa deje s položkami, za ktoré zodpovedám.
+36. Ako user nechcem na profile vidieť položky, ktorých nie som owner, ani svoje položky bez stories, aby zoznam ostal krátky.
+37. Ako user chcem pri každej položke v zozname vidieť typ (part group alebo label), názov alebo kód, project, počet stories a čas a autora poslednej story.
+38. Ako user chcem, aby boli položky zoradené podľa poslednej story, najnovšie hore.
 39. Ako user chcem klikom na položku otvoriť jej náhľad so story line.
-40. Ako user chcem pri prázdnom zozname vidieť krátky prázdny stav.
+40. Ako user chcem pri prázdnom zozname vidieť krátky prázdny stav (napr. „Žiadna z tvojich položiek zatiaľ nemá story“).
 
 ### Zmazanie položky alebo usera
 
@@ -132,7 +132,7 @@ model GroupStory {
   - čítanie story line položky (bez zmazaných, najnovšie hore, s menom autora),
   - pridanie, úprava a mäkké zmazanie story,
   - počty stories pre zoznam položiek (pre odznaky),
-  - zoznam položiek so stories pre profil.
+  - zoznam položiek so stories pre profil: iba položky, ktorých je user owner, s aspoň jednou nezmazanou story.
 - **API:** nová skupina endpointov pod `/api/group-stories`, lebo náhľad part group sa načítava z API (`/api/partgroup-preview/[id]`) a náhľad labelu z dát stránky. Spoločné API pokryje oba prípady jedným komponentom.
   - `GET` so zadanou položkou (`partGroupId` alebo `labelGroupId`): story line.
   - `POST`: nová story (`partGroupId` alebo `labelGroupId`, `text`).
@@ -162,7 +162,7 @@ model GroupStory {
 - **Švy (seams):**
   1. **Pravidlá** (`canWriteStory`, `canEditStory`, `canDeleteStory`) ako čisté funkcie. Prior art: `tests/item-ownership-rules.test.ts`.
   2. **Endpointy `/api/group-stories`** s mockovanou Prisma a session. Pokrývajú validáciu, 401/403/404, zápis do zamknutej položky, mäkké zmazanie a log zmazania. Prior art: `tests/partgroup-owner-lock.test.ts`, `tests/admin-action-guards.test.ts`.
-  3. **`load` profilu a tabuliek** iba v rozsahu nových dát (počty, zoznam položiek so stories, poradie, označenie „písal som“). Prior art: `tests/scrap-records-load.test.ts`.
+  3. **`load` profilu a tabuliek** iba v rozsahu nových dát (počty, zoznam vlastných položiek so stories, poradie). Prior art: `tests/scrap-records-load.test.ts`.
 - UI komponent sa netestuje automaticky. Overí sa ručne v aplikácii (písanie, úprava, mazanie, odznak, profil, light a dark režim).
 - Kontroly: `cd Scrapify && npm run check` a `cd Scrapify && npm run test`.
 
