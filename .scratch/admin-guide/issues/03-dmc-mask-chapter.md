@@ -10,7 +10,7 @@ Animácia, ktorá sa prehrá sama a je označená ako **príklad**, prikladá pr
 
 **Blocked by:** 01 (Stránka Guide, jazyky, postup pre nový project a úprava dashboardu)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Pravidlá v texte sa zhodujú so správaním funkcie, ktorá masku vyhodnocuje (`matchDmcWithMask`), a s pomocníkom pri poli Label code. Výsledok ✓/✗ každého príkladu zodpovedá tomu, čo by vrátila táto funkcia (overiť testom nad príkladmi).
 - [ ] Animácia nemá žiadne ovládacie prvky okrem prípadného tlačidla „prehrať znova“; je označená štítkom Example / Príklad.

@@ -18,7 +18,7 @@ Podľa schváleného návrhu (sekcia „Schválený návrh“ specu) má každý
 
 **Blocked by:** 01 (Stránka Guide, jazyky, postup pre nový project a úprava dashboardu)
 
-**Status:** ready-for-agent
+**Status:** in-progress: chýba snímka dashboardu so zvýraznením (bloky firemnej DB, part group, label); urobiť ju po premenovaní na „Setup“ a doplniť do `FlowChapter.svelte`.
 
 - [ ] Mapa je obyčajné SVG s CSS animáciou, bez novej závislosti (žiadne Svelte Flow).
 - [ ] Bloky sú tlačidlá ovládateľné aj klávesnicou; vybraný blok je zvýraznený a jeho vysvetlenie sa zobrazí pod mapou alebo vedľa nej.

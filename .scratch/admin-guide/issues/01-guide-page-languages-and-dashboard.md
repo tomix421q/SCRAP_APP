@@ -10,7 +10,7 @@ Vzhľad a texty podľa schváleného návrhu (odkaz a zoznam rozdielov v sekcii 
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Rúta `/admin/guide` je za existujúcim layoutom administrácie; neprihlásený user je presmerovaný na prihlásenie, každá rola (USER, ENGINEER, MODERATOR, ADMIN) stránku otvorí. Stránka nečíta ani nezapisuje DB.
 - [ ] Čistá funkcia určí jazyk návodu iba z parametra `lang`: `en` → `en`, čokoľvek iné alebo chýbajúci parameter → `sk`. Cookie `locale` sa nečíta.

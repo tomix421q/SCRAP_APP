@@ -18,7 +18,7 @@ Podľa schváleného návrhu (sekcia „Schválený návrh“ specu) sa kapitola
 
 **Blocked by:** 01 (Stránka Guide, jazyky, postup pre nový project a úprava dashboardu)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Obsah sa zhoduje s `GLOSSARY.md` a so správaním pravidiel viditeľnosti part group; nič mu neprotirečí.
 - [ ] Screenshoty formulára a očíslované vysvetlenie polí zodpovedajú schválenému návrhu; screenshoty sú statické obrázky v projekte s `alt` v jazyku stránky.

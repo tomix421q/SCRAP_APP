@@ -9,7 +9,7 @@ Odkaz otvorí návod v predvolenej slovenčine, parameter `lang` sa neposiela. O
 
 **Blocked by:** 01 (Stránka Guide, jazyky, postup pre nový project a úprava dashboardu) — stačia kotvy kapitol, obsah z 02 až 04 nie je potrebný.
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Tri odkazy na správne kotvy, otvárajú sa na novej karte (`target="_blank"` s `rel="noopener"`).
 - [ ] Odkaz je nenápadný, vizuálne zladený s existujúcimi pomocníkmi „?“, má prístupný názov (napr. „Open guide: DMC mask“) a funguje aj v náhľade iba na čítanie, ak sa v ňom príslušné pole zobrazuje.
