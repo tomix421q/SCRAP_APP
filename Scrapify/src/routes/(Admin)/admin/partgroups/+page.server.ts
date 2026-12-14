@@ -28,6 +28,7 @@ import {
 } from '@/server/partGroupPhoto';
 import { findCrossProjectParts } from '@/utils/crossProjectParts';
 import { formatPartName } from '@/utils/partName';
+import { isScrapCodeOfProject, scrapCodeProjectWhere } from '@/utils/scrapCodeProject';
 
 export const load = (async (event) => {
 	const limit = 100;
@@ -59,7 +60,7 @@ export const load = (async (event) => {
 	};
 
 	try {
-		const [groups, allParts, scrapCodes, groupsCount] = await prismaClient.$transaction([
+		const [groups, allParts, projectScrapCodes, groupsCount] = await prismaClient.$transaction([
 			// groups
 			prismaClient.partGroup.findMany({
 				where: whereGroup,
@@ -79,12 +80,18 @@ export const load = (async (event) => {
 			// scrap
 			filters.vProject
 				? prismaClient.vScrapCodes.findMany({
-						where: { ...(filters.vProject ? { Reason_Project: filters.vProject } : {}) }
+						where: scrapCodeProjectWhere(filters.vProject),
+						orderBy: { Reason_Code: 'asc' }
 					})
 				: prismaClient.vScrapCodes.findMany({ take: 0, orderBy: { Reason_Code: 'asc' } }),
 			// group count
 			prismaClient.partGroup.count({ where: whereGroup })
 		]);
+
+		const vProject = filters.vProject ?? '';
+		const scrapCodes = projectScrapCodes.filter((code) =>
+			isScrapCodeOfProject(code.Reason_Project, vProject)
+		);
 
 		const formattedParts = allParts.map((p) => ({
 			id: p.Material,
@@ -664,16 +671,19 @@ async function getScrapCodeRecords(vProject: string, scrapCodeInputs: PartGroupS
 
 	const scrapCodes = await prismaClient.vScrapCodes.findMany({
 		where: {
-			Reason_Project: vProject,
+			...scrapCodeProjectWhere(vProject),
 			Reason_Code: { in: codes }
 		},
 		select: {
 			Reason_Code: true,
-			Reason_Description: true
+			Reason_Description: true,
+			Reason_Project: true
 		}
 	});
 	const descriptions = new Map(
-		scrapCodes.map((scrapCode) => [scrapCode.Reason_Code, scrapCode.Reason_Description])
+		scrapCodes
+			.filter((scrapCode) => isScrapCodeOfProject(scrapCode.Reason_Project, vProject))
+			.map((scrapCode) => [scrapCode.Reason_Code, scrapCode.Reason_Description])
 	);
 
 	return scrapCodeInputs.map(({ code, isOtherComponent }) => ({

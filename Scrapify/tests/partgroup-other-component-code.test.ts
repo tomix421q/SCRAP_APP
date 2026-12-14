@@ -53,8 +53,12 @@ beforeEach(() => {
 		isLocked: false
 	});
 	prismaMock.vScrapCodes.findMany.mockResolvedValue([
-		{ Reason_Code: 'SA100', Reason_Description: 'Scratch' },
-		{ Reason_Code: 'SA850', Reason_Description: 'Damaged by other component' }
+		{ Reason_Code: 'SA100', Reason_Description: 'Scratch', Reason_Project: 'PRJ1' },
+		{
+			Reason_Code: 'SA850',
+			Reason_Description: 'Damaged by other component',
+			Reason_Project: 'PRJ1'
+		}
 	]);
 });
 

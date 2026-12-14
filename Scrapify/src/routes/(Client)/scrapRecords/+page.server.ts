@@ -4,6 +4,7 @@ import prismaClient from '@/server/prisma';
 import { getUserServer, requireRole, writeToLogger } from '@/utils/serverHelp';
 import { adminActionRoles } from '@/utils/adminAccess';
 import { parseScrapRecordFilters } from './filters.server';
+import { isScrapCodeOfProject, scrapCodeProjectWhere } from '@/utils/scrapCodeProject';
 
 const pageSize = 100;
 const deleteRoles: readonly string[] = adminActionRoles('deleteScrapRecords');
@@ -83,8 +84,8 @@ export const load = (async (event) => {
 				: Promise.resolve([]),
 			project
 				? prismaClient.vScrapCodes.findMany({
-						where: { Reason_Project: project },
-						select: { Reason_Code: true, Reason_Description: true },
+						where: scrapCodeProjectWhere(project),
+						select: { Reason_Code: true, Reason_Description: true, Reason_Project: true },
 						orderBy: { Reason_Code: 'asc' }
 					})
 				: Promise.resolve([])
@@ -116,7 +117,10 @@ export const load = (async (event) => {
 		]);
 
 		const descriptionsByCode = new Map<string, Set<string>>();
-		for (const item of scrapCodes) {
+		const projectScrapCodes = scrapCodes.filter((item) =>
+			isScrapCodeOfProject(item.Reason_Project, project ?? '')
+		);
+		for (const item of projectScrapCodes) {
 			const descriptions = descriptionsByCode.get(item.Reason_Code) ?? new Set<string>();
 			if (item.Reason_Description) descriptions.add(item.Reason_Description);
 			descriptionsByCode.set(item.Reason_Code, descriptions);

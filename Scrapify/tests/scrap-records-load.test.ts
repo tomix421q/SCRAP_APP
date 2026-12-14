@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeScrapCodesFindMany } from './fakes/scrapCodesView';
 
 // Prisma and auth are fully mocked: these tests must never touch a real database.
 const prismaMock = vi.hoisted(() => ({
@@ -70,19 +71,23 @@ describe('scrapRecords load: part group and scrap code options', () => {
 
 	it('with a project loads only that project options', async () => {
 		prismaMock.partGroup.findMany.mockResolvedValue([{ name: 'Bumper' }]);
-		prismaMock.vScrapCodes.findMany.mockResolvedValue([
-			{ Reason_Code: 'S1', Reason_Description: 'Crack' }
-		]);
-		const data = await runLoad('project=PRJ1');
+		prismaMock.vScrapCodes.findMany.mockImplementation(
+			fakeScrapCodesFindMany([
+				{ Reason_Code: 'S1', Reason_Description: 'Crack', Reason_Project: 'X540' },
+				{ Reason_Code: 'S2', Reason_Description: 'Seam', Reason_Project: 'X540/W520 MF' },
+				{ Reason_Code: 'S3', Reason_Description: 'Bubble', Reason_Project: 'W206' }
+			])
+		);
+		const data = await runLoad('project=X540');
 		expect(partGroupOptionCalls()).toEqual([
-			expect.objectContaining({ where: { vProject: 'PRJ1' } })
+			expect.objectContaining({ where: { vProject: 'X540' } })
 		]);
-		expect(prismaMock.vScrapCodes.findMany.mock.calls[0][0].where).toEqual({
-			Reason_Project: 'PRJ1'
-		});
 		expect(data).toMatchObject({
 			partGroups: ['Bumper'],
-			scrapCodeOptions: [{ id: 'S1', code: 'S1', name: 'Crack' }]
+			scrapCodeOptions: [
+				{ id: 'S1', code: 'S1', name: 'Crack' },
+				{ id: 'S2', code: 'S2', name: 'Seam' }
+			]
 		});
 	});
 
